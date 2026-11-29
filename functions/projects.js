@@ -2,6 +2,7 @@ const {getFirestore, Timestamp} = require('firebase-admin/firestore');
 const {onCall, HttpsError} = require('firebase-functions/v2/https');
 const {createHash} = require('node:crypto');
 const db = getFirestore();
+const {notifyEvent} = require('./notifications');
 const hash = s => createHash('sha256').update(s).digest('hex');
 function text(v, max) { if (typeof v !== 'string' || !v.trim() || v.trim().length > max) throw new HttpsError('invalid-argument', 'Complete all project fields within their limits.'); return v.trim(); }
 function id(v) { const s = text(v, 128); if (!/^[\w-]+$/.test(s)) throw new HttpsError('invalid-argument', 'Invalid identifier.'); return s; }
@@ -36,6 +37,7 @@ exports.applyToProject = onCall(async r => {
     if (prior.exists && prior.data().status === 'Pending') return;
     if (prior.exists && !['Withdrawn', 'Left'].includes(prior.data().status)) throw new HttpsError('failed-precondition', 'An application has already been reviewed for this project.');
     tx.set(ref, {projectId, projectTitle: data.title, ownerId: data.ownerId, applicantId: user, applicantName: a.name, message, status: 'Pending', createdAt: Timestamp.now(), updatedAt: Timestamp.now()});
+    notifyEvent(tx, data.ownerId, user, 'project', projectId, 'New project application', 'A campus member has applied to join your project.');
   });
   return {id: applicationId};
 });
@@ -52,6 +54,7 @@ exports.reviewProjectApplication = onCall(async r => {
       if (a.status === 'Withdrawn') return;
       if (a.status !== 'Pending') throw new HttpsError('failed-precondition', 'Only pending applications can be withdrawn.');
       tx.update(ref, {status: 'Withdrawn', updatedAt: Timestamp.now()});
+      notifyEvent(tx, a.ownerId, user, 'project', a.projectId, 'Project application withdrawn', 'An applicant has withdrawn their request.');
       return;
     }
     const {ref: projectRef, data} = await project(tx, a.projectId);
@@ -65,6 +68,7 @@ exports.reviewProjectApplication = onCall(async r => {
       tx.update(projectRef, {members: [...data.members, a.applicantId], memberNames: {...data.memberNames, [a.applicantId]: a.applicantName}, updatedAt: Timestamp.now()});
     }
     tx.update(ref, {status, updatedAt: Timestamp.now()});
+    notifyEvent(tx, a.applicantId, user, 'project', a.projectId, `Project application ${status.toLowerCase()}`, 'Open the project to see your application and team status.');
   });
   return {saved: true};
 });
@@ -80,6 +84,7 @@ exports.leaveProjectTeam = onCall(async r => {
     const names = {...data.memberNames}; delete names[member];
     tx.update(ref, {members: data.members.filter(m => m !== member), memberNames: names, updatedAt: Timestamp.now()});
     if (prior.exists) tx.update(application, {status: user === member ? 'Left' : 'Removed', updatedAt: Timestamp.now()});
+    notifyEvent(tx, user === member ? data.ownerId : member, user, 'project', projectId, user === member ? 'Member left your project' : 'Removed from project team', 'The project team has changed. Open the project for current details.');
   });
   return {saved: true};
 });
@@ -89,7 +94,10 @@ exports.sendProjectMessage = onCall(async r => {
     const a = await active(tx, user), {data} = await project(tx, projectId), ref = db.doc(`projects/${projectId}/messages/${messageId}`), prior = await tx.get(ref);
     if (!data.members.includes(user)) throw new HttpsError('permission-denied', 'Only the project team can use this discussion.');
     if (data.status === 'Completed') throw new HttpsError('failed-precondition', 'Completed project discussions are read-only.');
-    if (!prior.exists) tx.create(ref, {authorId: user, authorName: a.name, content, createdAt: Timestamp.now()});
+    if (!prior.exists) {
+      tx.create(ref, {authorId: user, authorName: a.name, content, createdAt: Timestamp.now()});
+      for (const member of data.members) notifyEvent(tx, member, user, 'projectDiscussion', projectId, 'New team message', 'There is a new message in your private project discussion.');
+    }
   });
   return {id: messageId};
 });

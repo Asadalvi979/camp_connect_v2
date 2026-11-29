@@ -2,6 +2,7 @@ const {getFirestore, Timestamp} = require('firebase-admin/firestore');
 const {onCall, HttpsError} = require('firebase-functions/v2/https');
 const {createHash} = require('node:crypto');
 const db = getFirestore();
+const {notifyEvent} = require('./notifications');
 const hash = value => createHash('sha256').update(value).digest('hex');
 const uidOf = request => { if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in first.'); return request.auth.uid; };
 const value = (input, max = 128) => { if (typeof input !== 'string' || !input.trim() || input.trim().length > max) throw new HttpsError('invalid-argument', 'Check the submitted fields.'); return input.trim(); };
@@ -51,6 +52,7 @@ exports.openConversation = onCall(async request => {
       status: mentorship ? 'Accepted' : 'Pending', authorization: mentorship ? 'Mentorship' : 'Message request', intro,
       blockedBy: {}, sequence: 0, incomingTotals: {[uid]: 0, [peer]: 0}, readTotals: {[uid]: 0, [peer]: 0},
       lastMessage: '', createdAt: Timestamp.now(), updatedAt: Timestamp.now()});
+    if (!mentorship) notifyEvent(tx, peer, uid, 'conversation', id, 'New message request', 'A campus member would like to start a conversation.');
   });
   return {id};
 });
@@ -62,6 +64,7 @@ exports.respondMessageRequest = onCall(async request => {
     await active(tx, peer);
     if (data.recipientId !== uid || data.status !== 'Pending' || Object.values(data.blockedBy).some(Boolean)) throw new HttpsError('permission-denied', 'Only the recipient can review an available pending request.');
     tx.update(ref, {status: decision === 'accept' ? 'Accepted' : 'Rejected', updatedAt: Timestamp.now()});
+    notifyEvent(tx, peer, uid, 'conversation', id, `Message request ${decision === 'accept' ? 'accepted' : 'declined'}`, 'Open the conversation to see its current status.');
   });
   return {saved: true};
 });
@@ -75,6 +78,7 @@ exports.sendMessage = onCall(async request => {
     const sequence = data.sequence + 1, total = (data.incomingTotals[peer] || 0) + 1;
     tx.create(msg, {senderId: uid, content, sequence, recipientSequence: total, createdAt: Timestamp.now(), removed: false});
     tx.update(ref, {sequence, incomingTotals: {...data.incomingTotals, [peer]: total}, lastMessage: content.slice(0, 120), updatedAt: Timestamp.now()});
+    notifyEvent(tx, peer, uid, 'conversation', id, 'New private message', 'You have a new message. Open the conversation to read it.');
   });
   return {messageId};
 });

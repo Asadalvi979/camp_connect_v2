@@ -6,6 +6,8 @@ const {randomInt, createHash} = require('node:crypto');
 
 initializeApp();
 const db = getFirestore();
+const {notifyEvent, markNotificationsRead} = require('./notifications');
+exports.markNotificationsRead = markNotificationsRead;
 const digest = value => createHash('sha256').update(value).digest('hex');
 
 function requireUser(request) {
@@ -410,6 +412,7 @@ exports.requestMentorship = onCall(async request => {
       message, status: 'Pending', conversationAuthorized: false, createdAt: Timestamp.now(), updatedAt: Timestamp.now()});
     // Serialize concurrent requests from one student, including requests to different mentors.
     tx.update(senderRef, {lastMentorshipRequestAt: Timestamp.now()});
+    notifyEvent(tx, mentorId, uid, 'mentorship', id, 'New mentorship request', 'A student has requested your guidance.');
   });
   return {id};
 });
@@ -431,6 +434,7 @@ exports.respondMentorship = onCall(async request => {
     }
     const status = {accept: 'Accepted', reject: 'Rejected', cancel: 'Cancelled'}[action];
     tx.update(ref, {status, conversationAuthorized: action === 'accept', updatedAt: Timestamp.now()});
+    notifyEvent(tx, action === 'cancel' ? data.mentorId : data.requesterId, uid, 'mentorship', id, `Mentorship request ${status.toLowerCase()}`, 'Open the request to see its current status.');
   });
   return {saved: true};
 });

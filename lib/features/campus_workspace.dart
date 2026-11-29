@@ -1,3 +1,4 @@
+import 'notifications.dart';
 import 'projects.dart';
 import 'resources.dart';
 import 'messaging.dart';
@@ -832,6 +833,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
         appBar: AppBar(
           title: Text(labels[selected]),
           actions: [
+            if (!widget.admin) const NotificationsBell(),
             TextButton(
               onPressed: widget.onLogout,
               child: const Text('Log out'),

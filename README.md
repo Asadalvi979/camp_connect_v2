@@ -3,7 +3,7 @@
 Flutter Android and web account-flow development, using Firebase emulators with
 project ID `demo-campconnect`. The current implementation includes login,
 registration, password-reset requests, numeric OTP verification, account status,
-alumni review on mobile and web, editable profiles, a live dashboard, public community creation/join/leave flows, community discussions with posts, comments, reactions and reports, mentorship requests, private messaging, Google Drive resource sharing and project collaboration. The uploaded CampConnect PDF designs are
+alumni review on mobile and web, editable profiles, a live dashboard, public community creation/join/leave flows, community discussions with posts, comments, reactions and reports, mentorship requests, private messaging, Google Drive resource sharing, project collaboration and in-app notifications. The uploaded CampConnect PDF designs are
 the visual reference.
 
 ## Local development
@@ -106,7 +106,7 @@ Cloud Functions, and Firestore rules prevent direct client writes.
 
 ## Remaining work
 
-Direct resource/project attachment uploads, notifications,
+Direct resource/project attachment uploads, identity-review/announcement notifications,
 SQLite drafts, avatar uploads and expanded admin user management remain
 for subsequent increments. Terms/privacy copy and live email delivery require
 approved content/provider configuration. Live Functions and Storage require Blaze.
@@ -220,3 +220,37 @@ running, alongside the existing `node functions/test/accounts.cjs` regression
 suite. Restart the emulators after pulling so the new rules/functions load, and
 deploy the included indexes when moving to a live project. This implementation
 continues to use local Firebase emulators; live Functions require Blaze.
+
+## In-app notifications
+
+The member workspace has a bell with a live unread badge (capped visually at
+99+). Open it for All/Unread filters, individual read controls and Mark loaded
+as read. Older notifications load 25 at a time. Opening an alert marks that alert
+as read and navigates to the relevant conversation, exact mentorship request,
+project or private team discussion. Notification read state is separate from
+conversation unread-message counters. Marking alerts does not mark chats read.
+
+Events covered: mentorship requests and accepted/rejected/cancelled decisions;
+message requests, acceptance/decline and new private messages; project
+applications, acceptance/rejection/withdrawal, member leave/removal and private
+team messages. Senders do not receive their own alerts. Events and notifications
+commit in the same transaction; existing action retry guards prevent duplicates.
+Only events occurring after this update generate alerts; there is no backfill.
+
+Notifications contain generic summaries and destination IDs, never private
+message bodies, request introductions or project application text. Destination
+screens enforce current permissions; old alerts may point to removed content
+or a workspace the user can no longer access. Only the active recipient can
+read or mark their notifications; even admins cannot browse another inbox.
+All writes are trusted backend operations.
+
+Bulk read operates on the IDs already loaded in the UI, in batches of at most
+100. Notifications arriving during the operation remain unread. The list and
+badge update from Firestore streams. No FCM/device push, sound, email alerts,
+background delivery, preferences or retention cleanup is included. Identity
+review outcomes and announcements are separate remaining FR-067 coverage.
+
+Run `node functions/test/notifications.cjs` with the emulators running. Restart
+emulators after pulling for new callable functions and Firestore rules; the
+included notification index supports unread-only chronological queries in live
+Firestore. This remains an emulator-based app; live Cloud Functions need Blaze.
