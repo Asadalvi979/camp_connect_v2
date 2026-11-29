@@ -49,6 +49,18 @@ service cloud.firestore {
         allow write: if false;
       }
     }
+    match /projects/{id} {
+      allow read: if active() && resource.data.visibility == 'Published';
+      allow write: if false;
+      match /messages/{messageId} {
+        allow read: if active() && get(/databases/$(database)/documents/projects/$(id)).data.visibility == 'Published' && request.auth.uid in get(/databases/$(database)/documents/projects/$(id)).data.members;
+        allow write: if false;
+      }
+    }
+    match /projectApplications/{id} {
+      allow read: if active() && (resource.data.applicantId == request.auth.uid || resource.data.ownerId == request.auth.uid);
+      allow write: if false;
+    }
     match /resources/{id} {
       allow read: if active() && resource.data.status == 'Published';
       allow write: if false;

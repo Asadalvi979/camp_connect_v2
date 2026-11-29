@@ -1,3 +1,4 @@
+import 'projects.dart';
 import 'resources.dart';
 import 'messaging.dart';
 import 'ui_components.dart';
@@ -24,7 +25,7 @@ class CampusWorkspace extends StatefulWidget {
 
 class _CampusWorkspaceState extends State<CampusWorkspace> {
   int selected = 0;
-  bool exploreResources = false;
+  String exploreSection = 'Mentorship';
   String communitySearch = '';
   int pageSize = 50;
   bool busy = false;
@@ -462,25 +463,22 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(
-                value: false,
-                icon: Icon(Icons.school_outlined),
-                label: Text('Mentorship'),
-              ),
-              ButtonSegment(
-                value: true,
-                icon: Icon(Icons.menu_book_outlined),
-                label: Text('Resources'),
-              ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final section in ['Mentorship', 'Resources', 'Projects'])
+                ChoiceChip(
+                  label: Text(section),
+                  selected: exploreSection == section,
+                  onSelected: (_) => setState(() => exploreSection = section),
+                ),
             ],
-            selected: {exploreResources},
-            onSelectionChanged: (v) =>
-                setState(() => exploreResources = v.first),
           ),
           const SizedBox(height: 16),
-          if (exploreResources)
+          if (exploreSection == 'Projects')
+            const ProjectsPage()
+          else if (exploreSection == 'Resources')
             const ResourcesPage()
           else
             Mentorship(account: account),
@@ -692,6 +690,8 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                         ? 'Message'
                         : report.data()['type'] == 'resource'
                         ? 'Resource'
+                        : report.data()['type'] == 'project'
+                        ? 'Project'
                         : 'Post'} report · ${report.data()['reason']}',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
@@ -709,6 +709,8 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                                     ? 'moderateMessage'
                                     : report.data()['type'] == 'resource'
                                     ? 'moderateResource'
+                                    : report.data()['type'] == 'project'
+                                    ? 'moderateProject'
                                     : 'moderatePost',
                                 {'reportId': report.id, 'decision': 'dismiss'},
                               ),
@@ -725,6 +727,8 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                                     ? 'moderateMessage'
                                     : report.data()['type'] == 'resource'
                                     ? 'moderateResource'
+                                    : report.data()['type'] == 'project'
+                                    ? 'moderateProject'
                                     : 'moderatePost',
                                 {'reportId': report.id, 'decision': 'remove'},
                               ),
@@ -733,6 +737,8 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                               ? 'Remove message'
                               : report.data()['type'] == 'resource'
                               ? 'Remove resource'
+                              : report.data()['type'] == 'project'
+                              ? 'Remove project'
                               : 'Remove post',
                         ),
                       ),

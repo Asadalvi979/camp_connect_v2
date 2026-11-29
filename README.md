@@ -3,7 +3,7 @@
 Flutter Android and web account-flow development, using Firebase emulators with
 project ID `demo-campconnect`. The current implementation includes login,
 registration, password-reset requests, numeric OTP verification, account status,
-alumni review on mobile and web, editable profiles, a live dashboard, public community creation/join/leave flows, community discussions with posts, comments, reactions and reports, mentorship requests, private messaging and Google Drive resource sharing. The uploaded CampConnect PDF designs are
+alumni review on mobile and web, editable profiles, a live dashboard, public community creation/join/leave flows, community discussions with posts, comments, reactions and reports, mentorship requests, private messaging, Google Drive resource sharing and project collaboration. The uploaded CampConnect PDF designs are
 the visual reference.
 
 ## Local development
@@ -106,7 +106,7 @@ Cloud Functions, and Firestore rules prevent direct client writes.
 
 ## Remaining work
 
-Direct resource uploads, projects, notifications,
+Direct resource/project attachment uploads, notifications,
 SQLite drafts, avatar uploads and expanded admin user management remain
 for subsequent increments. Terms/privacy copy and live email delivery require
 approved content/provider configuration. Live Functions and Storage require Blaze.
@@ -185,3 +185,38 @@ rules deny direct writes and hide removed listings. Restart local emulators
 after pulling to load the functions and rules. Deploy the included resource
 index when moving to a live Firebase environment. Live Cloud Functions still
 require Blaze even though this module does not use Firebase Storage.
+
+## Projects and collaboration
+
+Open **Explore → Projects**. Active campus members can create a project with a
+title, description, required skills, roles, desired team size and status. Team
+size is 2–20 including the owner. Browse/search loaded projects, filter Open,
+My team or Owned, and use Load more for older results.
+
+Members apply with an introduction. My applications shows their statuses and
+allows withdrawal of Pending requests. Owners can accept/reject requests and
+remove members. Accepted members can leave. A withdrawn applicant or a member
+who voluntarily left may reapply; rejected or owner-removed applicants cannot
+reapply to the same project in this increment. One application record exists per
+member/project. There is no waitlist or global pending-application quota yet.
+
+Acceptance is transactional: concurrent requests cannot exceed capacity.
+Closed projects stop new applications and acceptance; existing team discussion
+continues. Completed projects also make discussion read-only. Owners may reopen
+or edit a project, but cannot lower capacity below the current membership.
+Owners cannot leave their own team; close the project instead.
+
+Team discussion is private to the owner and accepted members. Leaving or being
+removed revokes message reads and sends. Message retries use stable operation IDs.
+Admins see reported public project snapshots, with dismissal/removal and audit
+records; they have no blanket access to private team discussions. Project
+removal hides the listing and workspace; existing application records remain
+visible to their applicant/owner for status history and withdrawal, so a retained
+Pending label is not a promise that the project is still available. Project file
+attachments, owner transfer and private-message reporting are not in this phase.
+
+Run `node functions/test/projects.cjs` with Auth, Firestore and Functions emulators
+running, alongside the existing `node functions/test/accounts.cjs` regression
+suite. Restart the emulators after pulling so the new rules/functions load, and
+deploy the included indexes when moving to a live project. This implementation
+continues to use local Firebase emulators; live Functions require Blaze.
