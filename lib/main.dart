@@ -42,6 +42,48 @@ class MyApp extends StatelessWidget {
       visualDensity: VisualDensity.standard,
       colorScheme: ColorScheme.fromSeed(seedColor: teal, primary: teal),
       scaffoldBackgroundColor: const Color(0xFFF4F6F9),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: navy,
+        titleTextStyle: TextStyle(
+          fontFamily: 'Inter',
+          color: navy,
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        margin: const EdgeInsets.only(bottom: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: Color(0xFFE1E7EE)),
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: Colors.white,
+        indicatorColor: const Color(0xFFE6F3F0),
+        height: 72,
+        labelTextStyle: WidgetStateProperty.all(
+          const TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: Colors.white,
+        selectedColor: const Color(0xFFE6F3F0),
+        side: BorderSide.none,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        labelStyle: const TextStyle(color: teal, fontSize: 12),
+      ),
+      listTileTheme: const ListTileThemeData(
+        iconColor: teal,
+        selectedColor: teal,
+        selectedTileColor: Color(0xFFE6F3F0),
+      ),
       textTheme: ThemeData.light().textTheme.apply(
         fontFamily: 'Inter',
         bodyColor: navy,
@@ -57,7 +99,7 @@ class MyApp extends StatelessWidget {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(48),
+          minimumSize: const Size(64, 48),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         ),
       ),

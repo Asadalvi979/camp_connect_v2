@@ -3,7 +3,7 @@
 Flutter Android and web account-flow development, using Firebase emulators with
 project ID `demo-campconnect`. The current implementation includes login,
 registration, password-reset requests, numeric OTP verification, account status,
-alumni review on mobile and web, editable profiles, a live dashboard, public community creation/join/leave flows, community discussions with posts, comments, reactions and reports, and mentorship requests. The uploaded CampConnect PDF designs are
+alumni review on mobile and web, editable profiles, a live dashboard, public community creation/join/leave flows, community discussions with posts, comments, reactions and reports, mentorship requests and private messaging. The uploaded CampConnect PDF designs are
 the visual reference.
 
 ## Local development
@@ -106,7 +106,7 @@ Cloud Functions, and Firestore rules prevent direct client writes.
 
 ## Remaining work
 
-Messaging, resources, projects, notifications,
+Resources, projects, notifications,
 SQLite drafts, avatar uploads and expanded admin user management remain
 for subsequent increments. Terms/privacy copy and live email delivery require
 approved content/provider configuration. Live Functions and Storage require Blaze.
@@ -127,11 +127,37 @@ requests. Requests are private to their two participants; client writes are deni
 Defaults: five Pending requests per requester and a seven-day cooldown after
 rejection. Configure `MENTORSHIP_PENDING_LIMIT` and `MENTORSHIP_COOLDOWN_DAYS`
 on the backend before deployment if different limits are approved. Accepted
-requests record conversation authorization for the future messaging module;
-chat and notifications are not implemented yet. A cancelled/rejected request
+requests authorize a private conversation through Open conversation. In-app
+notifications outside the Messages unread counts remain a later phase. A cancelled/rejected request
 that is resubmitted replaces the current pair's record.
 
 The approved development plan includes senior mentors as well as alumni, extending
 SRS v1.2's alumni-only formal mentorship eligibility. Backend emulator tests cover
 eligibility, duplicates, cancellation, acceptance/rejection, cooldown, pending
 limits, availability, participant read privacy and direct-write denial.
+
+## Private messaging and refreshed interface
+
+Messages now provides conversations, unread counts, request and blocked filters,
+and a New message member picker. Directory and inbox searches filter loaded
+results; use Load more to include older or additional records. Introduce yourself
+to request a conversation. Only its recipient can accept or reject it. Accepted
+mentorships authorize a chat immediately via Explore → My mentorships → Open
+conversation. Rejected message requests stay rejected unless an accepted
+mentorship later authorizes the pair. No messages may be sent before acceptance.
+
+Conversation participants can send text, load older messages, and block/unblock
+one another from the chat menu. Either member's block prevents sending and opening
+another request for the same pair. Blocking preserves existing history. A report
+on an incoming message sends that message's content to the admin Reports panel;
+admins can dismiss it or remove it. Admins do not receive general read access to
+private conversations. Read markers only advance through incoming messages the
+client has loaded, so a concurrent new message stays unread. Retrying the same
+message draft uses its original operation ID to avoid duplicate messages.
+
+The uploaded UI PDFs guided the updated white bordered cards, muted text, teal
+highlights, initials avatars, responsive navigation, profile sections and focused
+chat composer. Existing Home, Communities, discussion, Explore, Profile and admin
+screens share these styles. This is a visual refinement of the implemented flows;
+attachments, delivery/read receipt labels, typing indicators and push notifications
+are not implemented. Native Android testing remains pending.

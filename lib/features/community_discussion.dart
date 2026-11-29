@@ -1,3 +1,5 @@
+import 'ui_components.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -233,9 +235,29 @@ class _CommunityDiscussionState extends State<CommunityDiscussion> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              data['authorName'],
-              style: Theme.of(context).textTheme.labelLarge,
+            Row(
+              children: [
+                MemberAvatar(data['authorName']),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        data['authorName'],
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        campusTime(data['createdAt']),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: campusMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
             if ((data['title'] as String).isNotEmpty)
               Padding(
@@ -352,6 +374,7 @@ class _CommunityDiscussionState extends State<CommunityDiscussion> {
               return const Center(child: CircularProgressIndicator());
             }
             return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (snapshot.data!.docs.isEmpty)
                   const Padding(

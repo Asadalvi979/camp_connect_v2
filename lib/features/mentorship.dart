@@ -1,3 +1,6 @@
+import 'messaging.dart';
+import 'ui_components.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -177,10 +180,22 @@ class _MentorshipState extends State<Mentorship> {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     Text(doc.data()['message']),
-                    Text('Status: ${doc.data()['status']}'),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: StatusPill(doc.data()['status']),
+                    ),
                     if (doc.data()['status'] == 'Accepted')
-                      const Text(
-                        'Mentorship accepted. Messaging will be available in a later update.',
+                      TextButton.icon(
+                        onPressed: busy
+                            ? null
+                            : () => openMemberChat(
+                                context,
+                                doc.data()[incoming
+                                    ? 'requesterId'
+                                    : 'mentorId'],
+                              ),
+                        icon: const Icon(Icons.chat_bubble_outline),
+                        label: const Text('Open conversation'),
                       ),
                     if (doc.data()['status'] == 'Pending')
                       Wrap(
@@ -230,8 +245,10 @@ class _MentorshipState extends State<Mentorship> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Mentorship', style: Theme.of(context).textTheme.headlineSmall),
-        const Text('Find guidance from senior students and approved alumni.'),
+        const SectionHeading(
+          'Your next chapter starts here',
+          subtitle: 'Connect with senior students and alumni who can help you move forward.',
+        ),
         if (canMentor)
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -248,7 +265,8 @@ class _MentorshipState extends State<Mentorship> {
         const SizedBox(height: 16),
         TextField(
           decoration: const InputDecoration(
-            labelText: 'Search loaded mentors by name, skill or department',
+            prefixIcon: Icon(Icons.search),
+            hintText: 'Search loaded mentors, skills or department',
           ),
           onChanged: (value) => setState(() => search = value),
         ),
@@ -261,7 +279,12 @@ class _MentorshipState extends State<Mentorship> {
         for (final mentor in matches)
           Card(
             child: ListTile(
-              title: Text(mentor['name']),
+              contentPadding: const EdgeInsets.all(18),
+              leading: MemberAvatar(mentor['name']),
+              title: Text(
+                mentor['name'],
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
               subtitle: Text(
                 '${mentor['category']} · ${mentor['department']}\n${mentor['available'] == true ? 'Available' : 'Unavailable'}',
               ),

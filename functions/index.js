@@ -434,3 +434,5 @@ exports.respondMentorship = onCall(async request => {
   });
   return {saved: true};
 });
+
+Object.assign(exports, require('./messaging'));

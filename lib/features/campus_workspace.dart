@@ -1,3 +1,5 @@
+import 'messaging.dart';
+import 'ui_components.dart';
 import 'mentorship.dart';
 import 'community_discussion.dart';
 
@@ -21,6 +23,7 @@ class CampusWorkspace extends StatefulWidget {
 
 class _CampusWorkspaceState extends State<CampusWorkspace> {
   int selected = 0;
+  String communitySearch = '';
   int pageSize = 50;
   bool busy = false;
   String? error;
@@ -211,17 +214,34 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
             padding: EdgeInsets.all(24),
             child: Text('No campus communities are available yet.'),
           ),
-        for (final community in communities)
+        for (final community in communities.where(
+          (c) =>
+              dashboard ||
+              c.data()['name'].toString().toLowerCase().contains(
+                communitySearch.toLowerCase(),
+              ),
+        ))
           Card(
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    community.data()['name'],
-                    style: Theme.of(context).textTheme.titleLarge,
+                  Row(
+                    children: [
+                      MemberAvatar(community.data()['name']),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(
+                          community.data()['name'],
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 12),
+                  const StatusPill('Campus community'),
                   const SizedBox(height: 8),
                   Text(community.data()['description']),
 
@@ -416,35 +436,93 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
         ],
       );
     }
-    if (selected == 1) return communityList();
-    if (selected == 2) return Mentorship(account: account);
-    if (selected == 3) {
-      return Text('${labels[selected]} is being prepared for your campus.');
+    if (selected == 1) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SectionHeading(
+            'Find your people',
+            subtitle: 'Learn, share and build with your campus communities.',
+          ),
+          TextField(
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search),
+              hintText: 'Find a community',
+            ),
+            onChanged: (v) => setState(() => communitySearch = v),
+          ),
+          const SizedBox(height: 20),
+          communityList(),
+        ],
+      );
     }
+    if (selected == 2) return Mentorship(account: account);
+    if (selected == 3) return const MessagesWorkspace();
     if (selected == 4) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const CircleAvatar(
-            radius: 32,
-            child: Icon(Icons.person_outline, size: 32),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            account['name'],
-            style: Theme.of(context).textTheme.headlineMedium,
-          ),
-          Text(account['category']),
-          Text(account['department'] ?? 'Add your department'),
-          if (account['semester'] != null)
-            Text('Semester ${account['semester']}'),
-          if (account['category'] == 'Alumni')
-            Text(
-              '${account['degree']} · Class of ${account['graduationYear']}',
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: const Color(0xFFE1E7EE)),
+              borderRadius: BorderRadius.circular(12),
             ),
+            child: Row(
+              children: [
+                MemberAvatar(account['name'], radius: 32),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        account['name'],
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${account['category']}${account['semester'] == null ? '' : ' · Semester ${account['semester']}'}',
+                        style: const TextStyle(color: campusMuted),
+                      ),
+                      const SizedBox(height: 8),
+                      const StatusPill('Verified member'),
+                      const SizedBox(height: 12),
+                      Text(account['department'] ?? 'Add your department'),
+                      if (account['category'] == 'Alumni')
+                        Text(
+                          '${account['degree']} · Class of ${account['graduationYear']}',
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 20),
-          Text(account['bio'] ?? ''),
-          Text(account['skills'] ?? ''),
+          const SectionHeading('About'),
+          Text(
+            (account['bio'] ?? '').toString().isEmpty
+                ? 'Add a short introduction to help your campus get to know you.'
+                : account['bio'],
+            style: const TextStyle(height: 1.6),
+          ),
+          const SizedBox(height: 18),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final skill
+                  in (account['skills'] ?? '')
+                      .toString()
+                      .split(',')
+                      .where((s) => s.trim().isNotEmpty))
+                StatusPill(skill.trim()),
+            ],
+          ),
           if (account['category'] == 'Alumni')
             Text('${account['jobTitle'] ?? ''} ${account['company'] ?? ''}'),
           const SizedBox(height: 20),
@@ -477,7 +555,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
           ),
           const SizedBox(height: 12),
           const Text(
-            'Semester and graduation details are verified academic information. Contact an administrator to correct them.',
+            'Your academic details were saved during registration. Contact an administrator to correct them.',
           ),
         ],
       );
@@ -485,12 +563,80 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Welcome, ${account['name']}',
-          style: Theme.of(context).textTheme.headlineMedium,
+        SectionHeading(
+          'Welcome back, ${account['name'].toString().split(' ').first}',
+          subtitle: 'A little connection. A lot of possibilities.',
         ),
-        const SizedBox(height: 8),
-        const Text('A little connection. A lot of possibilities.'),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE6F3F0),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const StatusPill('YOUR CAMPUS COMMUNITY'),
+              const SizedBox(height: 12),
+              Text(
+                'Learn together. Grow together.',
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Find a mentor, join a discussion, or start a conversation.',
+                style: TextStyle(height: 1.5),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => setState(() => selected = 2),
+                child: const Text('Explore mentorship'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        Row(
+          children: [
+            for (final entry in <(int, IconData, String)>[
+              (1, Icons.groups_outlined, 'Communities'),
+              (2, Icons.school_outlined, 'Mentorship'),
+              (3, Icons.chat_bubble_outline, 'Messages'),
+            ])
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Card(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => setState(() => selected = entry.$1),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 20,
+                          horizontal: 4,
+                        ),
+                        child: Column(
+                          children: [
+                            Icon(entry.$2, color: campusTeal),
+                            const SizedBox(height: 10),
+                            Text(
+                              entry.$3,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
         const SizedBox(height: 24),
         Text('Your campus', style: Theme.of(context).textTheme.titleLarge),
         communityList(dashboard: true),
@@ -512,7 +658,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Post report · ${report.data()['reason']}',
+                    '${report.data()['type'] == 'message' ? 'Message' : 'Post'} report · ${report.data()['reason']}',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
@@ -524,10 +670,12 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                       OutlinedButton(
                         onPressed: busy
                             ? null
-                            : () => call('moderatePost', {
-                                'reportId': report.id,
-                                'decision': 'dismiss',
-                              }),
+                            : () => call(
+                                report.data()['type'] == 'message'
+                                    ? 'moderateMessage'
+                                    : 'moderatePost',
+                                {'reportId': report.id, 'decision': 'dismiss'},
+                              ),
                         child: const Text('Dismiss'),
                       ),
                       FilledButton(
@@ -536,11 +684,17 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                         ),
                         onPressed: busy
                             ? null
-                            : () => call('moderatePost', {
-                                'reportId': report.id,
-                                'decision': 'remove',
-                              }),
-                        child: const Text('Remove post'),
+                            : () => call(
+                                report.data()['type'] == 'message'
+                                    ? 'moderateMessage'
+                                    : 'moderatePost',
+                                {'reportId': report.id, 'decision': 'remove'},
+                              ),
+                        child: Text(
+                          report.data()['type'] == 'message'
+                              ? 'Remove message'
+                              : 'Remove post',
+                        ),
                       ),
                     ],
                   ),
@@ -650,12 +804,41 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                     children: [
                       const Padding(
                         padding: EdgeInsets.all(24),
-                        child: Text('CampConnect\nSAHIWAL CAMPUS'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'CampConnect',
+                              style: TextStyle(
+                                fontSize: 23,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            SizedBox(height: 8),
+                            Text(
+                              'SAHIWAL CAMPUS',
+                              style: TextStyle(
+                                fontSize: 10,
+                                letterSpacing: 1.6,
+                                color: campusMuted,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                       for (var i = 0; i < labels.length; i++)
                         ListTile(
                           leading: Icon(icons[i]),
-                          title: Text(labels[i]),
+                          title: Text(
+                            labels[i],
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                           selected: selected == i,
                           onTap: () => setState(() => selected = i),
                         ),
@@ -665,21 +848,26 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
               ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (busy) const LinearProgressIndicator(),
-                    if (error != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: Text(
-                          error!,
-                          style: const TextStyle(color: Colors.red),
-                        ),
-                      ),
-                    content,
-                  ],
+                padding: EdgeInsets.all(wide ? 32 : 20),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1100),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (busy) const LinearProgressIndicator(),
+                        if (error != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: Text(
+                              error!,
+                              style: const TextStyle(color: Colors.red),
+                            ),
+                          ),
+                        content,
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),

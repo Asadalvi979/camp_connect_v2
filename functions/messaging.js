@@ -1,0 +1,129 @@
+const {getFirestore, Timestamp} = require('firebase-admin/firestore');
+const {onCall, HttpsError} = require('firebase-functions/v2/https');
+const {createHash} = require('node:crypto');
+const db = getFirestore();
+const hash = value => createHash('sha256').update(value).digest('hex');
+const uidOf = request => { if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in first.'); return request.auth.uid; };
+const value = (input, max = 128) => { if (typeof input !== 'string' || !input.trim() || input.trim().length > max) throw new HttpsError('invalid-argument', 'Check the submitted fields.'); return input.trim(); };
+const idOf = input => { const id = value(input); if (id.includes('/')) throw new HttpsError('invalid-argument', 'Invalid identifier.'); return id; };
+async function active(tx, uid) {
+  const a = await tx.get(db.doc(`accounts/${uid}`));
+  if (!a.exists || a.data().status !== 'Active') throw new HttpsError('permission-denied', 'An active campus account is required.');
+  return a.data();
+}
+async function conversation(tx, uid, id, requireAccepted = false) {
+  await active(tx, uid);
+  const ref = db.doc(`conversations/${id}`), doc = await tx.get(ref);
+  if (!doc.exists || !doc.data().participants.includes(uid)) throw new HttpsError('permission-denied', 'Conversation unavailable.');
+  const data = doc.data(), peer = data.participants.find(p => p !== uid);
+  if (requireAccepted) {
+    await active(tx, peer);
+    if (data.status !== 'Accepted' || Object.values(data.blockedBy || {}).some(Boolean)) throw new HttpsError('permission-denied', 'Messaging requires acceptance and neither member may be blocked.');
+  }
+  return {ref, data, peer};
+}
+exports.listMessagingMembers = onCall(async request => {
+  const uid = uidOf(request);
+  const a = await db.doc(`accounts/${uid}`).get();
+  if (!a.exists || a.data().status !== 'Active') throw new HttpsError('permission-denied', 'Active account required.');
+  let query = db.collection('accounts').where('status', '==', 'Active').orderBy('__name__').limit(30);
+  if (request.data?.cursor) query = query.startAfter(idOf(request.data.cursor));
+  const docs = await query.get();
+  return {members: docs.docs.map(d => ({id: d.id, name: d.data().name, category: d.data().category, department: d.data().department || ''})), cursor: docs.size === 30 ? docs.docs.at(-1).id : null};
+});
+exports.openConversation = onCall(async request => {
+  const uid = uidOf(request), peer = idOf(request.data.peerId);
+  if (uid === peer) throw new HttpsError('invalid-argument', 'Choose another member.');
+  const id = hash([uid, peer].sort().join(':'));
+  await db.runTransaction(async tx => {
+    const [a, b] = await Promise.all([active(tx, uid), active(tx, peer)]);
+    const ref = db.doc(`conversations/${id}`);
+    const [existing, first, second] = await Promise.all([tx.get(ref), tx.get(db.doc(`mentorshipRequests/${hash(`${uid}:${peer}`)}`)), tx.get(db.doc(`mentorshipRequests/${hash(`${peer}:${uid}`)}`))]);
+    const mentorship = [first, second].some(d => d.exists && d.data().status === 'Accepted' && d.data().conversationAuthorized === true);
+    if (existing.exists) {
+      const data = existing.data();
+      if (Object.values(data.blockedBy || {}).some(Boolean)) throw new HttpsError('permission-denied', 'This member cannot be contacted.');
+      if (mentorship && data.status !== 'Accepted') tx.update(ref, {status: 'Accepted', authorization: 'Mentorship', updatedAt: Timestamp.now()});
+      return;
+    }
+    const intro = mentorship ? '' : value(request.data.intro, 500);
+    tx.create(ref, {participants: [uid, peer].sort(), names: {[uid]: a.name, [peer]: b.name}, requesterId: uid, recipientId: peer,
+      status: mentorship ? 'Accepted' : 'Pending', authorization: mentorship ? 'Mentorship' : 'Message request', intro,
+      blockedBy: {}, sequence: 0, incomingTotals: {[uid]: 0, [peer]: 0}, readTotals: {[uid]: 0, [peer]: 0},
+      lastMessage: '', createdAt: Timestamp.now(), updatedAt: Timestamp.now()});
+  });
+  return {id};
+});
+exports.respondMessageRequest = onCall(async request => {
+  const uid = uidOf(request), id = idOf(request.data.id), decision = request.data.decision;
+  if (!['accept', 'reject'].includes(decision)) throw new HttpsError('invalid-argument', 'Choose accept or reject.');
+  await db.runTransaction(async tx => {
+    const {ref, data, peer} = await conversation(tx, uid, id);
+    await active(tx, peer);
+    if (data.recipientId !== uid || data.status !== 'Pending' || Object.values(data.blockedBy).some(Boolean)) throw new HttpsError('permission-denied', 'Only the recipient can review an available pending request.');
+    tx.update(ref, {status: decision === 'accept' ? 'Accepted' : 'Rejected', updatedAt: Timestamp.now()});
+  });
+  return {saved: true};
+});
+exports.sendMessage = onCall(async request => {
+  const uid = uidOf(request), id = idOf(request.data.id), operationId = idOf(request.data.operationId), content = value(request.data.content, 3000);
+  const messageId = hash(`${uid}:${operationId}`);
+  await db.runTransaction(async tx => {
+    const {ref, data, peer} = await conversation(tx, uid, id, true);
+    const msg = ref.collection('messages').doc(messageId);
+    if ((await tx.get(msg)).exists) return;
+    const sequence = data.sequence + 1, total = (data.incomingTotals[peer] || 0) + 1;
+    tx.create(msg, {senderId: uid, content, sequence, recipientSequence: total, createdAt: Timestamp.now(), removed: false});
+    tx.update(ref, {sequence, incomingTotals: {...data.incomingTotals, [peer]: total}, lastMessage: content.slice(0, 120), updatedAt: Timestamp.now()});
+  });
+  return {messageId};
+});
+exports.markConversationRead = onCall(async request => {
+  const uid = uidOf(request), id = idOf(request.data.id), seen = request.data.seen;
+  if (!Number.isSafeInteger(seen) || seen < 0) throw new HttpsError('invalid-argument', 'Invalid read position.');
+  await db.runTransaction(async tx => {
+    const {ref, data} = await conversation(tx, uid, id);
+    const next = Math.max(data.readTotals[uid] || 0, Math.min(seen, data.incomingTotals[uid] || 0));
+    tx.update(ref, {readTotals: {...data.readTotals, [uid]: next}});
+  });
+  return {saved: true};
+});
+exports.setConversationBlock = onCall(async request => {
+  const uid = uidOf(request), id = idOf(request.data.id);
+  if (typeof request.data.blocked !== 'boolean') throw new HttpsError('invalid-argument', 'Choose a block setting.');
+  await db.runTransaction(async tx => {
+    const {ref, data} = await conversation(tx, uid, id);
+    tx.update(ref, {blockedBy: {...data.blockedBy, [uid]: request.data.blocked}});
+  });
+  return {saved: true};
+});
+exports.reportMessage = onCall(async request => {
+  const uid = uidOf(request), id = idOf(request.data.id), messageId = idOf(request.data.messageId), reason = value(request.data.reason, 200);
+  await db.runTransaction(async tx => {
+    const {ref} = await conversation(tx, uid, id);
+    const msg = await tx.get(ref.collection('messages').doc(messageId));
+    const report = db.doc(`reports/${hash(`message:${uid}:${id}:${messageId}`)}`), existing = await tx.get(report);
+    if (!msg.exists || msg.data().removed) throw new HttpsError('not-found', 'Message unavailable.');
+    if (!existing.exists) tx.create(report, {type: 'message', conversationId: id, messageId, reporterId: uid, authorId: msg.data().senderId, snapshot: msg.data().content, reason, status: 'Open', createdAt: Timestamp.now()});
+  });
+  return {submitted: true};
+});
+exports.moderateMessage = onCall(async request => {
+  const uid = uidOf(request);
+  if (request.auth.token.admin !== true) throw new HttpsError('permission-denied', 'Administrator access required.');
+  const id = idOf(request.data.reportId), decision = request.data.decision;
+  if (!['dismiss', 'remove'].includes(decision)) throw new HttpsError('invalid-argument', 'Invalid decision.');
+  await db.runTransaction(async tx => {
+    const ref = db.doc(`reports/${id}`), report = await tx.get(ref);
+    if (!report.exists || report.data().type !== 'message' || report.data().status !== 'Open') throw new HttpsError('failed-precondition', 'Report unavailable.');
+    const data = report.data(), chatRef = db.doc(`conversations/${data.conversationId}`), msgRef = chatRef.collection('messages').doc(data.messageId);
+    const [msg, chat] = await Promise.all([tx.get(msgRef), tx.get(chatRef)]);
+    if (decision === 'remove' && msg.exists) {
+      tx.update(msgRef, {content: 'Message removed by moderation.', removed: true});
+      if (chat.exists && chat.data().sequence === msg.data().sequence) tx.update(chatRef, {lastMessage: 'Message removed by moderation.'});
+    }
+    tx.update(ref, {status: decision === 'remove' ? 'Actioned' : 'Dismissed', resolvedBy: uid, resolvedAt: Timestamp.now()});
+    tx.create(db.collection('auditLog').doc(), {actor: uid, action: `message-report:${decision}`, target: id, timestamp: Timestamp.now()});
+  });
+  return {reviewed: true};
+});
