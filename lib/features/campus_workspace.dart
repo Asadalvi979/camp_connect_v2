@@ -1,3 +1,4 @@
+import 'administration.dart';
 import 'notifications.dart';
 import 'projects.dart';
 import 'resources.dart';
@@ -409,8 +410,11 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
           ),
           const SizedBox(height: 16),
           Text(
-            account['reviewReason'] ??
-                'Your graduation details are awaiting review.',
+            (['Suspended', 'Deactivated'].contains(account['status'])
+                ? account['statusReason'] ??
+                      'Contact campus administration about your access.'
+                : account['reviewReason'] ??
+                      'Your graduation details are awaiting review.'),
           ),
           if (account['status'] == 'Needs Information')
             FilledButton(
@@ -437,6 +441,8 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                 'An administrator must reopen your application before you can submit updated details.',
               ),
             ),
+          const SizedBox(height: 24),
+          const AccountUpdates(),
         ],
       );
     }
@@ -667,6 +673,8 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
           ],
         ),
         const SizedBox(height: 24),
+        AnnouncementsPreview(category: account['category']),
+        const SizedBox(height: 24),
         Text('Your campus', style: Theme.of(context).textTheme.titleLarge),
         communityList(dashboard: true),
       ],
@@ -787,6 +795,35 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
           style: Theme.of(context).textTheme.headlineMedium,
         ),
         const SizedBox(height: 24),
+        Card(
+          child: ListTile(
+            contentPadding: const EdgeInsets.all(20),
+            leading: const Icon(Icons.people_outline, color: campusTeal),
+            title: const Text('Manage members'),
+            subtitle: const Text('Review profiles and manage account access'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const MembersAdminPage()),
+            ),
+          ),
+        ),
+        Card(
+          child: ListTile(
+            contentPadding: const EdgeInsets.all(20),
+            leading: const Icon(Icons.campaign_outlined, color: campusTeal),
+            title: const Text('Announcements'),
+            subtitle: const Text('Draft and publish official campus updates'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const AnnouncementsPage(admin: true),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
         records(
           db
               .collection('accounts')
@@ -809,135 +846,139 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final wide = constraints.maxWidth >= 900;
-      final content = widget.admin
-          ? adminBody()
-          : StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-              stream: db.doc('accounts/${auth.currentUser!.uid}').snapshots(),
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return const Text(
+  Widget build(BuildContext context) =>
+      StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: widget.admin
+            ? null
+            : db.doc('accounts/${auth.currentUser!.uid}').snapshots(),
+        builder: (context, accountSnapshot) => LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 900;
+            final limited =
+                !widget.admin &&
+                accountSnapshot.data?.data()?['status'] != 'Active';
+            final Widget content = widget.admin
+                ? adminBody()
+                : accountSnapshot.hasError
+                ? const Text(
                     'Unable to load your account. Please sign in again.',
-                  );
-                }
-                if (!snapshot.hasData) return const CircularProgressIndicator();
-                if (!snapshot.data!.exists) {
-                  return const Text('Your account is unavailable.');
-                }
-                return member(snapshot.data!.data()!);
-              },
-            );
-      return Scaffold(
-        appBar: AppBar(
-          title: Text(labels[selected]),
-          actions: [
-            if (!widget.admin) const NotificationsBell(),
-            TextButton(
-              onPressed: widget.onLogout,
-              child: const Text('Log out'),
-            ),
-          ],
-        ),
-        body: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (wide)
-              SizedBox(
-                width: 240,
-                child: Material(
-                  color: Colors.white,
-                  child: ListView(
-                    children: [
-                      const Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  )
+                : !accountSnapshot.hasData
+                ? const Center(child: CircularProgressIndicator())
+                : !accountSnapshot.data!.exists
+                ? const Text('Your account is unavailable.')
+                : member(accountSnapshot.data!.data()!);
+            return Scaffold(
+              appBar: AppBar(
+                title: Text(limited ? 'Account status' : labels[selected]),
+                actions: [
+                  if (!widget.admin) const NotificationsBell(),
+                  TextButton(
+                    onPressed: widget.onLogout,
+                    child: const Text('Log out'),
+                  ),
+                ],
+              ),
+              body: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (wide && !limited)
+                    SizedBox(
+                      width: 240,
+                      child: Material(
+                        color: Colors.white,
+                        child: ListView(
                           children: [
-                            Text(
-                              'CampConnect',
-                              style: TextStyle(
-                                fontSize: 23,
-                                fontWeight: FontWeight.w800,
+                            const Padding(
+                              padding: EdgeInsets.all(24),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'CampConnect',
+                                    style: TextStyle(
+                                      fontSize: 23,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  SizedBox(height: 8),
+                                  Text(
+                                    'SAHIWAL CAMPUS',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      letterSpacing: 1.6,
+                                      color: campusMuted,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            SizedBox(height: 8),
-                            Text(
-                              'SAHIWAL CAMPUS',
-                              style: TextStyle(
-                                fontSize: 10,
-                                letterSpacing: 1.6,
-                                color: campusMuted,
+                            for (var i = 0; i < labels.length; i++)
+                              ListTile(
+                                leading: Icon(icons[i]),
+                                title: Text(
+                                  labels[i],
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                selected: selected == i,
+                                onTap: () => setState(() => selected = i),
                               ),
-                            ),
                           ],
                         ),
                       ),
-                      for (var i = 0; i < labels.length; i++)
-                        ListTile(
-                          leading: Icon(icons[i]),
-                          title: Text(
-                            labels[i],
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
+                    ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.all(wide ? 32 : 20),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1100),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (busy) const LinearProgressIndicator(),
+                              if (error != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 16),
+                                  child: Text(
+                                    error!,
+                                    style: const TextStyle(color: Colors.red),
+                                  ),
+                                ),
+                              content,
+                            ],
                           ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          selected: selected == i,
-                          onTap: () => setState(() => selected = i),
                         ),
-                    ],
-                  ),
-                ),
-              ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(wide ? 32 : 20),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1100),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (busy) const LinearProgressIndicator(),
-                        if (error != null)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
-                            child: Text(
-                              error!,
-                              style: const TextStyle(color: Colors.red),
-                            ),
-                          ),
-                        content,
-                      ],
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ),
-          ],
-        ),
-        bottomNavigationBar: wide
-            ? null
-            : Padding(
-                padding: EdgeInsets.only(bottom: kIsWeb ? 40 : 0),
-                child: NavigationBar(
-                  selectedIndex: selected,
-                  onDestinationSelected: (i) => setState(() => selected = i),
-                  destinations: [
-                    for (var i = 0; i < labels.length; i++)
-                      NavigationDestination(
-                        icon: Icon(icons[i]),
-                        label: labels[i],
+              bottomNavigationBar: wide || limited
+                  ? null
+                  : Padding(
+                      padding: EdgeInsets.only(bottom: kIsWeb ? 40 : 0),
+                      child: NavigationBar(
+                        selectedIndex: selected,
+                        onDestinationSelected: (i) =>
+                            setState(() => selected = i),
+                        destinations: [
+                          for (var i = 0; i < labels.length; i++)
+                            NavigationDestination(
+                              icon: Icon(icons[i]),
+                              label: labels[i],
+                            ),
+                        ],
                       ),
-                  ],
-                ),
-              ),
+                    ),
+            );
+          },
+        ),
       );
-    },
-  );
 }

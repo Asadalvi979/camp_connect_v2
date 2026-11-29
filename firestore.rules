@@ -8,7 +8,7 @@ service cloud.firestore {
       allow read: if signedIn() && (request.auth.uid == uid || admin());
       allow write: if false;
       match /notifications/{id} {
-        allow read: if active() && request.auth.uid == uid;
+        allow read: if signedIn() && request.auth.uid == uid && (active() || resource.data.type == 'account');
         allow write: if false;
       }
       match /memberships/{communityId} {
@@ -63,6 +63,10 @@ service cloud.firestore {
     }
     match /projectApplications/{id} {
       allow read: if active() && (resource.data.applicantId == request.auth.uid || resource.data.ownerId == request.auth.uid);
+      allow write: if false;
+    }
+    match /announcements/{id} {
+      allow read: if admin() || (active() && resource.data.status == 'Published' && get(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.category in resource.data.audience);
       allow write: if false;
     }
     match /resources/{id} {

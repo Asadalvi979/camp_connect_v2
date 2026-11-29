@@ -1,3 +1,5 @@
+import 'administration.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -16,33 +18,48 @@ class NotificationsBell extends StatelessWidget {
   Widget build(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return const SizedBox.shrink();
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: notificationCollection(uid)
-          .where('read', isEqualTo: false)
-          .limit(100)
-          .snapshots(),
-      builder: (context, snapshot) {
-        final count = snapshot.data?.size ?? 0;
-        final label = count >= 100 ? '99+' : '$count';
-        return IconButton(
-          tooltip: snapshot.hasError
-              ? 'Notifications unavailable'
-              : count > 0
-              ? 'Notifications, $label unread'
-              : 'Notifications',
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const NotificationsPage()),
-          ),
-          icon: Badge(
-            isLabelVisible: count > 0 && !snapshot.hasError,
-            label: Text(label),
-            child: Icon(
-              snapshot.hasError
-                  ? Icons.notifications_off_outlined
-                  : Icons.notifications_outlined,
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.doc('accounts/$uid').snapshots(),
+      builder: (context, account) {
+        if (account.hasData && account.data!.data()?['status'] != 'Active') {
+          return IconButton(
+            tooltip: 'Account updates',
+            icon: const Icon(Icons.notifications_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AccountStatusScreen()),
             ),
-          ),
+          );
+        }
+        return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: notificationCollection(uid)
+              .where('read', isEqualTo: false)
+              .limit(100)
+              .snapshots(),
+          builder: (context, snapshot) {
+            final count = snapshot.data?.size ?? 0;
+            final label = count >= 100 ? '99+' : '$count';
+            return IconButton(
+              tooltip: snapshot.hasError
+                  ? 'Notifications unavailable'
+                  : count > 0
+                  ? 'Notifications, $label unread'
+                  : 'Notifications',
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const NotificationsPage()),
+              ),
+              icon: Badge(
+                isLabelVisible: count > 0 && !snapshot.hasError,
+                label: Text(label),
+                child: Icon(
+                  snapshot.hasError
+                      ? Icons.notifications_off_outlined
+                      : Icons.notifications_outlined,
+                ),
+              ),
+            );
+          },
         );
       },
     );
@@ -95,6 +112,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (!mounted) return;
     final data = doc.data(), target = data['targetId'];
     final Widget? screen = switch (data['type']) {
+      'account' => const AccountStatusScreen(),
+      'announcement' => AnnouncementDetail(id: target),
       'conversation' => ConversationScreen(id: target),
       'mentorship' => MentorshipNotificationDetail(id: target),
       'project' => ProjectDetail(id: target),

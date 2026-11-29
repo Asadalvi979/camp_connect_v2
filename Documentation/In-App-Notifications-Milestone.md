@@ -1,5 +1,9 @@
 # In-app notifications — 29 November 2026
 
+Later in the same release, Administration-and-Announcements-Milestone.md adds
+identity/account notices and audience announcements. Its own-account-only
+exception supersedes the original active-only notification access below.
+
 This increment implements FR-068 and the mentorship, messaging and project
 portion of FR-067, plus the unread summary from FR-021. FCM (FR-105), identity
 review outcomes, announcements and notification preferences are not included.

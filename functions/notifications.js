@@ -18,9 +18,10 @@ const markNotificationsRead = onCall(async request => {
   const uid = request.auth.uid;
   await db.runTransaction(async tx => {
     const account = await tx.get(db.doc(`accounts/${uid}`));
-    if (account.data()?.status !== 'Active') throw new HttpsError('permission-denied', 'Active account required.');
+    if (!account.exists) throw new HttpsError('permission-denied', 'Campus account required.');
     const refs = [...new Set(ids)].map(id => db.doc(`accounts/${uid}/notifications/${id}`));
     const snapshots = await tx.getAll(...refs);
+    if (account.data().status !== 'Active' && snapshots.some(doc => !doc.exists || doc.data().type !== 'account')) throw new HttpsError('permission-denied', 'Only account updates are available until your account is active.');
     for (const doc of snapshots) if (doc.exists && !doc.data().read) tx.update(doc.ref, {read: true, readAt: Timestamp.now()});
   });
   return {saved: true};

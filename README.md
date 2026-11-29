@@ -3,7 +3,7 @@
 Flutter Android and web account-flow development, using Firebase emulators with
 project ID `demo-campconnect`. The current implementation includes login,
 registration, password-reset requests, numeric OTP verification, account status,
-alumni review on mobile and web, editable profiles, a live dashboard, public community creation/join/leave flows, community discussions with posts, comments, reactions and reports, mentorship requests, private messaging, Google Drive resource sharing, project collaboration and in-app notifications. The uploaded CampConnect PDF designs are
+alumni review on mobile and web, editable profiles, a live dashboard, public community creation/join/leave flows, community discussions with posts, comments, reactions and reports, mentorship requests, private messaging, Google Drive resource sharing, project collaboration, in-app notifications and campus announcements. The uploaded CampConnect PDF designs are
 the visual reference.
 
 ## Local development
@@ -106,8 +106,8 @@ Cloud Functions, and Firestore rules prevent direct client writes.
 
 ## Remaining work
 
-Direct resource/project attachment uploads, identity-review/announcement notifications,
-SQLite drafts, avatar uploads and expanded admin user management remain
+Direct resource/project attachment uploads, resource moderation notifications,
+SQLite drafts, avatar uploads, CMS reservation release and community lifecycle controls remain
 for subsequent increments. Terms/privacy copy and live email delivery require
 approved content/provider configuration. Live Functions and Storage require Blaze.
 Native Android build/device testing remains pending because this cloud machine
@@ -240,17 +240,46 @@ Only events occurring after this update generate alerts; there is no backfill.
 Notifications contain generic summaries and destination IDs, never private
 message bodies, request introductions or project application text. Destination
 screens enforce current permissions; old alerts may point to removed content
-or a workspace the user can no longer access. Only the active recipient can
-read or mark their notifications; even admins cannot browse another inbox.
+or a workspace the user can no longer access. Only the recipient can read or mark their notifications; general alerts require
+Active status, while own account updates remain available during review or
+suspension. Admins cannot browse another inbox.
 All writes are trusted backend operations.
 
 Bulk read operates on the IDs already loaded in the UI, in batches of at most
 100. Notifications arriving during the operation remain unread. The list and
 badge update from Firestore streams. No FCM/device push, sound, email alerts,
-background delivery, preferences or retention cleanup is included. Identity
-review outcomes and announcements are separate remaining FR-067 coverage.
+background delivery, preferences or retention cleanup is included. Identity review and announcement alerts are now included; see administration below.
 
 Run `node functions/test/notifications.cjs` with the emulators running. Restart
 emulators after pulling for new callable functions and Firestore rules; the
 included notification index supports unread-only chronological queries in live
 Firestore. This remains an emulator-based app; live Cloud Functions need Blaze.
+
+## Administration and announcements
+
+Admin **Overview → Manage members** opens account details and reasoned,
+confirmed suspend/deactivate/reactivate actions. These pause/restore member access
+without deleting data. OTP and alumni approval cannot be bypassed. Administrator
+accounts and self-actions are protected. Decisions appear in Audit activity.
+
+Admin **Overview → Announcements** supports drafts, live preview, selected
+Junior/Senior/Alumni audiences, publish, edit and withdraw. Published audiences
+are fixed; create a new notice to target a different audience. Withdrawal hides
+the notice and makes old links unavailable. Publication creates asynchronous,
+paginated notification delivery; edits do not send duplicate alerts. Members see
+eligible announcements on Home and via the notification bell.
+
+Account review/access updates are available to their owner even before approval
+or while suspended. Other member content stays restricted to Active accounts.
+These are in-app notices; the SRS requirement for real review-outcome emails is
+still pending an approved email provider.
+
+Run `node functions/test/administration.cjs` with the emulators running. Restart
+emulators after pulling to load the new Firestore trigger and rules. If a local
+proxy prevents emulator-to-emulator trigger registration, exclude localhost and
+127.0.0.1 from that proxy (the cloud test CLI needed proxy environment variables
+unset for its process). No repository-wide network setting is changed.
+
+See [the requirement audit](Documentation/SRS-Implementation-Audit.md) for the
+remaining SRS work and [this milestone](Documentation/Administration-and-Announcements-Milestone.md)
+for permissions, delivery semantics and validation limits.

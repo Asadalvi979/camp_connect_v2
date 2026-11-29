@@ -115,6 +115,7 @@ exports.reviewAlumni = onCall(async request => {
       throw new HttpsError('failed-precondition', 'This application is not awaiting review.');
     }
     tx.update(ref, {status: states[decision], reviewReason: String(reason || ''), reviewedAt: Timestamp.now()});
+    notifyEvent(tx, uid, actor, 'account', uid, `Identity review: ${states[decision] === 'Active' ? 'Approved' : states[decision]}`, 'Your identity review has an update. Open your account status for details.');
     tx.create(db.collection('auditLog').doc(), {actor, action: decision, target: uid, timestamp: Timestamp.now()});
   });
   return {status: states[decision]};
@@ -442,3 +443,6 @@ exports.respondMentorship = onCall(async request => {
 Object.assign(exports, require('./messaging'));
 Object.assign(exports, require('./resources'));
 Object.assign(exports, require('./projects'));
+
+const administration = require('./administration');
+for (const name of ['setMemberStatus', 'saveAnnouncement', 'deliverAnnouncementPage']) exports[name] = administration[name];
