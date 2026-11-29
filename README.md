@@ -3,7 +3,7 @@
 Flutter Android and web account-flow development, using Firebase emulators with
 project ID `demo-campconnect`. The current implementation includes login,
 registration, password-reset requests, numeric OTP verification, account status,
-alumni review on mobile and web, editable profiles, a live dashboard, public community creation/join/leave flows, community discussions with posts, comments, reactions and reports, mentorship requests and private messaging. The uploaded CampConnect PDF designs are
+alumni review on mobile and web, editable profiles, a live dashboard, public community creation/join/leave flows, community discussions with posts, comments, reactions and reports, mentorship requests, private messaging and Google Drive resource sharing. The uploaded CampConnect PDF designs are
 the visual reference.
 
 ## Local development
@@ -106,7 +106,7 @@ Cloud Functions, and Firestore rules prevent direct client writes.
 
 ## Remaining work
 
-Resources, projects, notifications,
+Direct resource uploads, projects, notifications,
 SQLite drafts, avatar uploads and expanded admin user management remain
 for subsequent increments. Terms/privacy copy and live email delivery require
 approved content/provider configuration. Live Functions and Storage require Blaze.
@@ -161,3 +161,27 @@ chat composer. Existing Home, Communities, discussion, Explore, Profile and admi
 screens share these styles. This is a visual refinement of the implemented flows;
 attachments, delivery/read receipt labels, typing indicators and push notifications
 are not implemented. Native Android testing remains pending.
+
+## Study resources (Google Drive links)
+
+Open **Explore → Resources** on mobile or web. Active members can share a title,
+description, course/program, semester (1–8) and HTTPS Google Drive **file** link.
+Upload the file in Drive first and set General access to Anyone with the link,
+Viewer, if it is intended for all campus members. The app stores metadata and the
+link in Firestore, not the file; it does not verify or change Drive permissions.
+No Drive API credentials or Firebase Storage bucket are needed.
+
+Owners can edit/remove listings. Removal does not delete the file in Drive.
+Search, course and semester filters apply to loaded results; use Load more for
+older resources. Open in Google Drive launches the external link. Only
+`drive.google.com/file/d/...` and `drive.google.com/open?id=...` file links are
+supported; folder links and other providers are rejected. Drive resource keys
+are preserved. Google Docs editor URLs must be shared as a supported Drive link.
+
+Members can report broken or inappropriate resources. Admin Reports supports
+resource dismissal/removal on mobile and web and records audit events. Callable
+functions enforce active accounts, owner edits and admin moderation; Firestore
+rules deny direct writes and hide removed listings. Restart local emulators
+after pulling to load the functions and rules. Deploy the included resource
+index when moving to a live Firebase environment. Live Cloud Functions still
+require Blaze even though this module does not use Firebase Storage.

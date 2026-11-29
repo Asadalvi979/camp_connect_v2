@@ -1,3 +1,4 @@
+import 'resources.dart';
 import 'messaging.dart';
 import 'ui_components.dart';
 import 'mentorship.dart';
@@ -23,6 +24,7 @@ class CampusWorkspace extends StatefulWidget {
 
 class _CampusWorkspaceState extends State<CampusWorkspace> {
   int selected = 0;
+  bool exploreResources = false;
   String communitySearch = '';
   int pageSize = 50;
   bool busy = false;
@@ -456,7 +458,35 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
         ],
       );
     }
-    if (selected == 2) return Mentorship(account: account);
+    if (selected == 2) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(
+                value: false,
+                icon: Icon(Icons.school_outlined),
+                label: Text('Mentorship'),
+              ),
+              ButtonSegment(
+                value: true,
+                icon: Icon(Icons.menu_book_outlined),
+                label: Text('Resources'),
+              ),
+            ],
+            selected: {exploreResources},
+            onSelectionChanged: (v) =>
+                setState(() => exploreResources = v.first),
+          ),
+          const SizedBox(height: 16),
+          if (exploreResources)
+            const ResourcesPage()
+          else
+            Mentorship(account: account),
+        ],
+      );
+    }
     if (selected == 3) return const MessagesWorkspace();
     if (selected == 4) {
       return Column(
@@ -658,7 +688,11 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${report.data()['type'] == 'message' ? 'Message' : 'Post'} report · ${report.data()['reason']}',
+                    '${report.data()['type'] == 'message'
+                        ? 'Message'
+                        : report.data()['type'] == 'resource'
+                        ? 'Resource'
+                        : 'Post'} report · ${report.data()['reason']}',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
@@ -673,6 +707,8 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                             : () => call(
                                 report.data()['type'] == 'message'
                                     ? 'moderateMessage'
+                                    : report.data()['type'] == 'resource'
+                                    ? 'moderateResource'
                                     : 'moderatePost',
                                 {'reportId': report.id, 'decision': 'dismiss'},
                               ),
@@ -687,12 +723,16 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                             : () => call(
                                 report.data()['type'] == 'message'
                                     ? 'moderateMessage'
+                                    : report.data()['type'] == 'resource'
+                                    ? 'moderateResource'
                                     : 'moderatePost',
                                 {'reportId': report.id, 'decision': 'remove'},
                               ),
                         child: Text(
                           report.data()['type'] == 'message'
                               ? 'Remove message'
+                              : report.data()['type'] == 'resource'
+                              ? 'Remove resource'
                               : 'Remove post',
                         ),
                       ),
