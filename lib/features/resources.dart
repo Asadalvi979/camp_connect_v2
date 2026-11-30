@@ -286,25 +286,33 @@ class _ResourcesPageState extends State<ResourcesPage> {
                         ),
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
-                          onPressed: () async {
-                            try {
-                              if (!await launchUrl(
-                                Uri.parse(doc['url']),
-                                mode: LaunchMode.externalApplication,
-                              )) {
-                                throw Exception();
-                              }
-                            } catch (_) {
-                              if (mounted) {
-                                setState(
-                                  () => error =
-                                      'Unable to open Drive. Please try again.',
-                                );
-                              }
-                            }
-                          },
+                          onPressed:
+                              (doc.data()['url'] as String? ?? '')
+                                  .trim()
+                                  .isEmpty
+                              ? null
+                              : () async {
+                                  try {
+                                    if (!await launchUrl(
+                                      Uri.parse(doc['url']),
+                                      mode: LaunchMode.externalApplication,
+                                    )) {
+                                      throw Exception();
+                                    }
+                                  } catch (_) {
+                                    if (mounted) {
+                                      setState(
+                                        () => error = 'Unable to open Drive. Please try again.',
+                                      );
+                                    }
+                                  }
+                                },
                           icon: const Icon(Icons.open_in_new),
-                          label: const Text('Open in Google Drive'),
+                          label: Text(
+                            (doc.data()['url'] as String? ?? '').trim().isEmpty
+                                ? 'Drive link not added'
+                                : 'Open in Google Drive',
+                          ),
                         ),
                       ],
                     ),

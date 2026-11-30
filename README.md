@@ -6,6 +6,21 @@ registration, password-reset requests, numeric OTP verification, account status,
 alumni review on mobile and web, editable profiles, a live dashboard, public community creation/join/leave flows, community discussions with posts, comments, reactions and reports, mentorship requests, private messaging, Google Drive resource sharing, project collaboration, in-app notifications and campus announcements. The uploaded CampConnect PDF designs are
 the visual reference.
 
+## Review with demo data
+
+With the local Auth, Firestore and Functions emulators running, run:
+
+```bash
+npm --prefix functions run seed:demo
+```
+
+Demo roles: `student`, `senior`, `alumni`, `pending`, `suspended` and `admin`, all
+at `@campconnect.test`, initial password `Demo12345!`. These are emulator-only
+fixtures. Re-running preserves your review changes. See the
+[demo review guide](Documentation/Demo-Review-Guide.md) for setup, walkthrough and
+export/import instructions. Sample resource cards need your own Drive link;
+there are no invented downloadable files.
+
 ## Local development
 
 Use Flutter 3.47.4, Node 22 and Java 21. In this cloud workspace the Flutter SDK
