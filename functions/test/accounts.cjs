@@ -212,5 +212,8 @@ async function confirm(user) {
   assert.equal((await call('removeResource', student, {id: otherResource.id})).result.removed, true);
   assert.equal((await readChat(peer, `resources/${otherResource.id}`)).status, 403);
   console.log('PASS resources: link validation, ownership, inactive access, direct-write denial, reports, moderation, removal');
+  assert.equal((await call('getConversationContact', student, {id: chat})).result.category, 'Junior Student');
+  assert.equal((await call('getConversationContact', alumni, {id: chat})).error.status, 'PERMISSION_DENIED');
+  assert.deepEqual(Object.keys((await call('getConversationContact', student, {id: chat})).result), ['category']);
   console.log('PASS accounts, profiles, communities, posts, comments, reactions, reports, moderation, mentorship, messaging, blocking, unread counts and Firestore privacy');
 })().catch(error => {console.error(error); process.exitCode = 1;});

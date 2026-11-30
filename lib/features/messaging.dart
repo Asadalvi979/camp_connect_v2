@@ -38,6 +38,46 @@ Future<void> openMemberChat(
   }
 }
 
+class ConversationContactRole extends StatefulWidget {
+  const ConversationContactRole({super.key, required this.id});
+  final String id;
+  @override
+  State<ConversationContactRole> createState() =>
+      _ConversationContactRoleState();
+}
+
+class _ConversationContactRoleState extends State<ConversationContactRole> {
+  late Future<dynamic> role = messageCall('getConversationContact', {
+    'id': widget.id,
+  });
+  @override
+  void didUpdateWidget(covariant ConversationContactRole oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.id != widget.id) {
+      role = messageCall('getConversationContact', {'id': widget.id});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<dynamic>(
+    future: role,
+    builder: (context, snapshot) => Text(
+      snapshot.hasError
+          ? 'Role unavailable'
+          : snapshot.hasData
+          ? snapshot.data['category'] as String
+          : 'Loading role…',
+      style: const TextStyle(
+        fontSize: 12,
+        color: campusTeal,
+        fontWeight: FontWeight.w500,
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    ),
+  );
+}
+
 class MessagesWorkspace extends StatefulWidget {
   const MessagesWorkspace({super.key});
   @override
@@ -137,9 +177,22 @@ class _MessagesWorkspaceState extends State<MessagesWorkspace> {
                       child: ListTile(
                         contentPadding: const EdgeInsets.all(16),
                         leading: MemberAvatar(name),
-                        title: Text(
-                          name,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        title: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            ConversationContactRole(
+                              key: ValueKey(doc.id),
+                              id: doc.id,
+                            ),
+                            const SizedBox(height: 4),
+                          ],
                         ),
                         subtitle: Text(
                           d['status'] == 'Accepted'
@@ -521,7 +574,15 @@ class _ConversationScreenState extends State<ConversationScreen> {
             children: [
               MemberAvatar(name, radius: 18),
               const SizedBox(width: 12),
-              Expanded(child: Text(name, overflow: TextOverflow.ellipsis)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, overflow: TextOverflow.ellipsis),
+                    ConversationContactRole(id: widget.id),
+                  ],
+                ),
+              ),
             ],
           ),
           actions: [

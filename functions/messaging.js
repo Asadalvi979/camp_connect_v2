@@ -23,6 +23,15 @@ async function conversation(tx, uid, id, requireAccepted = false) {
   }
   return {ref, data, peer};
 }
+exports.getConversationContact = onCall(async request => {
+  const uid = uidOf(request), id = idOf(request.data?.id);
+  return db.runTransaction(async tx => {
+    const {peer} = await conversation(tx, uid, id);
+    const account = await tx.get(db.doc(`accounts/${peer}`));
+    const category = account.data()?.category;
+    return {category: ['Junior Student', 'Senior Student', 'Alumni'].includes(category) ? category : 'Campus member'};
+  });
+});
 exports.listMessagingMembers = onCall(async request => {
   const uid = uidOf(request);
   const a = await db.doc(`accounts/${uid}`).get();
