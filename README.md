@@ -89,12 +89,13 @@ post and comment creation, reaction, reporting and admin moderation.
 The Flutter tests cover mobile/desktop layout and CMS validation. Web renderer
 assets and Inter font are bundled locally.
 
-## Administrator access on mobile and web
+## Administrator access — Flutter Web only
 
-The user's 28 November 2026 decision enables administration on both platforms,
-superseding the web-only requirement in SRS v1.2. The mobile admin layout adapts
-the provided desktop admin design with bottom navigation. Backend custom-claim
-checks apply identically on both platforms.
+The user's 2 December 2026 design instruction restores the SRS v1.2 Web-only
+administration requirement, superseding the earlier mobile-admin decision.
+Native administrators see a direction to use the web administration area before
+administrative data is requested. Member navigation remains Home, Communities,
+Explore, Messages and Profile. Backend custom-claim checks remain authoritative.
 
 With the emulators running, provision a local administrator from the project root.
 In PowerShell, set these environment variables using your chosen local test credentials:
@@ -298,3 +299,13 @@ unset for its process). No repository-wide network setting is changed.
 See [the requirement audit](Documentation/SRS-Implementation-Audit.md) for the
 remaining SRS work and [this milestone](Documentation/Administration-and-Announcements-Milestone.md)
 for permissions, delivery semantics and validation limits.
+
+## Figma-based design system
+
+The original `.fig` export was inspected for the 2 December redesign. See
+[design audit](Documentation/design/UI-Redesign-Audit.md) and
+[frame/token/prototype inventory](Documentation/design/figma-inventory.json).
+Shared Flutter theme and responsive shell live in `lib/design/`; reusable
+states, grids and components live in `lib/features/ui_components.dart`.
+The directory reuses the existing protected public-member API. No backend models,
+Firebase rules or production configuration are changed by this UI revision.

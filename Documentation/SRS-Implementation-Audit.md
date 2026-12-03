@@ -11,7 +11,7 @@ This is a code/requirements audit, not a production acceptance certificate. Impl
 
 ## Approved changes to the original SRS
 
-- Admin is required on mobile and web; FR-069/108 web-only wording is superseded.
+- Update 2 December: latest user instruction restores Web-only administration; native admin UI/data access is gated before building the workspace. The earlier mobile-admin decision is superseded.
 - Senior students and approved alumni can mentor.
 - Drive-link resources were explicitly approved before direct uploads.
 - This increment adds announcements, access controls and identity/announcement alerts; account deletion and CMS release are not silently treated as done.
@@ -110,7 +110,7 @@ This is a code/requirements audit, not a production acceptance certificate. Impl
 | FR-067 | Implemented (local) | See module sources and emulator/browser validation below. |
 | FR-068 | Implemented (local) | See module sources and emulator/browser validation below. |
 | FR-105 | Optional deferred | Not implemented in the current agreed MVP. |
-| FR-069 | Superseded / withdrawn | User explicitly requires admin on both web and mobile; role checks still apply. |
+| FR-069 | Implemented (local UI) | Web-only admin UI restored on 2 December; backend custom-claim authorization unchanged. |
 | FR-070 | Implemented (local) | See module sources and emulator/browser validation below. |
 | FR-071 | Superseded / withdrawn | Withdrawn into FR-029. |
 | FR-072 | Superseded / withdrawn | Withdrawn into FR-064. |
@@ -120,7 +120,7 @@ This is a code/requirements audit, not a production acceptance certificate. Impl
 | FR-076 | Implemented (local) | See module sources and emulator/browser validation below. |
 | FR-106 | Implemented (local) | See module sources and emulator/browser validation below. |
 | FR-107 | Partial | Open/Actioned/Dismissed exist; In Review and uniform resolution metadata incomplete. |
-| FR-108 | Superseded / withdrawn | User explicitly superseded web-only admin restriction. |
+| FR-108 | Implemented (UI test) | Native admin receives web-direction screen; widget test verifies no Firebase data access. Native device validation remains pending. |
 | FR-077 | Partial | Responsive member/admin web layouts tested; native Android parity still unverified. |
 | FR-078 | Pending | No SQLite draft persistence implemented. |
 | FR-079 | Pending | No local bookmark/download inventory implemented. |

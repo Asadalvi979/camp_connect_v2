@@ -344,56 +344,62 @@ class _CommunityDiscussionState extends State<CommunityDiscussion> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(widget.name)),
-    body: ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        if (widget.joined)
-          FilledButton.icon(
-            onPressed: busy ? null : publish,
-            icon: const Icon(Icons.edit_outlined),
-            label: const Text('Share with the community'),
-          ),
-        if (!widget.joined)
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('Join this community to post and comment.'),
-          ),
-        if (busy) const LinearProgressIndicator(),
-        if (error != null)
-          Text(error!, style: const TextStyle(color: Colors.red)),
-        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: db
-              .collection('communities/${widget.communityId}/posts')
-              .where('status', isEqualTo: 'Published')
-              .orderBy('createdAt', descending: true)
-              .limit(pageSize)
-              .snapshots(),
-          builder: (context, snapshot) {
-            if (snapshot.hasError) return const Text('Posts are unavailable.');
-            if (!snapshot.hasData) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (snapshot.data!.docs.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text(
-                      'No discussions yet. Start one for your community.',
-                    ),
-                  ),
-                for (final document in snapshot.data!.docs) post(document),
-                if (snapshot.data!.docs.length == pageSize)
-                  TextButton(
-                    onPressed: () => setState(() => pageSize += 25),
-                    child: const Text('Load more'),
-                  ),
-              ],
-            );
-          },
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 800),
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            if (widget.joined)
+              FilledButton.icon(
+                onPressed: busy ? null : publish,
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Share with the community'),
+              ),
+            if (!widget.joined)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('Join this community to post and comment.'),
+              ),
+            if (busy) const LinearProgressIndicator(),
+            if (error != null) CampusNotice(error!, tone: NoticeTone.error),
+            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: db
+                  .collection('communities/${widget.communityId}/posts')
+                  .where('status', isEqualTo: 'Published')
+                  .orderBy('createdAt', descending: true)
+                  .limit(pageSize)
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const Text('Posts are unavailable.');
+                }
+                if (!snapshot.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (snapshot.data!.docs.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text(
+                          'No discussions yet. Start one for your community.',
+                        ),
+                      ),
+                    for (final document in snapshot.data!.docs) post(document),
+                    if (snapshot.data!.docs.length == pageSize)
+                      TextButton(
+                        onPressed: () => setState(() => pageSize += 25),
+                        child: const Text('Load more'),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
         ),
-      ],
+      ),
     ),
   );
 }

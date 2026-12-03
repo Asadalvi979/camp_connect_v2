@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -79,7 +78,8 @@ class _ConversationContactRoleState extends State<ConversationContactRole> {
 }
 
 class MessagesWorkspace extends StatefulWidget {
-  const MessagesWorkspace({super.key});
+  const MessagesWorkspace({super.key, this.onOpen});
+  final ValueChanged<String>? onOpen;
   @override
   State<MessagesWorkspace> createState() => _MessagesWorkspaceState();
 }
@@ -216,12 +216,18 @@ class _MessagesWorkspaceState extends State<MessagesWorkspace> {
                             if (unread > 0) StatusPill('$unread new'),
                           ],
                         ),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ConversationScreen(id: doc.id),
-                          ),
-                        ),
+                        onTap: () {
+                          if (widget.onOpen != null) {
+                            widget.onOpen!(doc.id);
+                          } else {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => ConversationScreen(id: doc.id),
+                              ),
+                            );
+                          }
+                        },
                       ),
                     );
                   },
@@ -240,7 +246,8 @@ class _MessagesWorkspaceState extends State<MessagesWorkspace> {
 }
 
 class NewMessageScreen extends StatefulWidget {
-  const NewMessageScreen({super.key});
+  const NewMessageScreen({super.key, this.peer});
+  final Map<String, dynamic>? peer;
   @override
   State<NewMessageScreen> createState() => _NewMessageScreenState();
 }
@@ -254,7 +261,11 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
   @override
   void initState() {
     super.initState();
-    load();
+    if (widget.peer == null) {
+      load();
+    } else {
+      members.add(widget.peer!);
+    }
   }
 
   @override
@@ -503,9 +514,9 @@ class _ConversationScreenState extends State<ConversationScreen> {
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.fromLTRB(16, 10, 10, 12),
                 decoration: BoxDecoration(
-                  color: mine ? const Color(0xFFE3F2EF) : Colors.white,
+                  color: mine ? CampusColors.tint : Colors.white,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE1E7EE)),
+                  border: Border.all(color: CampusColors.line),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -543,6 +554,37 @@ class _ConversationScreenState extends State<ConversationScreen> {
       );
     },
   );
+  Widget conversationLayout(Widget child) => LayoutBuilder(
+    builder: (context, constraints) => Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (constraints.maxWidth >= 1100)
+          SizedBox(
+            width: 360,
+            child: Material(
+              color: Colors.white,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: MessagesWorkspace(
+                  onOpen: (id) {
+                    if (id != widget.id) {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ConversationScreen(id: id),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ),
+            ),
+          ),
+        if (constraints.maxWidth >= 1100) const VerticalDivider(width: 1),
+        Expanded(child: child),
+      ],
+    ),
+  );
   @override
   Widget build(
     BuildContext context,
@@ -554,11 +596,13 @@ class _ConversationScreenState extends State<ConversationScreen> {
       if (snapshot.hasError || !snapshot.hasData || !snapshot.data!.exists) {
         return Scaffold(
           appBar: AppBar(title: const Text('Conversation')),
-          body: Center(
-            child: Text(
-              snapshot.hasError
-                  ? 'Conversation unavailable.'
-                  : 'Loading conversation…',
+          body: conversationLayout(
+            Center(
+              child: Text(
+                snapshot.hasError
+                    ? 'Conversation unavailable.'
+                    : 'Loading conversation…',
+              ),
             ),
           ),
         );
@@ -598,142 +642,144 @@ class _ConversationScreenState extends State<ConversationScreen> {
             ),
           ],
         ),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1000),
-            child: Column(
-              children: [
-                if (busy) const LinearProgressIndicator(),
-                if (error != null)
-                  Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Text(
-                      error!,
-                      style: const TextStyle(color: Colors.red),
+        body: conversationLayout(
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1000),
+              child: Column(
+                children: [
+                  if (busy) const LinearProgressIndicator(),
+                  if (error != null)
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(
+                        error!,
+                        style: const TextStyle(color: Colors.red),
+                      ),
                     ),
-                  ),
-                if (blocked)
-                  MaterialBanner(
-                    content: Text(
-                      ownBlock
-                          ? 'You blocked this member. Unblock from the menu to resume.'
-                          : 'Messaging is unavailable for this conversation.',
+                  if (blocked)
+                    MaterialBanner(
+                      content: Text(
+                        ownBlock
+                            ? 'You blocked this member. Unblock from the menu to resume.'
+                            : 'Messaging is unavailable for this conversation.',
+                      ),
+                      actions: const [SizedBox.shrink()],
                     ),
-                    actions: const [SizedBox.shrink()],
-                  ),
-                if (data['status'] != 'Accepted')
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.all(24),
-                      children: [
-                        SectionHeading(
-                          'Message request',
-                          subtitle: data['requesterId'] == uid
-                              ? 'Your request is ${data['status'].toString().toLowerCase()}.'
-                              : 'Choose whether to start this conversation.',
-                        ),
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(
-                              data['intro'],
-                              style: const TextStyle(height: 1.6),
-                            ),
-                          ),
-                        ),
-                        if (data['recipientId'] == uid &&
-                            data['status'] == 'Pending' &&
-                            !blocked)
-                          Row(
-                            children: [
-                              Expanded(
-                                child: OutlinedButton(
-                                  onPressed: busy
-                                      ? null
-                                      : () => call('respondMessageRequest', {
-                                          'decision': 'reject',
-                                        }),
-                                  child: const Text('Decline'),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: FilledButton(
-                                  onPressed: busy
-                                      ? null
-                                      : () => call('respondMessageRequest', {
-                                          'decision': 'accept',
-                                        }),
-                                  child: const Text('Accept'),
-                                ),
-                              ),
-                            ],
-                          ),
-                        const SizedBox(height: 20),
-                        const Text(
-                          'You are in control. Messages can be sent after acceptance. You can block someone at any time.',
-                          style: TextStyle(color: campusMuted),
-                        ),
-                      ],
-                    ),
-                  )
-                else
-                  Expanded(child: messages()),
-                if (data['status'] == 'Accepted' && !blocked)
-                  SafeArea(
-                    top: false,
-                    minimum: EdgeInsets.only(bottom: kIsWeb ? 40 : 0),
-                    child: Container(
-                      color: Colors.white,
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
+                  if (data['status'] != 'Accepted')
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.all(24),
                         children: [
-                          Expanded(
-                            child: TextField(
-                              controller: composer,
-                              readOnly: busy,
-                              minLines: 1,
-                              maxLines: 4,
-                              maxLength: 3000,
-                              decoration: const InputDecoration(
-                                hintText: 'Write a message…',
-                                counterText: '',
+                          SectionHeading(
+                            'Message request',
+                            subtitle: data['requesterId'] == uid
+                                ? 'Your request is ${data['status'].toString().toLowerCase()}.'
+                                : 'Choose whether to start this conversation.',
+                          ),
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(
+                                data['intro'],
+                                style: const TextStyle(height: 1.6),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          IconButton.filled(
-                            tooltip: 'Send message',
-                            onPressed: busy
-                                ? null
-                                : () async {
-                                    final content = composer.text.trim();
-                                    if (content.isEmpty) return;
-                                    if (pendingText != content) {
-                                      operationId = FirebaseFirestore.instance
-                                          .collection('operations')
-                                          .doc()
-                                          .id;
-                                      pendingText = content;
-                                    }
-                                    if (await call('sendMessage', {
-                                          'content': content,
-                                          'operationId': operationId,
-                                        }) &&
-                                        mounted) {
-                                      composer.clear();
-                                      pendingText = null;
-                                      operationId = null;
-                                    }
-                                  },
-                            icon: const Icon(Icons.send_outlined),
+                          if (data['recipientId'] == uid &&
+                              data['status'] == 'Pending' &&
+                              !blocked)
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: busy
+                                        ? null
+                                        : () => call('respondMessageRequest', {
+                                            'decision': 'reject',
+                                          }),
+                                    child: const Text('Decline'),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: FilledButton(
+                                    onPressed: busy
+                                        ? null
+                                        : () => call('respondMessageRequest', {
+                                            'decision': 'accept',
+                                          }),
+                                    child: const Text('Accept'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          const SizedBox(height: 20),
+                          const Text(
+                            'You are in control. Messages can be sent after acceptance. You can block someone at any time.',
+                            style: TextStyle(color: campusMuted),
                           ),
                         ],
                       ),
+                    )
+                  else
+                    Expanded(child: messages()),
+                  if (data['status'] == 'Accepted' && !blocked)
+                    SafeArea(
+                      top: false,
+                      minimum: const EdgeInsets.only(bottom: 8),
+                      child: Container(
+                        color: Colors.white,
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: composer,
+                                readOnly: busy,
+                                minLines: 1,
+                                maxLines: 4,
+                                maxLength: 3000,
+                                decoration: const InputDecoration(
+                                  hintText: 'Write a message…',
+                                  counterText: '',
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            IconButton.filled(
+                              tooltip: 'Send message',
+                              onPressed: busy
+                                  ? null
+                                  : () async {
+                                      final content = composer.text.trim();
+                                      if (content.isEmpty) return;
+                                      if (pendingText != content) {
+                                        operationId = FirebaseFirestore.instance
+                                            .collection('operations')
+                                            .doc()
+                                            .id;
+                                        pendingText = content;
+                                      }
+                                      if (await call('sendMessage', {
+                                            'content': content,
+                                            'operationId': operationId,
+                                          }) &&
+                                          mounted) {
+                                        composer.clear();
+                                        pendingText = null;
+                                        operationId = null;
+                                      }
+                                    },
+                              icon: const Icon(Icons.send_outlined),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

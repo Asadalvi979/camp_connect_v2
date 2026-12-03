@@ -51,26 +51,7 @@ class AdminStatus extends StatelessWidget {
   final String status;
   @override
   Widget build(BuildContext context) {
-    final color = ['Suspended', 'Rejected', 'Deactivated'].contains(status)
-        ? const Color(0xff9b302a)
-        : ['Active', 'Published'].contains(status)
-        ? campusTeal
-        : const Color(0xff6d571c);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .09),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        status,
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w600,
-          fontSize: 12,
-        ),
-      ),
-    );
+    return StatusPill(status);
   }
 }
 
@@ -82,7 +63,8 @@ Widget adminPageBody(Widget child) => Center(
 );
 
 class MembersAdminPage extends StatefulWidget {
-  const MembersAdminPage({super.key});
+  const MembersAdminPage({super.key, this.embedded = false});
+  final bool embedded;
   @override
   State<MembersAdminPage> createState() => _MembersAdminPageState();
 }
@@ -97,7 +79,9 @@ class _MembersAdminPageState extends State<MembersAdminPage> {
     );
     if (status != 'All') query = query.where('status', isEqualTo: status);
     return Scaffold(
-      appBar: AppBar(title: const Text('Manage members')),
+      appBar: widget.embedded
+          ? null
+          : AppBar(title: const Text('Manage members')),
       body: adminPageBody(
         ListView(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 64),
@@ -172,35 +156,125 @@ class _MembersAdminPageState extends State<MembersAdminPage> {
                           'No matching members in the loaded results.',
                         ),
                       ),
-                    for (final d in docs)
-                      Card(
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.all(16),
-                          leading: MemberAvatar(d.data()['name'] ?? 'Member'),
-                          title: Text(
-                            d.data()['name'] ?? 'Member',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                    LayoutBuilder(
+                      builder: (context, c) {
+                        if (c.maxWidth < 900) {
+                          return Column(
                             children: [
-                              const SizedBox(height: 6),
-                              Text(
-                                '${d.data()['cmsId'] ?? 'No CMS ID'} · ${d.data()['category'] ?? 'Member'}',
-                              ),
-                              const SizedBox(height: 8),
-                              AdminStatus(d.data()['status'] ?? 'Unknown'),
+                              for (final d in docs)
+                                Card(
+                                  child: ListTile(
+                                    contentPadding: const EdgeInsets.all(16),
+                                    leading: MemberAvatar(
+                                      d.data()['name'] ?? 'Member',
+                                    ),
+                                    title: Text(
+                                      d.data()['name'] ?? 'Member',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    subtitle: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          '${d.data()['cmsId'] ?? 'No CMS ID'} · ${d.data()['category'] ?? 'Member'}',
+                                        ),
+                                        const SizedBox(height: 8),
+                                        AdminStatus(
+                                          d.data()['status'] ?? 'Unknown',
+                                        ),
+                                      ],
+                                    ),
+                                    trailing: const Icon(Icons.chevron_right),
+                                    onTap: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            MemberAdminDetail(uid: d.id),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
+                        }
+                        return Card(
+                          child: DataTable(
+                            columnSpacing: 16,
+                            horizontalMargin: 20,
+                            headingRowHeight: 48,
+                            dataRowMinHeight: 72,
+                            dataRowMaxHeight: 96,
+                            columns: const [
+                              DataColumn(label: Text('Member')),
+                              DataColumn(label: Text('CMS ID')),
+                              DataColumn(label: Text('Role')),
+                              DataColumn(label: Text('Status')),
+                              DataColumn(label: Text('Action')),
+                            ],
+                            rows: [
+                              for (final d in docs)
+                                DataRow(
+                                  cells: [
+                                    DataCell(
+                                      SizedBox(
+                                        width: 160,
+                                        child: Text(
+                                          d.data()['name'] ?? 'Member',
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ),
+                                    DataCell(
+                                      SizedBox(
+                                        width: 140,
+                                        child: Text(
+                                          d.data()['cmsId'] ?? '—',
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ),
+                                    DataCell(
+                                      SizedBox(
+                                        width: 120,
+                                        child: Text(
+                                          d.data()['category'] ?? 'Member',
+                                          maxLines: 2,
+                                        ),
+                                      ),
+                                    ),
+                                    DataCell(
+                                      SizedBox(
+                                        width: 170,
+                                        child: AdminStatus(
+                                          d.data()['status'] ?? 'Unknown',
+                                        ),
+                                      ),
+                                    ),
+                                    DataCell(
+                                      TextButton(
+                                        onPressed: () => Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                MemberAdminDetail(uid: d.id),
+                                          ),
+                                        ),
+                                        child: const Text('View'),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                             ],
                           ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => MemberAdminDetail(uid: d.id),
-                            ),
-                          ),
-                        ),
-                      ),
+                        );
+                      },
+                    ),
                     if (s.data!.size >= limit)
                       TextButton(
                         onPressed: () => setState(() => limit += 30),
@@ -402,9 +476,15 @@ class _MemberAdminDetailState extends State<MemberAdminDetail>
 }
 
 class AnnouncementsPage extends StatefulWidget {
-  const AnnouncementsPage({super.key, this.admin = false, this.category});
+  const AnnouncementsPage({
+    super.key,
+    this.admin = false,
+    this.category,
+    this.embedded = false,
+  });
   final bool admin;
   final String? category;
+  final bool embedded;
   @override
   State<AnnouncementsPage> createState() => _AnnouncementsPageState();
 }
@@ -423,7 +503,9 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
               .where('audience', arrayContains: widget.category)
               .orderBy('publishedAt', descending: true);
     return Scaffold(
-      appBar: AppBar(title: const Text('Announcements')),
+      appBar: widget.embedded
+          ? null
+          : AppBar(title: const Text('Announcements')),
       body: adminPageBody(
         ListView(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 64),
@@ -912,90 +994,184 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
 class AccountStatusScreen extends StatelessWidget {
   const AccountStatusScreen({super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Account status')),
-    body: adminPageBody(
-      StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance
-            .doc('accounts/${FirebaseAuth.instance.currentUser!.uid}')
-            .snapshots(),
-        builder: (context, s) {
-          if (s.hasError || s.hasData && !s.data!.exists) {
-            return const Center(child: Text('Account status is unavailable.'));
-          }
-          if (!s.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final d = s.data!.data()!;
-          return ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              AdminStatus(d['status']),
-              const SizedBox(height: 20),
-              Text(
-                d['name'] ?? 'Your account',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                ['Suspended', 'Deactivated'].contains(d['status'])
-                    ? d['statusReason'] ??
-                          'Contact campus administration about your access.'
-                    : d['reviewReason'] ??
-                          'Your current account status is shown above.',
-              ),
-              const SizedBox(height: 24),
-              const AccountUpdates(),
-            ],
-          );
-        },
+  Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return const SizedBox.shrink();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Account status')),
+      body: adminPageBody(
+        StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.doc('accounts/$uid').snapshots(),
+          builder: (context, s) {
+            if (s.hasError || s.hasData && !s.data!.exists) {
+              return const Center(
+                child: Text('Account status is unavailable.'),
+              );
+            }
+            if (!s.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final d = s.data!.data()!;
+            return ListView(
+              padding: const EdgeInsets.all(24),
+              children: [
+                AdminStatus(d['status']),
+                const SizedBox(height: 20),
+                Text(
+                  d['name'] ?? 'Your account',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  ['Suspended', 'Deactivated'].contains(d['status'])
+                      ? d['statusReason'] ??
+                            'Contact campus administration about your access.'
+                      : d['reviewReason'] ??
+                            'Your current account status is shown above.',
+                ),
+                const SizedBox(height: 24),
+                const AccountUpdates(),
+              ],
+            );
+          },
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class AccountUpdates extends StatelessWidget {
   const AccountUpdates({super.key});
   @override
-  Widget build(
-    BuildContext context,
-  ) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-    stream: FirebaseFirestore.instance
-        .collection(
-          'accounts/${FirebaseAuth.instance.currentUser!.uid}/notifications',
-        )
-        .where('type', isEqualTo: 'account')
-        .orderBy('createdAt', descending: true)
-        .limit(10)
-        .snapshots(),
-    builder: (context, s) {
-      if (s.hasError) {
-        return const Text('Account updates are temporarily unavailable.');
-      }
-      if (!s.hasData) return const LinearProgressIndicator();
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Recent account updates',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 12),
-          if (s.data!.docs.isEmpty)
-            const Text('Your review or access updates will appear here.'),
-          for (final d in s.data!.docs)
-            Card(
-              child: ListTile(
-                leading: const Icon(
-                  Icons.verified_user_outlined,
-                  color: campusTeal,
-                ),
-                title: Text(d['title']),
-                subtitle: Text(campusTime(d['createdAt'])),
-              ),
+  Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return const SizedBox.shrink();
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('accounts/$uid/notifications')
+          .where('type', isEqualTo: 'account')
+          .orderBy('createdAt', descending: true)
+          .limit(10)
+          .snapshots(),
+      builder: (context, s) {
+        if (s.hasError) {
+          return const Text('Account updates are temporarily unavailable.');
+        }
+        if (!s.hasData) return const LinearProgressIndicator();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Recent account updates',
+              style: Theme.of(context).textTheme.titleMedium,
             ),
-        ],
+            const SizedBox(height: 12),
+            if (s.data!.docs.isEmpty)
+              const Text('Your review or access updates will appear here.'),
+            for (final d in s.data!.docs)
+              Card(
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.verified_user_outlined,
+                    color: campusTeal,
+                  ),
+                  title: Text(d['title']),
+                  subtitle: Text(campusTime(d['createdAt'])),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class AdminOverviewMetrics extends StatefulWidget {
+  const AdminOverviewMetrics({super.key});
+  @override
+  State<AdminOverviewMetrics> createState() => _AdminOverviewMetricsState();
+}
+
+class _AdminOverviewMetricsState extends State<AdminOverviewMetrics> {
+  late final counts = Future.wait([
+    FirebaseFirestore.instance
+        .collection('accounts')
+        .where('status', isEqualTo: 'Pending Admin Review')
+        .count()
+        .get(),
+    FirebaseFirestore.instance
+        .collection('reports')
+        .where('status', isEqualTo: 'Open')
+        .count()
+        .get(),
+    FirebaseFirestore.instance
+        .collection('accounts')
+        .where('status', isEqualTo: 'Active')
+        .count()
+        .get(),
+    FirebaseFirestore.instance
+        .collection('communities')
+        .where('status', isEqualTo: 'Active')
+        .count()
+        .get(),
+  ]);
+  @override
+  Widget build(BuildContext context) =>
+      FutureBuilder<List<AggregateQuerySnapshot>>(
+        future: counts,
+        builder: (context, s) => LayoutBuilder(
+          builder: (context, c) {
+            final columns = c.maxWidth >= 850
+                ? 4
+                : c.maxWidth >= 440
+                ? 2
+                : 1;
+            return Wrap(
+              spacing: 16,
+              runSpacing: 4,
+              children: [
+                for (var i = 0; i < 4; i++)
+                  SizedBox(
+                    width: (c.maxWidth - (columns - 1) * 16) / columns,
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              [
+                                'Awaiting review',
+                                'Open reports',
+                                'Active members',
+                                'Active communities',
+                              ][i],
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              s.hasError
+                                  ? 'Unavailable'
+                                  : s.hasData
+                                  ? '${s.data![i].count ?? 0}'
+                                  : '—',
+                              style: Theme.of(context).textTheme.headlineMedium,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              s.hasError
+                                  ? 'Reopen to retry'
+                                  : 'Campus overview',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
       );
-    },
-  );
 }

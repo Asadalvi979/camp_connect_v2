@@ -1,5 +1,13 @@
 # Implementation decisions
 
+## 2 December 2026 — original Figma reference and Web-only administration
+
+The latest user instruction restores Web-only administration (FR-069/108). Native
+admin accounts receive a web-direction screen before accessing administrative data.
+The 28 November cross-platform admin decision below is historical and superseded.
+The original Figma export now supplies theme variables and screen coverage; see
+`design/UI-Redesign-Audit.md` for inspected references and functional limitations.
+
 ## 28 November 2026 — administrator platform coverage
 
 The project owner explicitly requested administration on both mobile and web.

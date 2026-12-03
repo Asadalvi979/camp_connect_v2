@@ -261,7 +261,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                           Card(
                             color: doc['read'] == true
                                 ? Colors.white
-                                : const Color(0xffeff8f6),
+                                : CampusColors.tint,
                             child: Padding(
                               padding: const EdgeInsets.symmetric(vertical: 8),
                               child: Column(
@@ -271,7 +271,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                     enabled: !busy,
                                     onTap: () => open(doc),
                                     leading: CircleAvatar(
-                                      backgroundColor: const Color(0xffe4f3f1),
+                                      backgroundColor: CampusColors.tint,
                                       child: Icon(switch (doc['type']) {
                                         'mentorship' => Icons.school_outlined,
                                         'conversation' =>

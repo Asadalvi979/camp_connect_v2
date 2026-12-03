@@ -260,8 +260,7 @@ class _MentorshipState extends State<Mentorship> {
                       call('setMentorshipAvailability', {'available': value}),
           ),
         if (busy) const LinearProgressIndicator(),
-        if (error != null)
-          Text(error!, style: const TextStyle(color: Colors.red)),
+        if (error != null) CampusNotice(error!, tone: NoticeTone.error),
         const SizedBox(height: 16),
         TextField(
           decoration: const InputDecoration(
@@ -276,23 +275,27 @@ class _MentorshipState extends State<Mentorship> {
         ),
         if (loaded && matches.isEmpty)
           const Text('No matching mentors in the loaded results.'),
-        for (final mentor in matches)
-          Card(
-            child: ListTile(
-              contentPadding: const EdgeInsets.all(18),
-              leading: MemberAvatar(mentor['name']),
-              title: Text(
-                mentor['name'],
-                style: const TextStyle(fontWeight: FontWeight.w700),
+        CampusGrid(
+          children: [
+            for (final mentor in matches)
+              Card(
+                child: ListTile(
+                  contentPadding: const EdgeInsets.all(18),
+                  leading: MemberAvatar(mentor['name']),
+                  title: Text(
+                    mentor['name'],
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    '${mentor['category']} · ${mentor['department']}\n${mentor['available'] == true ? 'Available' : 'Unavailable'}',
+                  ),
+                  isThreeLine: true,
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: busy ? null : () => profile(mentor),
+                ),
               ),
-              subtitle: Text(
-                '${mentor['category']} · ${mentor['department']}\n${mentor['available'] == true ? 'Available' : 'Unavailable'}',
-              ),
-              isThreeLine: true,
-              trailing: const Icon(Icons.chevron_right),
-              onTap: busy ? null : () => profile(mentor),
-            ),
-          ),
+          ],
+        ),
         if (cursor != null)
           TextButton(
             onPressed: busy ? null : load,

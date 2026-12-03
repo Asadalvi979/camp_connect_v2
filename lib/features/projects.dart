@@ -192,58 +192,64 @@ class _ProjectsPageState extends State<ProjectsPage> {
                     'No matching projects in the loaded results. Create one or load more.',
                   ),
                 ),
-              for (final doc in docs)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+              CampusGrid(
+                children: [
+                  for (final doc in docs)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            MemberAvatar(doc['ownerName']),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                doc['title'],
-                                style: Theme.of(context).textTheme.titleMedium,
+                            Row(
+                              children: [
+                                MemberAvatar(doc['ownerName']),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    doc['title'],
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                StatusPill(doc['status']),
+                                StatusPill(
+                                  '${(doc['members'] as List).length}/${doc['capacity']} team members',
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              doc['description'],
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 8),
+                            Text('Skills: ${doc['skills']}'),
+                            const SizedBox(height: 12),
+                            OutlinedButton(
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => ProjectDetail(id: doc.id),
+                                ),
                               ),
+                              child: const Text('View project'),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            StatusPill(doc['status']),
-                            StatusPill(
-                              '${(doc['members'] as List).length}/${doc['capacity']} team members',
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          doc['description'],
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 8),
-                        Text('Skills: ${doc['skills']}'),
-                        const SizedBox(height: 12),
-                        OutlinedButton(
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => ProjectDetail(id: doc.id),
-                            ),
-                          ),
-                          child: const Text('View project'),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
+                ],
+              ),
               if (all.length >= limit)
                 TextButton(
                   onPressed: () => setState(() => limit += 30),
@@ -748,77 +754,84 @@ class _MyProjectApplicationsState extends State<MyProjectApplications>
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('My applications')),
-    body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
-          .collection('projectApplications')
-          .where(
-            'applicantId',
-            isEqualTo: FirebaseAuth.instance.currentUser!.uid,
-          )
-          .limit(limit)
-          .snapshots(),
-      builder: (context, s) {
-        if (s.hasError) {
-          return const Center(child: Text('Unable to load applications.'));
-        }
-        if (!s.hasData) return const Center(child: CircularProgressIndicator());
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 64),
-          children: [
-            if (s.data!.docs.isEmpty)
-              const Text('Your project applications will appear here.'),
-            for (final a in s.data!.docs)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        a['projectTitle'],
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      StatusPill(a['status']),
-                      const SizedBox(height: 8),
-                      Text(a['message']),
-                      Wrap(
-                        spacing: 8,
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 850),
+        child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance
+              .collection('projectApplications')
+              .where(
+                'applicantId',
+                isEqualTo: FirebaseAuth.instance.currentUser!.uid,
+              )
+              .limit(limit)
+              .snapshots(),
+          builder: (context, s) {
+            if (s.hasError) {
+              return const Center(child: Text('Unable to load applications.'));
+            }
+            if (!s.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 64),
+              children: [
+                if (s.data!.docs.isEmpty)
+                  const Text('Your project applications will appear here.'),
+                for (final a in s.data!.docs)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          TextButton(
-                            onPressed: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    ProjectDetail(id: a['projectId']),
-                              ),
-                            ),
-                            child: const Text('View project'),
+                          Text(
+                            a['projectTitle'],
+                            style: Theme.of(context).textTheme.titleMedium,
                           ),
-                          if (a['status'] == 'Pending')
-                            TextButton(
-                              onPressed: busy
-                                  ? null
-                                  : () => act('reviewProjectApplication', {
-                                      'id': a.id,
-                                      'decision': 'withdraw',
-                                    }),
-                              child: const Text('Withdraw'),
-                            ),
+                          const SizedBox(height: 8),
+                          StatusPill(a['status']),
+                          const SizedBox(height: 8),
+                          Text(a['message']),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              TextButton(
+                                onPressed: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        ProjectDetail(id: a['projectId']),
+                                  ),
+                                ),
+                                child: const Text('View project'),
+                              ),
+                              if (a['status'] == 'Pending')
+                                TextButton(
+                                  onPressed: busy
+                                      ? null
+                                      : () => act('reviewProjectApplication', {
+                                          'id': a.id,
+                                          'decision': 'withdraw',
+                                        }),
+                                  child: const Text('Withdraw'),
+                                ),
+                            ],
+                          ),
                         ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-            if (s.data!.docs.length >= limit)
-              TextButton(
-                onPressed: () => setState(() => limit += 30),
-                child: const Text('Load more'),
-              ),
-          ],
-        );
-      },
+                if (s.data!.docs.length >= limit)
+                  TextButton(
+                    onPressed: () => setState(() => limit += 30),
+                    child: const Text('Load more'),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
     ),
   );
 }
@@ -844,139 +857,148 @@ class _ProjectDiscussionState extends State<ProjectDiscussion>
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Team discussion')),
-    body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
-          .doc('projects/${widget.id}')
-          .snapshots(),
-      builder: (context, p) {
-        if (p.hasError ||
-            p.hasData &&
-                (!p.data!.exists ||
-                    !(p.data!.data()!['members'] as List).contains(
-                      FirebaseAuth.instance.currentUser!.uid,
-                    ))) {
-          return const Center(
-            child: Text(
-              'This discussion is available only to the current project team.',
-            ),
-          );
-        }
-        if (!p.hasData) return const Center(child: CircularProgressIndicator());
-        final completed = p.data!.data()!['status'] == 'Completed';
-        return Column(
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Text(
-                'Private to the project owner and accepted team members.',
-              ),
-            ),
-            Expanded(
-              child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                stream: FirebaseFirestore.instance
-                    .collection('projects/${widget.id}/messages')
-                    .orderBy('createdAt', descending: true)
-                    .limit(limit)
-                    .snapshots(),
-                builder: (context, s) {
-                  if (s.hasError) {
-                    return const Center(
-                      child: Text('Unable to load the team discussion.'),
-                    );
-                  }
-                  if (!s.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  final docs = s.data!.docs;
-                  if (docs.isEmpty) {
-                    return const Center(
-                      child: Text('Start your team discussion.'),
-                    );
-                  }
-                  return ListView(
-                    reverse: true,
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      for (final m in docs)
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${m['authorName']} · ${campusTime(m['createdAt'])}',
-                                  style: const TextStyle(
-                                    color: campusMuted,
-                                    fontSize: 12,
-                                  ),
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 900),
+        child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance
+              .doc('projects/${widget.id}')
+              .snapshots(),
+          builder: (context, p) {
+            if (p.hasError ||
+                p.hasData &&
+                    (!p.data!.exists ||
+                        !(p.data!.data()!['members'] as List).contains(
+                          FirebaseAuth.instance.currentUser!.uid,
+                        ))) {
+              return const Center(
+                child: Text(
+                  'This discussion is available only to the current project team.',
+                ),
+              );
+            }
+            if (!p.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final completed = p.data!.data()!['status'] == 'Completed';
+            return Column(
+              children: [
+                const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text(
+                    'Private to the project owner and accepted team members.',
+                  ),
+                ),
+                Expanded(
+                  child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                    stream: FirebaseFirestore.instance
+                        .collection('projects/${widget.id}/messages')
+                        .orderBy('createdAt', descending: true)
+                        .limit(limit)
+                        .snapshots(),
+                    builder: (context, s) {
+                      if (s.hasError) {
+                        return const Center(
+                          child: Text('Unable to load the team discussion.'),
+                        );
+                      }
+                      if (!s.hasData) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      final docs = s.data!.docs;
+                      if (docs.isEmpty) {
+                        return const Center(
+                          child: Text('Start your team discussion.'),
+                        );
+                      }
+                      return ListView(
+                        reverse: true,
+                        padding: const EdgeInsets.all(16),
+                        children: [
+                          for (final m in docs)
+                            Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${m['authorName']} · ${campusTime(m['createdAt'])}',
+                                      style: const TextStyle(
+                                        color: campusMuted,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(m['content']),
+                                  ],
                                 ),
-                                const SizedBox(height: 8),
-                                Text(m['content']),
-                              ],
+                              ),
                             ),
-                          ),
-                        ),
-                      if (docs.length >= limit)
-                        TextButton(
-                          onPressed: () => setState(() => limit += 30),
-                          child: const Text('Load older messages'),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ),
-            SafeArea(
-              top: false,
-              minimum: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-              child: completed
-                  ? const Text('Completed project — discussion is read-only.')
-                  : Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: input,
-                            enabled: !busy,
-                            minLines: 1,
-                            maxLines: 4,
-                            maxLength: 3000,
-                            decoration: const InputDecoration(
-                              labelText: 'Message your team',
+                          if (docs.length >= limit)
+                            TextButton(
+                              onPressed: () => setState(() => limit += 30),
+                              child: const Text('Load older messages'),
                             ),
-                            onChanged: (_) => operationId = null,
-                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+                  child: completed
+                      ? const Text(
+                          'Completed project — discussion is read-only.',
+                        )
+                      : Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: input,
+                                enabled: !busy,
+                                minLines: 1,
+                                maxLines: 4,
+                                maxLength: 3000,
+                                decoration: const InputDecoration(
+                                  labelText: 'Message your team',
+                                ),
+                                onChanged: (_) => operationId = null,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            IconButton.filled(
+                              tooltip: 'Send to team',
+                              onPressed: busy
+                                  ? null
+                                  : () async {
+                                      if (input.text.trim().isEmpty) return;
+                                      operationId ??= FirebaseFirestore.instance
+                                          .collection('projects')
+                                          .doc()
+                                          .id;
+                                      if (await act('sendProjectMessage', {
+                                            'id': widget.id,
+                                            'content': input.text.trim(),
+                                            'operationId': operationId,
+                                          }) &&
+                                          mounted) {
+                                        input.clear();
+                                        operationId = null;
+                                      }
+                                    },
+                              icon: const Icon(Icons.send),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
-                        IconButton.filled(
-                          tooltip: 'Send to team',
-                          onPressed: busy
-                              ? null
-                              : () async {
-                                  if (input.text.trim().isEmpty) return;
-                                  operationId ??= FirebaseFirestore.instance
-                                      .collection('projects')
-                                      .doc()
-                                      .id;
-                                  if (await act('sendProjectMessage', {
-                                        'id': widget.id,
-                                        'content': input.text.trim(),
-                                        'operationId': operationId,
-                                      }) &&
-                                      mounted) {
-                                    input.clear();
-                                    operationId = null;
-                                  }
-                                },
-                          icon: const Icon(Icons.send),
-                        ),
-                      ],
-                    ),
-            ),
-          ],
-        );
-      },
+                ),
+              ],
+            );
+          },
+        ),
+      ),
     ),
   );
 }

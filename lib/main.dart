@@ -1,3 +1,8 @@
+import 'design/auth_brand_panel.dart';
+import 'features/ui_components.dart';
+
+import 'package:flutter/foundation.dart';
+
 import 'features/campus_workspace.dart';
 
 import 'package:flutter/material.dart';
@@ -7,8 +12,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
-const teal = Color(0xFF107D78);
-const navy = Color(0xFF18324F);
+const teal = CampusColors.teal;
+const navy = CampusColors.navy;
 const configuredEmulatorHost = String.fromEnvironment(
   'EMULATOR_HOST',
   defaultValue: '127.0.0.1',
@@ -37,72 +42,14 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'CampConnect',
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      fontFamily: 'Inter',
-      visualDensity: VisualDensity.standard,
-      colorScheme: ColorScheme.fromSeed(seedColor: teal, primary: teal),
-      scaffoldBackgroundColor: const Color(0xFFF4F6F9),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: navy,
-        titleTextStyle: TextStyle(
-          fontFamily: 'Inter',
-          color: navy,
-          fontSize: 19,
-          fontWeight: FontWeight.w700,
-        ),
+    theme: campusTheme(),
+    // This entry point uses Firebase emulators. Their web SDK adds a fixed
+    // warning outside Flutter; reserve space once for every route and dialog.
+    builder: (context, child) => Padding(
+      padding: EdgeInsets.only(
+        bottom: kIsWeb ? (MediaQuery.sizeOf(context).width < 600 ? 40 : 24) : 0,
       ),
-      cardTheme: CardThemeData(
-        color: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        margin: const EdgeInsets.only(bottom: 12),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: Color(0xFFE1E7EE)),
-        ),
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: Colors.white,
-        indicatorColor: const Color(0xFFE6F3F0),
-        height: 72,
-        labelTextStyle: WidgetStateProperty.all(
-          const TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
-        ),
-      ),
-      chipTheme: ChipThemeData(
-        backgroundColor: Colors.white,
-        selectedColor: const Color(0xFFE6F3F0),
-        side: BorderSide.none,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        labelStyle: const TextStyle(color: teal, fontSize: 12),
-      ),
-      listTileTheme: const ListTileThemeData(
-        iconColor: teal,
-        selectedColor: teal,
-        selectedTileColor: Color(0xFFE6F3F0),
-      ),
-      textTheme: ThemeData.light().textTheme.apply(
-        fontFamily: 'Inter',
-        bodyColor: navy,
-        displayColor: navy,
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: const BorderSide(color: Color(0xFFDDE3EA)),
-        ),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(64, 48),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-        ),
-      ),
+      child: child,
     ),
     home: const AccountFlow(),
   );
@@ -143,6 +90,8 @@ class _AccountFlowState extends State<AccountFlow> {
   bool terms = false;
   bool busy = false;
   bool isAdmin = false;
+  bool showPassword = false;
+  bool feedbackSuccess = false;
   String? feedback;
   Map<String, dynamic>? account;
 
@@ -189,6 +138,7 @@ class _AccountFlowState extends State<AccountFlow> {
     setState(() {
       busy = true;
       feedback = null;
+      feedbackSuccess = false;
     });
     try {
       await action();
@@ -307,7 +257,9 @@ class _AccountFlowState extends State<AccountFlow> {
         TextFormField(
           key: ValueKey(label),
           controller: controller,
-          obscureText: secret,
+          obscureText: secret && !showPassword,
+          autocorrect: !secret,
+          enableSuggestions: !secret,
           keyboardType: keyboard,
           decoration: InputDecoration(
             hintText: secret
@@ -315,10 +267,18 @@ class _AccountFlowState extends State<AccountFlow> {
                 : label == 'Email address'
                 ? 'you@example.com'
                 : label,
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(6),
-              borderSide: const BorderSide(color: Color(0xFFDDE3EA)),
-            ),
+            suffixIcon: secret
+                ? IconButton(
+                    tooltip: showPassword ? 'Hide password' : 'Show password',
+                    onPressed: () =>
+                        setState(() => showPassword = !showPassword),
+                    icon: Icon(
+                      showPassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
+                  )
+                : null,
           ),
           validator: (value) =>
               check?.call(value?.trim() ?? '') ??
@@ -536,9 +496,10 @@ class _AccountFlowState extends State<AccountFlow> {
                     email: email.text.trim(),
                   );
                   if (mounted) {
-                    setState(
-                      () => feedback = 'If this email has an account, a reset link has been requested.',
-                    );
+                    setState(() {
+                      feedbackSuccess = true;
+                      feedback = 'If this email has an account, a reset link has been requested.';
+                    });
                   }
                 });
               }
@@ -597,6 +558,14 @@ class _AccountFlowState extends State<AccountFlow> {
   @override
   Widget build(BuildContext context) {
     if (page == 'campus') {
+      if (isAdmin && !kIsWeb) {
+        return WebAdminNotice(
+          onLogout: () => perform(() async {
+            await FirebaseAuth.instance.signOut();
+            if (mounted) go('login');
+          }),
+        );
+      }
       return CampusWorkspace(
         admin: isAdmin,
         onLogout: () async {
@@ -617,27 +586,24 @@ class _AccountFlowState extends State<AccountFlow> {
           ? 'Your campus account'
           : 'Your review is underway',
     }[page]!;
-    final formWidget = Center(
+    final formWidget = Align(
+      alignment: MediaQuery.sizeOf(context).width < 900
+          ? Alignment.topCenter
+          : Alignment.center,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
+        constraints: const BoxConstraints(maxWidth: 480),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           child: Form(
             key: form,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (MediaQuery.sizeOf(context).width < 900)
-                  const Text(
-                    'CampConnect',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
-                  ),
-                const SizedBox(height: 36),
                 Text(
                   title,
                   style: const TextStyle(
                     fontSize: 28,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -650,12 +616,11 @@ class _AccountFlowState extends State<AccountFlow> {
                 if (feedback != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 16),
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        feedback!,
-                        style: const TextStyle(color: Color(0xFFB33B42)),
-                      ),
+                    child: CampusNotice(
+                      feedback!,
+                      tone: feedbackSuccess
+                          ? NoticeTone.success
+                          : NoticeTone.error,
                     ),
                   ),
               ],
@@ -668,51 +633,42 @@ class _AccountFlowState extends State<AccountFlow> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            if (constraints.maxWidth < 900) return formWidget;
-            return Row(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: Container(
-                    color: navy,
-                    padding: const EdgeInsets.all(64),
-                    child: const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'CampConnect',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
+            if (constraints.maxWidth < 900) {
+              return Column(
+                children: [
+                  const Material(
+                    color: Colors.white,
+                    child: SizedBox(
+                      height: 64,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 20),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'CampConnect',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                        Spacer(),
-                        Text(
-                          'Your campus.\nYour people.\nYour next chapter.',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 40,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        SizedBox(height: 24),
-                        Text(
-                          'Connect with students, learn from alumni and build something together.',
-                          style: TextStyle(color: Colors.white, fontSize: 16),
-                        ),
-                        SizedBox(height: 40),
-                        Text(
-                          'Riphah International University\nSahiwal campus',
-                          style: TextStyle(color: Colors.white70),
-                        ),
-                        Spacer(),
-                      ],
+                      ),
                     ),
                   ),
-                ),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: formWidget,
+                    ),
+                  ),
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(flex: 43, child: const AuthBrandPanel()),
                 Expanded(
-                  flex: 3,
+                  flex: 57,
                   child: Material(color: Colors.white, child: formWidget),
                 ),
               ],

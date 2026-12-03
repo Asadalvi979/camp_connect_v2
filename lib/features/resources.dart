@@ -150,7 +150,7 @@ class _ResourcesPageState extends State<ResourcesPage> {
       if (error != null)
         Padding(
           padding: const EdgeInsets.all(12),
-          child: Text(error!, style: const TextStyle(color: Colors.red)),
+          child: CampusNotice(error!, tone: NoticeTone.error),
         ),
       StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance
@@ -195,129 +195,140 @@ class _ResourcesPageState extends State<ResourcesPage> {
                     'No matching resources in the loaded results. Share one or load more.',
                   ),
                 ),
-              for (final doc in filtered)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+              CampusGrid(
+                children: [
+                  for (final doc in filtered)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const CircleAvatar(
-                              backgroundColor: Color(0xffe4f3f1),
-                              child: Icon(
-                                Icons.description_outlined,
-                                color: campusTeal,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                doc['title'],
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                            ),
-                            PopupMenuButton<String>(
-                              enabled: !busy,
-                              onSelected: (v) async {
-                                if (v == 'edit') await edit(doc);
-                                if (v == 'report') await report(doc.id);
-                                if (v == 'remove' && context.mounted) {
-                                  final yes = await showDialog<bool>(
-                                    context: context,
-                                    builder: (c) => AlertDialog(
-                                      title: const Text('Remove resource?'),
-                                      content: const Text(
-                                        'This removes the listing, not the file on Google Drive.',
+                            Row(
+                              children: [
+                                const CircleAvatar(
+                                  backgroundColor: CampusColors.tint,
+                                  child: Icon(
+                                    Icons.description_outlined,
+                                    color: campusTeal,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    doc['title'],
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                ),
+                                PopupMenuButton<String>(
+                                  enabled: !busy,
+                                  onSelected: (v) async {
+                                    if (v == 'edit') await edit(doc);
+                                    if (v == 'report') await report(doc.id);
+                                    if (v == 'remove' && context.mounted) {
+                                      final yes = await showDialog<bool>(
+                                        context: context,
+                                        builder: (c) => AlertDialog(
+                                          title: const Text('Remove resource?'),
+                                          content: const Text(
+                                            'This removes the listing, not the file on Google Drive.',
+                                          ),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () =>
+                                                  Navigator.pop(c, false),
+                                              child: const Text('Cancel'),
+                                            ),
+                                            FilledButton(
+                                              onPressed: () =>
+                                                  Navigator.pop(c, true),
+                                              child: const Text('Remove'),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                      if (yes == true) {
+                                        await call('removeResource', {
+                                          'id': doc.id,
+                                        });
+                                      }
+                                    }
+                                  },
+                                  itemBuilder: (_) => [
+                                    if (doc['authorId'] ==
+                                        FirebaseAuth
+                                            .instance
+                                            .currentUser
+                                            ?.uid) ...[
+                                      const PopupMenuItem(
+                                        value: 'edit',
+                                        child: Text('Edit'),
                                       ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () =>
-                                              Navigator.pop(c, false),
-                                          child: const Text('Cancel'),
-                                        ),
-                                        FilledButton(
-                                          onPressed: () =>
-                                              Navigator.pop(c, true),
-                                          child: const Text('Remove'),
-                                        ),
-                                      ],
+                                      const PopupMenuItem(
+                                        value: 'remove',
+                                        child: Text('Remove'),
+                                      ),
+                                    ],
+                                    const PopupMenuItem(
+                                      value: 'report',
+                                      child: Text('Report'),
                                     ),
-                                  );
-                                  if (yes == true) {
-                                    await call('removeResource', {
-                                      'id': doc.id,
-                                    });
-                                  }
-                                }
-                              },
-                              itemBuilder: (_) => [
-                                if (doc['authorId'] ==
-                                    FirebaseAuth.instance.currentUser?.uid) ...[
-                                  const PopupMenuItem(
-                                    value: 'edit',
-                                    child: Text('Edit'),
-                                  ),
-                                  const PopupMenuItem(
-                                    value: 'remove',
-                                    child: Text('Remove'),
-                                  ),
-                                ],
-                                const PopupMenuItem(
-                                  value: 'report',
-                                  child: Text('Report'),
+                                  ],
                                 ),
                               ],
                             ),
+                            const SizedBox(height: 12),
+                            Text(
+                              '${doc['course']} · Semester ${doc['semester']}',
+                              style: const TextStyle(color: campusTeal),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(doc['description']),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Shared by ${doc['authorName']}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            const SizedBox(height: 12),
+                            OutlinedButton.icon(
+                              onPressed:
+                                  (doc.data()['url'] as String? ?? '')
+                                      .trim()
+                                      .isEmpty
+                                  ? null
+                                  : () async {
+                                      try {
+                                        if (!await launchUrl(
+                                          Uri.parse(doc['url']),
+                                          mode: LaunchMode.externalApplication,
+                                        )) {
+                                          throw Exception();
+                                        }
+                                      } catch (_) {
+                                        if (mounted) {
+                                          setState(
+                                            () => error = 'Unable to open Drive. Please try again.',
+                                          );
+                                        }
+                                      }
+                                    },
+                              icon: const Icon(Icons.open_in_new),
+                              label: Text(
+                                (doc.data()['url'] as String? ?? '')
+                                        .trim()
+                                        .isEmpty
+                                    ? 'Drive link not added'
+                                    : 'Open in Google Drive',
+                              ),
+                            ),
                           ],
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          '${doc['course']} · Semester ${doc['semester']}',
-                          style: const TextStyle(color: campusTeal),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(doc['description']),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Shared by ${doc['authorName']}',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          onPressed:
-                              (doc.data()['url'] as String? ?? '')
-                                  .trim()
-                                  .isEmpty
-                              ? null
-                              : () async {
-                                  try {
-                                    if (!await launchUrl(
-                                      Uri.parse(doc['url']),
-                                      mode: LaunchMode.externalApplication,
-                                    )) {
-                                      throw Exception();
-                                    }
-                                  } catch (_) {
-                                    if (mounted) {
-                                      setState(
-                                        () => error = 'Unable to open Drive. Please try again.',
-                                      );
-                                    }
-                                  }
-                                },
-                          icon: const Icon(Icons.open_in_new),
-                          label: Text(
-                            (doc.data()['url'] as String? ?? '').trim().isEmpty
-                                ? 'Drive link not added'
-                                : 'Open in Google Drive',
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
+                ],
+              ),
               if (docs.length >= limit)
                 TextButton(
                   onPressed: () => setState(() => limit += 30),
@@ -453,7 +464,7 @@ class _ResourceEditorState extends State<ResourceEditor> {
                   ),
                   const SizedBox(height: 20),
                   if (error != null)
-                    Text(error!, style: const TextStyle(color: Colors.red)),
+                    CampusNotice(error!, tone: NoticeTone.error),
                   FilledButton(
                     onPressed: busy ? null : save,
                     child: Text(busy ? 'Saving…' : 'Save resource'),
