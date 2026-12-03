@@ -309,3 +309,16 @@ Shared Flutter theme and responsive shell live in `lib/design/`; reusable
 states, grids and components live in `lib/features/ui_components.dart`.
 The directory reuses the existing protected public-member API. No backend models,
 Firebase rules or production configuration are changed by this UI revision.
+
+## Community creation
+
+Web administrators create communities through Basic details → Department & rules → Preview.
+Category, preset icon, department/course and optional rules are stored by the existing
+admin-only `createCommunity` callable. Department is descriptive; all active campus
+members retain open joining and existing posting permissions. Older communities and
+clients default to General / All Departments / Groups, with no additional rules.
+Members can read rules inside the discussion, including when entering from notifications.
+
+With local Auth, Firestore and Functions emulators running, run
+`node functions/test/communities.cjs` to check authorization, metadata validation,
+persistence, retry safety, duplicate names and legacy defaults.

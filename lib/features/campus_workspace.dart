@@ -8,6 +8,7 @@ import 'messaging.dart';
 import 'ui_components.dart';
 import 'mentorship.dart';
 import 'community_discussion.dart';
+import 'community_editor.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -211,17 +212,17 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
               onPressed: busy
                   ? null
                   : () async {
-                      final values = await edit('Create community', {
-                        'Name': '',
-                        'Description': '',
-                      });
-                      if (values == null || !mounted) return;
-                      final id = db.collection('communities').doc().id;
-                      await call('createCommunity', {
-                        'name': values['Name'],
-                        'description': values['Description'],
-                        'operationId': id,
-                      });
+                      final created = await Navigator.push<bool>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const CommunityEditor(),
+                        ),
+                      );
+                      if (created == true && mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Community created.')),
+                        );
+                      }
                     },
               icon: const Icon(Icons.add),
               label: const Text('Create community'),
@@ -249,7 +250,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                     children: [
                       Row(
                         children: [
-                          MemberAvatar(community.data()['name']),
+                          CommunityIdentity(data: community.data()),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Text(
@@ -261,7 +262,16 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      const StatusPill('Campus community'),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          StatusPill(community.data()['category'] ?? 'General'),
+                          StatusPill(
+                            community.data()['department'] ?? 'All Departments',
+                          ),
+                        ],
+                      ),
                       const SizedBox(height: 8),
                       Text(community.data()['description']),
 

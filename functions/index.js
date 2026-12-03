@@ -171,6 +171,16 @@ exports.createCommunity = onCall(async request => {
   const name = text(request.data.name, 100);
   const description = text(request.data.description, 1000);
   const operationId = text(request.data.operationId, 100);
+  const choice = (key, fallback, options) => {
+    const value = request.data[key] ?? fallback;
+    if (!options.includes(value)) throw new HttpsError('invalid-argument', `Choose a valid ${key}.`);
+    return value;
+  };
+  const category = choice('category', 'General', ['Academic', 'Programming', 'Career', 'Sports', 'Society', 'General']);
+  const department = choice('department', 'All Departments', ['All Departments', 'BSSE', 'BSCS', 'BSAI', 'BSIT', 'BBA', 'PHARMD', 'DPT']);
+  const icon = choice('icon', 'groups', ['groups', 'school', 'code', 'career', 'sports', 'book']);
+  const rules = text(request.data.rules ?? '', 2000);
+
   if (!name || !description || !/^[a-zA-Z0-9-]+$/.test(operationId)) throw new HttpsError('invalid-argument', 'Name and description are required.');
   const id = digest(`${actor}:${operationId}`);
   await db.runTransaction(async tx => {
@@ -180,7 +190,7 @@ exports.createCommunity = onCall(async request => {
     if (existing.exists) return;
     if (reserved.exists) throw new HttpsError('already-exists', 'A community with this name already exists.');
     tx.create(nameRef, {communityId: id});
-    tx.create(ref, {name, description, status: 'Active', createdBy: actor, createdAt: Timestamp.now()});
+    tx.create(ref, {name, description, category, department, icon, rules, status: 'Active', createdBy: actor, createdAt: Timestamp.now()});
     tx.create(db.collection('auditLog').doc(), {actor, action: 'createCommunity', target: id, timestamp: Timestamp.now()});
   });
   return {id};

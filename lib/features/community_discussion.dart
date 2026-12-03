@@ -350,6 +350,32 @@ class _CommunityDiscussionState extends State<CommunityDiscussion> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
+            StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              stream: db.doc('communities/${widget.communityId}').snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const CampusNotice(
+                    'Community rules could not be loaded. Check your connection.',
+                    tone: NoticeTone.error,
+                  );
+                }
+                final rules = snapshot.data?.data()?['rules'] as String? ?? '';
+                if (rules.trim().isEmpty) return const SizedBox.shrink();
+                return Card(
+                  child: ExpansionTile(
+                    leading: const Icon(Icons.rule_outlined),
+                    title: const Text('Community rules'),
+                    childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(rules, style: const TextStyle(height: 1.6)),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
             if (widget.joined)
               FilledButton.icon(
                 onPressed: busy ? null : publish,
