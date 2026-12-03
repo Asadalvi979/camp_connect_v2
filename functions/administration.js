@@ -29,6 +29,7 @@ exports.saveAnnouncement = onCall(async r => {
   const actor = admin(r), input = r.data, announcementId = id(input.id), title = text(input.title, 120), body = text(input.body, 4000), status = input.status, operationId = id(input.operationId);
   const type = input.type ?? 'General';
   const priority = input.priority ?? 'Normal';
+  const issuedBy = text(input.issuedBy ?? 'Campus Administration', 100);
   if (!['Academic','Event','Deadline','Career','General'].includes(type) || !['Normal','Urgent'].includes(priority)) throw new HttpsError('invalid-argument', 'Choose a valid type and priority.');
   const actionLabel = input.actionLabel == null || input.actionLabel === '' ? '' : text(input.actionLabel, 40);
   const actionUrl = input.actionUrl == null || input.actionUrl === '' ? '' : text(input.actionUrl, 500);
@@ -51,7 +52,7 @@ exports.saveAnnouncement = onCall(async r => {
     if (['Withdrawn','Expired'].includes(old?.status) || (old?.status === 'Published' && !['Published','Withdrawn'].includes(status)) || (!old && ['Withdrawn','Expired'].includes(status)) || status === 'Expired') throw new HttpsError('failed-precondition', 'This publication transition is not available.');
     if (old?.status === 'Published' && JSON.stringify([...old.audience].sort()) !== JSON.stringify([...audience].sort())) throw new HttpsError('failed-precondition', 'The audience is fixed after publishing. Create a new announcement for a different audience.');
     const publishing = status === 'Published' && old?.status !== 'Published';
-    tx.set(ref, {title, body, audience, type, priority, actionLabel, actionUrl, scheduledAt: status === 'Scheduled' ? scheduledAt : null, expiresAt, status, version: (old?.version || 0) + 1, lastOperation: operationId, createdBy: old?.createdBy || actor, updatedBy: actor, createdAt: old?.createdAt || Timestamp.now(), updatedAt: Timestamp.now(), publishedAt: publishing ? Timestamp.now() : old?.publishedAt || null});
+    tx.set(ref, {title, body, audience, type, priority, issuedBy, actionLabel, actionUrl, scheduledAt: status === 'Scheduled' ? scheduledAt : null, expiresAt, status, version: (old?.version || 0) + 1, lastOperation: operationId, createdBy: old?.createdBy || actor, updatedBy: actor, createdAt: old?.createdAt || Timestamp.now(), updatedAt: Timestamp.now(), publishedAt: publishing ? Timestamp.now() : old?.publishedAt || null});
     tx.create(db.collection('auditLog').doc(), {actor, action: `announcement:${status}`, target: announcementId, timestamp: Timestamp.now()});
     if (publishing) tx.create(db.doc(`announcementDeliveries/${announcementId}`), {announcementId, actor, cursor: null, status: 'Pending'});
   });

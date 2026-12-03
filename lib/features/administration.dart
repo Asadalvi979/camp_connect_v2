@@ -653,6 +653,23 @@ class AnnouncementCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(data['title'], style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                const Icon(
+                  Icons.account_balance_outlined,
+                  size: 16,
+                  color: campusMuted,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Issued by ${data['issuedBy'] ?? 'Campus Administration'}',
+                    style: const TextStyle(color: campusMuted, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 8),
             Text(data['body'], maxLines: 3, overflow: TextOverflow.ellipsis),
             if (data['priority'] == 'Urgent')
@@ -791,6 +808,23 @@ class AnnouncementDetail extends StatelessWidget {
                 'Official campus update · ${campusTime(d['publishedAt'] ?? d['updatedAt'])}',
                 style: const TextStyle(color: campusMuted),
               ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.account_balance_outlined,
+                    size: 18,
+                    color: campusTeal,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Issued by ${d['issuedBy'] ?? 'Campus Administration'}',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                  ),
+                ],
+              ),
               const Divider(height: 40),
               if (d['priority'] == 'Urgent') const StatusPill('Urgent'),
               Text(
@@ -855,6 +889,23 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
   );
   late String type = widget.data?['type'] ?? 'General';
   late String priority = widget.data?['priority'] ?? 'Normal';
+  static const issuerOptions = [
+    'Campus Administration',
+    'Examination Office',
+    'Student Affairs',
+    'Department Office',
+    'Career Services',
+  ];
+  late final String? storedIssuer = widget.data?['issuedBy'] as String?;
+  late String issuerChoice =
+      storedIssuer == null || issuerOptions.contains(storedIssuer)
+      ? storedIssuer ?? 'Campus Administration'
+      : 'Other';
+  late final issuerOther = TextEditingController(
+    text: issuerChoice == 'Other' ? storedIssuer : '',
+  );
+  String get issuedBy =>
+      issuerChoice == 'Other' ? issuerOther.text.trim() : issuerChoice;
   late DateTime? scheduledAt = (widget.data?['scheduledAt'] as Timestamp?)
       ?.toDate();
   late DateTime? expiresAt = (widget.data?['expiresAt'] as Timestamp?)
@@ -909,11 +960,14 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
     body.dispose();
     actionLabel.dispose();
     actionUrl.dispose();
+    issuerOther.dispose();
     super.dispose();
   }
 
   Future<void> save(String status) async {
-    if (!form.currentState!.validate() || audience.isEmpty) {
+    if (!form.currentState!.validate() ||
+        audience.isEmpty ||
+        issuedBy.isEmpty) {
       setState(
         () => error = 'Add the title, message and at least one audience.',
       );
@@ -948,7 +1002,7 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
           content: Text(
             status == 'Withdrawn'
                 ? 'Members will no longer be able to open this announcement. Existing alerts will show it as unavailable.'
-                : '${title.text.trim()}\n\nAudience: ${audience.join(', ')}\n\n${widget.data?['status'] == 'Published'
+                : '${title.text.trim()}\n\nIssued by: $issuedBy\n\nAudience: ${audience.join(', ')}\n\n${widget.data?['status'] == 'Published'
                       ? 'Updates are visible immediately; no repeat alert is sent.'
                       : status == 'Scheduled'
                       ? 'It will appear on Home at the selected time and eligible members will receive notifications.'
@@ -988,6 +1042,7 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
           'audience': audience.toList(),
           'type': type,
           'priority': priority,
+          'issuedBy': issuedBy,
           'actionLabel': actionLabel.text.trim(),
           'actionUrl': actionUrl.text.trim(),
           'scheduledAt': status == 'Scheduled'
@@ -1052,6 +1107,38 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
               ],
             ),
           ),
+          const SizedBox(height: 20),
+          DropdownButtonFormField<String>(
+            initialValue: issuerChoice,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Issued by'),
+            items: [
+              for (final office in [...issuerOptions, 'Other'])
+                DropdownMenuItem(value: office, child: Text(office)),
+            ],
+            onChanged: busy
+                ? null
+                : (value) => setState(() {
+                    issuerChoice = value!;
+                    operation = null;
+                  }),
+          ),
+          if (issuerChoice == 'Other') ...[
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: issuerOther,
+              enabled: !busy,
+              maxLength: 100,
+              decoration: const InputDecoration(
+                labelText: 'Office or sender name',
+                hintText: 'e.g. Faculty of Computing',
+              ),
+              validator: (value) => (value ?? '').trim().isEmpty
+                  ? 'Enter the sender name.'
+                  : null,
+              onChanged: (_) => setState(() => operation = null),
+            ),
+          ],
           const SizedBox(height: 20),
           Wrap(
             spacing: 16,
@@ -1206,6 +1293,7 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
               'status': widget.data?['status'] ?? 'Draft',
               'type': type,
               'priority': priority,
+              'issuedBy': issuedBy,
               'actionLabel': actionLabel.text.trim(),
               'actionUrl': actionUrl.text.trim(),
               'updatedAt': widget.data?['updatedAt'],

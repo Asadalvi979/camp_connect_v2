@@ -325,7 +325,7 @@ persistence, retry safety, duplicate names and legacy defaults.
 
 ## Announcement timing and actions
 
-Web administrators can choose a type and priority, optional HTTPS action button,
+Web administrators can choose an issuing office (or enter another sender), type and priority, optional HTTPS action button,
 future publication time, expiry time, and audience while previewing the notice.
 Scheduled announcements publish and deliver existing audience notifications through
 `processAnnouncementTimers`; expired announcements leave member lists and become

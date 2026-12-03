@@ -58,6 +58,7 @@ const read = (user, path) => fetch(`${base}/${path}`, {headers: {Authorization: 
   await ok('saveAnnouncement',admin,a);
   assert.equal((await read(member,`announcements/${a.id}`)).status,403);
   assert.equal((await read(admin,`announcements/${a.id}`)).status,200);
+  assert.equal((await db.doc(`announcements/${a.id}`).get()).data().issuedBy,'Campus Administration');
   const published={...a,status:'Published',version:1,operationId:'publish',expiresAt:new Date(Date.now()+3600000).toISOString()};
   await ok('saveAnnouncement',admin,published);await ok('saveAnnouncement',admin,published);
   assert.equal((await read(member,`announcements/${a.id}`)).status,200);
@@ -84,15 +85,17 @@ const read = (user, path) => fetch(`${base}/${path}`, {headers: {Authorization: 
   await ok('saveAnnouncement',admin,{...published,version:3,status:'Withdrawn',operationId:'withdraw'});
   assert.equal((await read(member,`announcements/${a.id}`)).status,403);
   await denied('saveAnnouncement',admin,{...published,version:4,operationId:'restore-announcement'},'FAILED_PRECONDITION');
-  const timed={id:`timed-${suffix}`,title:'Scheduled workshop',body:'See the workshop details.',audience:['Junior Student'],status:'Scheduled',type:'Event',priority:'Urgent',actionLabel:'Register',actionUrl:'https://example.edu/register',scheduledAt:new Date(Date.now()+60000).toISOString(),expiresAt:new Date(Date.now()+180000).toISOString(),version:0,operationId:'schedule'};
+  const timed={id:`timed-${suffix}`,title:'Scheduled workshop',body:'See the workshop details.',audience:['Junior Student'],status:'Scheduled',type:'Event',priority:'Urgent',issuedBy:'Examination Office',actionLabel:'Register',actionUrl:'https://example.edu/register',scheduledAt:new Date(Date.now()+60000).toISOString(),expiresAt:new Date(Date.now()+180000).toISOString(),version:0,operationId:'schedule'};
   await denied('saveAnnouncement',member,timed,'PERMISSION_DENIED');
   await denied('saveAnnouncement',admin,{...timed,actionUrl:'http://example.edu'},'INVALID_ARGUMENT');
   await denied('saveAnnouncement',admin,{...timed,type:'Other'},'INVALID_ARGUMENT');
+  await denied('saveAnnouncement',admin,{...timed,issuedBy:''},'INVALID_ARGUMENT');
+  await denied('saveAnnouncement',admin,{...timed,issuedBy:'x'.repeat(101)},'INVALID_ARGUMENT');
   await denied('saveAnnouncement',admin,{...timed,expiresAt:new Date(Date.now()+10000).toISOString()},'INVALID_ARGUMENT');
   await ok('saveAnnouncement',admin,timed);
   assert.equal((await read(member,`announcements/${timed.id}`)).status,403);
   const timedDoc=(await db.doc(`announcements/${timed.id}`).get()).data();
-  assert.equal(timedDoc.priority,'Urgent');assert.equal(timedDoc.actionLabel,'Register');
+  assert.equal(timedDoc.priority,'Urgent');assert.equal(timedDoc.issuedBy,'Examination Office');assert.equal(timedDoc.actionLabel,'Register');
   const {Timestamp}=require('firebase-admin/firestore');
   const { _processAnnouncementTimersForTest: tick }=require('../administration');
   await tick(Timestamp.fromMillis(Date.now()+90000));
