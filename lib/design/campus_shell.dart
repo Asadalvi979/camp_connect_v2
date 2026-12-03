@@ -23,6 +23,7 @@ class CampusShell extends StatelessWidget {
     required this.destinations,
     required this.child,
     required this.onLogout,
+    this.onProfile,
     this.secondary = const [],
     this.actions = const [],
     this.name = 'Campus member',
@@ -36,6 +37,7 @@ class CampusShell extends StatelessWidget {
   final List<Widget> actions;
   final Widget child;
   final VoidCallback onLogout;
+  final VoidCallback? onProfile;
   final bool admin, limited, scroll;
 
   Widget sidebar(BuildContext context) => Material(
@@ -108,36 +110,41 @@ class CampusShell extends StatelessWidget {
               ),
           ],
           const Divider(height: 40),
-          Row(
-            children: [
-              MemberAvatar(name, radius: 18),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      role,
-                      style: const TextStyle(fontSize: 11, color: campusMuted),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          ListTile(
+            key: const ValueKey('account-profile'),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            leading: MemberAvatar(name, radius: 18),
+            title: Text(
+              name,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(
+              role,
+              style: const TextStyle(fontSize: 11, color: campusMuted),
+            ),
+            trailing: onProfile == null
+                ? null
+                : const Icon(Icons.chevron_right, size: 18),
+            onTap: onProfile == null
+                ? null
+                : () {
+                    if (Scaffold.maybeOf(context)?.isDrawerOpen ?? false) {
+                      Navigator.pop(context);
+                    }
+                    onProfile!();
+                  },
           ),
-          const SizedBox(height: 12),
-          TextButton.icon(
-            onPressed: onLogout,
-            icon: const Icon(Icons.logout, size: 18),
-            label: const Text('Log out'),
-          ),
+          if (onProfile == null) ...[
+            const SizedBox(height: 12),
+            TextButton.icon(
+              onPressed: onLogout,
+              icon: const Icon(Icons.logout, size: 18),
+              label: const Text('Log out'),
+            ),
+          ],
         ],
       ),
     ),
@@ -209,7 +216,9 @@ class CampusShell extends StatelessWidget {
                         PopupMenuButton<String>(
                           tooltip: 'Account and shortcuts',
                           onSelected: (v) {
-                            if (v == 'logout') {
+                            if (v == 'profile') {
+                              onProfile?.call();
+                            } else if (v == 'logout') {
                               onLogout();
                             } else {
                               secondary[int.parse(v)].onTap();
@@ -221,17 +230,27 @@ class CampusShell extends StatelessWidget {
                                 value: '$i',
                                 child: Text(secondary[i].label),
                               ),
-                            const PopupMenuItem(
-                              value: 'logout',
-                              child: Text('Log out'),
-                            ),
+                            if (onProfile != null)
+                              const PopupMenuItem(
+                                value: 'profile',
+                                child: Text('Profile'),
+                              )
+                            else
+                              const PopupMenuItem(
+                                value: 'logout',
+                                child: Text('Log out'),
+                              ),
                           ],
                           icon: const Icon(Icons.more_horiz),
                         ),
                       if (showSidebar)
                         Padding(
                           padding: const EdgeInsets.only(left: 12, right: 24),
-                          child: MemberAvatar(name, radius: 18),
+                          child: IconButton(
+                            tooltip: 'Open profile',
+                            onPressed: onProfile,
+                            icon: MemberAvatar(name, radius: 18),
+                          ),
                         ),
                     ],
                   ),

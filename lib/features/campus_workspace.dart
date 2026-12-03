@@ -631,6 +631,8 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
             const Text(
               'Your academic details were saved during registration. Contact an administrator to correct them.',
             ),
+            const Divider(height: 40),
+            logoutButton(),
           ],
         ),
         aside: contextPanel(account),
@@ -960,6 +962,73 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
     );
   }
 
+  Widget logoutButton({VoidCallback? onPressed}) => OutlinedButton.icon(
+    onPressed: onPressed ?? widget.onLogout,
+    icon: const Icon(Icons.logout),
+    label: const Text('Log out'),
+    style: OutlinedButton.styleFrom(foregroundColor: CampusColors.danger),
+  );
+
+  void openProfile() {
+    if (!widget.admin) {
+      setState(() => selected = 4);
+      return;
+    }
+    final user = auth.currentUser;
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (profileContext) => Scaffold(
+          appBar: AppBar(title: const Text('Profile')),
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: ListView(
+                padding: const EdgeInsets.all(24),
+                children: [
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          MemberAvatar(
+                            user?.displayName ?? 'Campus Admin',
+                            radius: 32,
+                          ),
+                          const SizedBox(height: 20),
+                          Text(
+                            user?.displayName ?? 'Campus Admin',
+                            style: Theme.of(profileContext)
+                                .textTheme
+                                .headlineSmall,
+                          ),
+                          const SizedBox(height: 8),
+                          const StatusPill('Administrator'),
+                          if (user?.email != null) ...[
+                            const SizedBox(height: 16),
+                            Text(user!.email!),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  const Divider(height: 40),
+                  logoutButton(
+                    onPressed: () {
+                      Navigator.pop(profileContext);
+                      widget.onLogout();
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   void discover(String section) => setState(() {
     selected = 2;
     exploreSection = section;
@@ -1000,6 +1069,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
           admin: widget.admin,
           limited: limited,
           onLogout: widget.onLogout,
+          onProfile: limited ? null : openProfile,
           scroll: !(widget.admin && selected >= 5),
           actions: [if (!widget.admin) const NotificationsBell()],
           destinations: [
