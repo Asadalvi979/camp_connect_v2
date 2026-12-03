@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'ui_components.dart';
 
@@ -574,7 +575,11 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
                           context,
                           MaterialPageRoute(
                             builder: (_) =>
-                                widget.admin && doc['status'] != 'Withdrawn'
+                                widget.admin &&
+                                    ![
+                                      'Withdrawn',
+                                      'Expired',
+                                    ].contains(doc['status'])
                                 ? AnnouncementEditor(
                                     id: doc.id,
                                     data: doc.data(),
@@ -628,7 +633,11 @@ class AnnouncementCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    admin ? data['status'] : 'OFFICIAL CAMPUS UPDATE',
+                    admin
+                        ? data['status']
+                        : (data['priority'] == 'Urgent'
+                              ? 'URGENT CAMPUS UPDATE'
+                              : '${(data['type'] ?? 'General').toString().toUpperCase()} · CAMPUS UPDATE'),
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -646,6 +655,23 @@ class AnnouncementCard extends StatelessWidget {
             Text(data['title'], style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
             Text(data['body'], maxLines: 3, overflow: TextOverflow.ellipsis),
+            if (data['priority'] == 'Urgent')
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: StatusPill('Urgent'),
+              ),
+            if (preview && (data['actionLabel'] ?? '').toString().isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton.icon(
+                    onPressed: null,
+                    icon: const Icon(Icons.open_in_new),
+                    label: Text(data['actionLabel']),
+                  ),
+                ),
+              ),
             const SizedBox(height: 12),
             if (!preview)
               Text(
@@ -766,10 +792,40 @@ class AnnouncementDetail extends StatelessWidget {
                 style: const TextStyle(color: campusMuted),
               ),
               const Divider(height: 40),
+              if (d['priority'] == 'Urgent') const StatusPill('Urgent'),
               Text(
                 d['body'],
                 style: const TextStyle(fontSize: 16, height: 1.6),
               ),
+              if ((d['actionUrl'] ?? '').toString().isNotEmpty) ...[
+                const SizedBox(height: 28),
+                FilledButton.icon(
+                  onPressed: () async {
+                    try {
+                      final uri = Uri.parse(d['actionUrl']);
+                      if (uri.scheme != 'https' ||
+                          !await launchUrl(
+                            uri,
+                            mode: LaunchMode.externalApplication,
+                          )) {
+                        throw Exception();
+                      }
+                    } catch (_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Unable to open this link. Please try again.',
+                            ),
+                          ),
+                        );
+                      }
+                    }
+                  },
+                  icon: const Icon(Icons.open_in_new),
+                  label: Text(d['actionLabel'] ?? 'Open link'),
+                ),
+              ],
             ],
           );
         },
@@ -791,6 +847,54 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
   final form = GlobalKey<FormState>();
   late final title = TextEditingController(text: widget.data?['title'] ?? '');
   late final body = TextEditingController(text: widget.data?['body'] ?? '');
+  late final actionLabel = TextEditingController(
+    text: widget.data?['actionLabel'] ?? '',
+  );
+  late final actionUrl = TextEditingController(
+    text: widget.data?['actionUrl'] ?? '',
+  );
+  late String type = widget.data?['type'] ?? 'General';
+  late String priority = widget.data?['priority'] ?? 'Normal';
+  late DateTime? scheduledAt = (widget.data?['scheduledAt'] as Timestamp?)
+      ?.toDate();
+  late DateTime? expiresAt = (widget.data?['expiresAt'] as Timestamp?)
+      ?.toDate();
+  String dateLabel(DateTime? value) => value == null
+      ? 'Not set'
+      : '${value.day}/${value.month}/${value.year} · ${TimeOfDay.fromDateTime(value).format(context)}';
+  Future<void> pickDate(bool schedule) async {
+    final initial =
+        (schedule ? scheduledAt : expiresAt) ??
+        DateTime.now().add(const Duration(days: 1));
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+    );
+    if (time == null || !mounted) return;
+    final picked = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
+    setState(() {
+      if (schedule) {
+        scheduledAt = picked;
+      } else {
+        expiresAt = picked;
+      }
+      operation = null;
+    });
+  }
+
   late final id =
       widget.id ??
       FirebaseFirestore.instance.collection('announcements').doc().id;
@@ -803,6 +907,8 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
   void dispose() {
     title.dispose();
     body.dispose();
+    actionLabel.dispose();
+    actionUrl.dispose();
     super.dispose();
   }
 
@@ -813,6 +919,19 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
       );
       return;
     }
+    if (status == 'Scheduled' &&
+        (scheduledAt == null || !scheduledAt!.isAfter(DateTime.now()))) {
+      setState(() => error = 'Choose a future publish date and time.');
+      return;
+    }
+    if (status != 'Withdrawn' &&
+        expiresAt != null &&
+        !expiresAt!.isAfter(
+          status == 'Scheduled' ? scheduledAt! : DateTime.now(),
+        )) {
+      setState(() => error = 'Expiry must be after publication.');
+      return;
+    }
     if (status != 'Draft') {
       final confirmed = await showDialog<bool>(
         context: context,
@@ -820,6 +939,8 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
           title: Text(
             status == 'Withdrawn'
                 ? 'Withdraw announcement?'
+                : status == 'Scheduled'
+                ? 'Schedule announcement?'
                 : widget.data?['status'] == 'Published'
                 ? 'Save published changes?'
                 : 'Publish announcement?',
@@ -827,7 +948,11 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
           content: Text(
             status == 'Withdrawn'
                 ? 'Members will no longer be able to open this announcement. Existing alerts will show it as unavailable.'
-                : '${title.text.trim()}\n\nAudience: ${audience.join(', ')}\n\n${widget.data?['status'] == 'Published' ? 'Updates are visible immediately; no repeat alert is sent.' : 'It will appear on Home and notifications will be delivered to eligible members.'}',
+                : '${title.text.trim()}\n\nAudience: ${audience.join(', ')}\n\n${widget.data?['status'] == 'Published'
+                      ? 'Updates are visible immediately; no repeat alert is sent.'
+                      : status == 'Scheduled'
+                      ? 'It will appear on Home at the selected time and eligible members will receive notifications.'
+                      : 'It will appear on Home and notifications will be delivered to eligible members.'}',
           ),
           actions: [
             TextButton(
@@ -839,6 +964,8 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
               child: Text(
                 status == 'Withdrawn'
                     ? 'Withdraw'
+                    : status == 'Scheduled'
+                    ? 'Schedule'
                     : widget.data?['status'] == 'Published'
                     ? 'Save changes'
                     : 'Publish',
@@ -859,6 +986,14 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
           'title': title.text.trim(),
           'body': body.text.trim(),
           'audience': audience.toList(),
+          'type': type,
+          'priority': priority,
+          'actionLabel': actionLabel.text.trim(),
+          'actionUrl': actionUrl.text.trim(),
+          'scheduledAt': status == 'Scheduled'
+              ? scheduledAt?.toUtc().toIso8601String()
+              : null,
+          'expiresAt': expiresAt?.toUtc().toIso8601String(),
           'status': status,
           'version': widget.data?['version'] ?? 0,
           'operationId': operation,
@@ -917,6 +1052,122 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
               ],
             ),
           ),
+          const SizedBox(height: 20),
+          Wrap(
+            spacing: 16,
+            runSpacing: 16,
+            children: [
+              SizedBox(
+                width: 260,
+                child: DropdownButtonFormField<String>(
+                  initialValue: type,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Announcement type',
+                  ),
+                  items: [
+                    for (final item in [
+                      'Academic',
+                      'Event',
+                      'Deadline',
+                      'Career',
+                      'General',
+                    ])
+                      DropdownMenuItem(value: item, child: Text(item)),
+                  ],
+                  onChanged: busy
+                      ? null
+                      : (value) => setState(() {
+                          type = value!;
+                          operation = null;
+                        }),
+                ),
+              ),
+              SizedBox(
+                width: 260,
+                child: DropdownButtonFormField<String>(
+                  initialValue: priority,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Priority'),
+                  items: [
+                    for (final item in ['Normal', 'Urgent'])
+                      DropdownMenuItem(value: item, child: Text(item)),
+                  ],
+                  onChanged: busy
+                      ? null
+                      : (value) => setState(() {
+                          priority = value!;
+                          operation = null;
+                        }),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: actionLabel,
+            maxLength: 40,
+            decoration: const InputDecoration(
+              labelText: 'Action button text (optional)',
+              hintText: 'Register now',
+            ),
+            onChanged: (_) => setState(() => operation = null),
+            validator: (_) =>
+                actionLabel.text.trim().isEmpty == actionUrl.text.trim().isEmpty
+                ? null
+                : 'Add both button text and link.',
+          ),
+          const SizedBox(height: 8),
+          TextFormField(
+            controller: actionUrl,
+            maxLength: 500,
+            keyboardType: TextInputType.url,
+            decoration: const InputDecoration(
+              labelText: 'Action link (HTTPS)',
+              hintText: 'https://example.com/event',
+            ),
+            onChanged: (_) => setState(() => operation = null),
+            validator: (v) =>
+                (v ?? '').trim().isEmpty ||
+                    (Uri.tryParse(v!.trim())?.scheme == 'https' &&
+                        (Uri.tryParse(v.trim())?.host.isNotEmpty ?? false))
+                ? null
+                : 'Enter a valid HTTPS link.',
+          ),
+          const SizedBox(height: 20),
+          Text('Timing', style: Theme.of(context).textTheme.titleMedium),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: busy || widget.data?['status'] == 'Published'
+                    ? null
+                    : () => pickDate(true),
+                icon: const Icon(Icons.schedule),
+                label: Text('Publish: ${dateLabel(scheduledAt)}'),
+              ),
+              if (scheduledAt != null && widget.data?['status'] != 'Published')
+                TextButton(
+                  onPressed: busy
+                      ? null
+                      : () => setState(() => scheduledAt = null),
+                  child: const Text('Clear schedule'),
+                ),
+              OutlinedButton.icon(
+                onPressed: busy ? null : () => pickDate(false),
+                icon: const Icon(Icons.event_busy_outlined),
+                label: Text('Expires: ${dateLabel(expiresAt)}'),
+              ),
+              if (expiresAt != null)
+                TextButton(
+                  onPressed: busy
+                      ? null
+                      : () => setState(() => expiresAt = null),
+                  child: const Text('No expiry'),
+                ),
+            ],
+          ),
           const SizedBox(height: 16),
           Text(
             'Who should see this?',
@@ -953,6 +1204,11 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
                   ? 'Your message preview appears here.'
                   : body.text.trim(),
               'status': widget.data?['status'] ?? 'Draft',
+              'type': type,
+              'priority': priority,
+              'actionLabel': actionLabel.text.trim(),
+              'actionUrl': actionUrl.text.trim(),
+              'updatedAt': widget.data?['updatedAt'],
             },
             onTap: () {},
             admin: true,
@@ -973,6 +1229,12 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
                       : 'Publish announcement',
                 ),
               ),
+              if (widget.data?['status'] != 'Published' && scheduledAt != null)
+                OutlinedButton.icon(
+                  onPressed: busy ? null : () => save('Scheduled'),
+                  icon: const Icon(Icons.schedule),
+                  label: const Text('Schedule announcement'),
+                ),
               if (widget.data?['status'] != 'Published')
                 OutlinedButton(
                   onPressed: busy ? null : () => save('Draft'),

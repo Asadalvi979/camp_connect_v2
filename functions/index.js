@@ -455,4 +455,4 @@ Object.assign(exports, require('./resources'));
 Object.assign(exports, require('./projects'));
 
 const administration = require('./administration');
-for (const name of ['setMemberStatus', 'saveAnnouncement', 'deliverAnnouncementPage']) exports[name] = administration[name];
+for (const name of ['setMemberStatus', 'saveAnnouncement', 'deliverAnnouncementPage', 'processAnnouncementTimers']) exports[name] = administration[name];

@@ -322,3 +322,17 @@ Members can read rules inside the discussion, including when entering from notif
 With local Auth, Firestore and Functions emulators running, run
 `node functions/test/communities.cjs` to check authorization, metadata validation,
 persistence, retry safety, duplicate names and legacy defaults.
+
+## Announcement timing and actions
+
+Web administrators can choose a type and priority, optional HTTPS action button,
+future publication time, expiry time, and audience while previewing the notice.
+Scheduled announcements publish and deliver existing audience notifications through
+`processAnnouncementTimers`; expired announcements leave member lists and become
+unavailable in details. The timer checks every minute, so display and expiry can lag
+by about a minute. Existing drafts and published announcements remain readable.
+
+Production scheduled functions require Firebase Blaze and deployment of the updated
+Functions code. On the current Spark plan, timed publication and expiry work in
+backend tests but cannot run automatically in production. Immediate publication,
+drafts, priority labels and action links remain usable with the existing backend.
