@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'messaging.dart';
+import 'profile_components.dart';
 import 'ui_components.dart';
 
 /// Reuses the existing server-authorized public directory projection.
@@ -193,36 +194,34 @@ class PublicMemberProfile extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    MemberAvatar(member['name'], radius: 32),
-                    const SizedBox(height: 20),
-                    Text(
-                      member['name'],
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 12),
-                    StatusPill(member['category']),
-                    const SizedBox(height: 16),
-                    if ((member['department'] as String).isNotEmpty)
-                      Text(member['department']),
-                    const SizedBox(height: 24),
-                    FilledButton.icon(
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => NewMessageScreen(peer: member),
-                        ),
+            CampusProfileHeader(
+              name: member['name'],
+              role: member['category'],
+              department: member['department'] ?? '',
+            ),
+            const SizedBox(height: 20),
+            ProfileSection(
+              title: 'Start a conversation',
+              icon: Icons.chat_bubble_outline,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Connect with a campus member. Introduce yourself and let them know why you would like to talk.',
+                    style: TextStyle(height: 1.6, color: campusMuted),
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => NewMessageScreen(peer: member),
                       ),
-                      icon: const Icon(Icons.chat_bubble_outline),
-                      label: const Text('Message request'),
                     ),
-                  ],
-                ),
+                    icon: const Icon(Icons.chat_bubble_outline),
+                    label: const Text('Message request'),
+                  ),
+                ],
               ),
             ),
             const CampusNotice(

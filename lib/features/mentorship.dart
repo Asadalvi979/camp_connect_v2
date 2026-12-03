@@ -1,4 +1,5 @@
 import 'messaging.dart';
+import 'profile_components.dart';
 import 'ui_components.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -78,61 +79,11 @@ class _MentorshipState extends State<Mentorship> {
     final form = GlobalKey<FormState>();
     final message = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text(mentor['name']),
-        content: SizedBox(
-          width: 420,
-          child: Form(
-            key: form,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('${mentor['category']} · ${mentor['department']}'),
-                Text(mentor['jobTitle']),
-                Text(mentor['company']),
-                const SizedBox(height: 12),
-                Text(mentor['bio']),
-                Text('Skills: ${mentor['skills']}'),
-                Text(
-                  mentor['available'] == true
-                      ? 'Available for mentorship'
-                      : 'Not accepting requests',
-                ),
-                if (canRequest && mentor['available'] == true) ...[
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: controller,
-                    maxLines: 4,
-                    maxLength: 1000,
-                    decoration: const InputDecoration(
-                      labelText: 'How can this mentor help you?',
-                    ),
-                    validator: (value) => (value ?? '').trim().isEmpty
-                        ? 'Write a request message.'
-                        : null,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-          if (canRequest && mentor['available'] == true)
-            TextButton(
-              onPressed: () {
-                if (form.currentState!.validate()) {
-                  Navigator.pop(context, controller.text.trim());
-                }
-              },
-              child: const Text('Send request'),
-            ),
-        ],
+      builder: (context) => _MentorProfileDialog(
+        mentor: mentor,
+        canRequest: canRequest,
+        controller: controller,
+        form: form,
       ),
     );
     await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -327,6 +278,187 @@ class _MentorshipState extends State<Mentorship> {
           ),
         requests(),
       ],
+    );
+  }
+}
+
+class _MentorProfileDialog extends StatelessWidget {
+  const _MentorProfileDialog({
+    required this.mentor,
+    required this.canRequest,
+    required this.controller,
+    required this.form,
+  });
+  final Map<String, dynamic> mentor;
+  final bool canRequest;
+  final TextEditingController controller;
+  final GlobalKey<FormState> form;
+
+  String field(String key) => (mentor[key] ?? '').toString().trim();
+
+  @override
+  Widget build(BuildContext context) {
+    final available = mentor['available'] == true;
+    final skills = field('skills')
+        .split(',')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toSet();
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ProfileSection(
+          title: 'About',
+          icon: Icons.person_outline,
+          child: Text(
+            field('bio').isEmpty
+                ? 'This member has not added an introduction yet.'
+                : field('bio'),
+            style: const TextStyle(height: 1.65),
+          ),
+        ),
+        ProfileSection(
+          title: 'Skills & expertise',
+          icon: Icons.auto_awesome_outlined,
+          child: skills.isEmpty
+              ? const Text(
+                  'No skills added yet.',
+                  style: TextStyle(color: campusMuted),
+                )
+              : Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [for (final skill in skills) StatusPill(skill)],
+                ),
+        ),
+      ],
+    );
+    final request = ProfileSection(
+      title: 'Mentorship',
+      icon: Icons.school_outlined,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                available
+                    ? Icons.check_circle_outline
+                    : Icons.pause_circle_outline,
+                size: 18,
+                color: available ? campusTeal : campusMuted,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  available
+                      ? 'Available for mentorship'
+                      : 'Not accepting requests',
+                  style: TextStyle(
+                    color: available ? campusTeal : campusMuted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            canRequest && available
+                ? 'Introduce yourself and share what you would like guidance with.'
+                : available
+                ? 'Students can request guidance from this mentor.'
+                : 'You can view this profile and check back when requests reopen.',
+            style: const TextStyle(color: campusMuted, height: 1.5),
+          ),
+          if (canRequest && available) ...[
+            const SizedBox(height: 20),
+            TextFormField(
+              controller: controller,
+              minLines: 3,
+              maxLines: 5,
+              maxLength: 1000,
+              decoration: const InputDecoration(
+                labelText: 'Your message',
+                hintText: 'Tell them about your goals or a question…',
+                alignLabelWithHint: true,
+              ),
+              validator: (value) => (value ?? '').trim().isEmpty
+                  ? 'Write a request message.'
+                  : null,
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () {
+                if (form.currentState!.validate()) {
+                  Navigator.pop(context, controller.text.trim());
+                }
+              },
+              icon: const Icon(Icons.send_outlined, size: 18),
+              label: const Text('Send request'),
+            ),
+          ],
+        ],
+      ),
+    );
+    return Dialog(
+      constraints: const BoxConstraints(maxWidth: 900),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 900),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Form(
+            key: form,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Member profile',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close profile',
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                CampusProfileHeader(
+                  name: field('name'),
+                  role: field('category'),
+                  department: field('department'),
+                  jobTitle: field('jobTitle'),
+                  company: field('company'),
+                ),
+                const SizedBox(height: 20),
+                LayoutBuilder(
+                  builder: (context, constraints) => constraints.maxWidth >= 720
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: details),
+                            const SizedBox(width: 20),
+                            SizedBox(width: 320, child: request),
+                          ],
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [details, request],
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
