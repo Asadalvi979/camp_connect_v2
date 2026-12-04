@@ -7,6 +7,10 @@ service cloud.firestore {
     match /accounts/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || admin());
       allow write: if false;
+      match /savedResources/{id} {
+        allow read: if active() && request.auth.uid == uid;
+        allow write: if false;
+      }
       match /notifications/{id} {
         allow read: if signedIn() && request.auth.uid == uid && (active() || resource.data.type == 'account');
         allow write: if false;

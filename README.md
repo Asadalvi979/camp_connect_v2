@@ -387,3 +387,25 @@ included. Session data is private to the two participants; writes go through
 callable functions. Deploy updated Functions and Firestore rules together for
 production. Run `node functions/test/mentorship_sessions.cjs` against local emulators
 for scheduling, privacy, concurrency and lifecycle tests.
+
+## Resource library and bookmarks
+
+Resources include subject, department, type, academic session and up to eight tags,
+with uploader role and upload date. Library, My uploads and Saved resources have
+search and filters for loaded results; program/department/subject/type/semester
+filters collapse on small screens. Load more expands each tab independently.
+
+The editor validates Google Drive file links and previews the listing before
+publish/save. Drive permissions cannot be verified automatically: grant Viewer
+access to the intended students. Resource details include the live uploader's
+public profile, Drive access, bookmarks, reporting and owner edit/remove actions.
+Saving creates a private account bookmark, not an offline download. Saved listings
+resolve current resource data; removed resources show an unavailable placeholder
+that can be unbookmarked. No removed title, description or link is returned.
+
+Reports include broken links and access problems. Open duplicate reports remain
+idempotent; a new report can reopen a resolved report when a problem recurs.
+Legacy clients preserve new metadata on edit. Run `node functions/test/resources.cjs`
+and `node functions/test/accounts.cjs` against local emulators. Production rollout
+requires updated Functions, Firestore rules and the resources author/status/date
+index; restart local emulators after pulling these changes.
