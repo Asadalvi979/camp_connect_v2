@@ -346,3 +346,22 @@ The backend enforces deadlines for new applications; owners can still review app
 received before the deadline. Legacy edits preserve new metadata when fields are omitted.
 Run `node functions/test/projects.cjs` against local emulators for project validation,
 deadline enforcement, permissions and team concurrency tests.
+
+## Mentorship discovery and capacity
+
+Mentors can set availability, maximum active mentees (1–20, default 5), guidance
+areas, preferred times/time zone, languages and meeting mode. Discovery supports
+role/department/availability filters and text search across the loaded page(s);
+use **Load more mentors** to expand those results. Public mentor responses contain
+only profile/preferences and aggregate capacity, never mentee identities or email/CMS IDs.
+
+New requests include topic, goal, introduction and meeting preference. Older clients
+remain supported. Duplicate pending/accepted requests, existing pending limits and
+rejection cooldowns still apply. Capacity is enforced transactionally when requesting
+and accepting. A mentor can complete an accepted mentorship to release a slot;
+completed relationships retain conversation access. Sessions/calendar booking and
+reminders are not part of this phase.
+
+Run `node functions/test/mentorship.cjs` with Auth, Firestore and Functions emulators
+running. Restart emulators after pulling backend changes. Production rollout also
+requires the updated Functions and `firestore.indexes.json` mentor/status index.

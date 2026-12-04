@@ -376,6 +376,9 @@ exports.moderatePost = onCall(async request => {
 // Mentorship defaults can be configured before deployment.
 const mentorshipLimit = Math.max(1, Number(process.env.MENTORSHIP_PENDING_LIMIT) || 5);
 const mentorshipCooldownMs = Math.max(0, Number(process.env.MENTORSHIP_COOLDOWN_DAYS) || 7) * 86400000;
+const mentorshipTopics = ['Career guidance', 'Academic support', 'Project guidance', 'Portfolio review', 'Interview preparation', 'Other'];
+const mentorshipModes = ['Flexible', 'Online', 'On campus'];
+const acceptedMentees = mentorId => db.collection('mentorshipRequests').where('mentorId', '==', mentorId).where('status', '==', 'Accepted');
 const mentorEligible = account => account.status === 'Active' && ['Senior Student', 'Alumni'].includes(account.category);
 exports.listMentors = onCall(async request => {
   await activeMember(requireUser(request));
@@ -383,21 +386,39 @@ exports.listMentors = onCall(async request => {
     .where('category', 'in', ['Senior Student', 'Alumni']).orderBy('__name__').limit(30);
   if (request.data?.cursor) query = query.startAfter(text(request.data.cursor, 128));
   const result = await query.get();
-  return {mentors: result.docs.map(doc => {
+  return {mentors: await Promise.all(result.docs.map(async doc => {
     const a = doc.data();
+    const activeMentees = (await acceptedMentees(doc.id).count().get()).data().count;
+    const capacity = a.mentorshipCapacity ?? 5;
     return {id: doc.id, name: a.name, category: a.category, department: a.department || '',
       skills: a.skills || '', bio: a.bio || '', company: a.company || '', jobTitle: a.jobTitle || '',
-      available: a.mentorshipAvailable !== false};
-  }), cursor: result.size === 30 ? result.docs[result.size - 1].id : null};
+      capacity, activeMentees, help: a.mentorshipHelp || '', timings: a.mentorshipTimings || '',
+      languages: a.mentorshipLanguages || '', mode: a.mentorshipMode || 'Flexible',
+      available: a.mentorshipAvailable !== false && activeMentees < capacity};
+  })), cursor: result.size === 30 ? result.docs[result.size - 1].id : null};
 });
 exports.setMentorshipAvailability = onCall(async request => {
   const uid = requireUser(request);
   if (typeof request.data.available !== 'boolean') throw new HttpsError('invalid-argument', 'Choose availability.');
+  const settings = {};
+  if (request.data.capacity !== undefined) {
+    if (!Number.isInteger(request.data.capacity) || request.data.capacity < 1 || request.data.capacity > 20) throw new HttpsError('invalid-argument', 'Choose a mentee capacity from 1 to 20.');
+    settings.mentorshipCapacity = request.data.capacity;
+  }
+  for (const [key, limit] of [['help', 600], ['timings', 200], ['languages', 100]]) {
+    if (request.data[key] !== undefined) settings[`mentorship${key[0].toUpperCase()}${key.slice(1)}`] = text(request.data[key], limit);
+  }
+  if (request.data.mode !== undefined) {
+    if (!mentorshipModes.includes(request.data.mode)) throw new HttpsError('invalid-argument', 'Choose a valid meeting preference.');
+    settings.mentorshipMode = request.data.mode;
+  }
   await db.runTransaction(async tx => {
     const ref = db.doc(`accounts/${uid}`);
     const account = await tx.get(ref);
     if (!account.exists || !mentorEligible(account.data())) throw new HttpsError('permission-denied', 'An active mentor account is required.');
-    tx.update(ref, {mentorshipAvailable: request.data.available});
+    const active = await tx.get(acceptedMentees(uid));
+    if (settings.mentorshipCapacity !== undefined && settings.mentorshipCapacity < active.size) throw new HttpsError('failed-precondition', `You have ${active.size} active mentees. Complete a mentorship before reducing capacity.`);
+    tx.update(ref, {...settings, mentorshipAvailable: request.data.available});
   });
   return {saved: true};
 });
@@ -405,6 +426,9 @@ exports.requestMentorship = onCall(async request => {
   const uid = requireUser(request);
   const mentorId = text(request.data.mentorId, 128);
   const message = text(request.data.message, 1000);
+  const topic = request.data.topic ?? 'Other', mode = request.data.mode ?? 'Flexible';
+  const goal = text(request.data.goal ?? message, 1000);
+  if (!mentorshipTopics.includes(topic) || !mentorshipModes.includes(mode) || !goal) throw new HttpsError('invalid-argument', 'Choose a topic, meeting preference and mentorship goal.');
   if (!mentorId || mentorId.includes('/') || mentorId === uid || !message) throw new HttpsError('invalid-argument', 'Choose another mentor and write a request message.');
   const id = digest(`${uid}:${mentorId}`);
   await db.runTransaction(async tx => {
@@ -418,9 +442,11 @@ exports.requestMentorship = onCall(async request => {
     if (!mentor.exists || !mentorEligible(mentor.data()) || mentor.data().mentorshipAvailable === false) throw new HttpsError('failed-precondition', 'This mentor is currently unavailable.');
     if (existing.exists && ['Pending', 'Accepted'].includes(existing.data().status)) throw new HttpsError('already-exists', 'You already have a pending or accepted request with this mentor.');
     if (existing.exists && existing.data().status === 'Rejected' && Date.now() - existing.data().updatedAt.toMillis() < mentorshipCooldownMs) throw new HttpsError('failed-precondition', 'Please wait before requesting this mentor again.');
+    const active = await tx.get(acceptedMentees(mentorId));
+    if (active.size >= (mentor.data().mentorshipCapacity ?? 5)) throw new HttpsError('failed-precondition', 'This mentor has reached their mentee capacity.');
     if (pending.size >= mentorshipLimit) throw new HttpsError('resource-exhausted', `You can have up to ${mentorshipLimit} pending requests.`);
     tx.set(ref, {requesterId: uid, mentorId, requesterName: sender.data().name, mentorName: mentor.data().name,
-      message, status: 'Pending', conversationAuthorized: false, createdAt: Timestamp.now(), updatedAt: Timestamp.now()});
+      message, topic, goal, mode, requesterCategory: sender.data().category, mentorCategory: mentor.data().category, status: 'Pending', conversationAuthorized: false, createdAt: Timestamp.now(), updatedAt: Timestamp.now()});
     // Serialize concurrent requests from one student, including requests to different mentors.
     tx.update(senderRef, {lastMentorshipRequestAt: Timestamp.now()});
     notifyEvent(tx, mentorId, uid, 'mentorship', id, 'New mentorship request', 'A student has requested your guidance.');
@@ -431,20 +457,27 @@ exports.respondMentorship = onCall(async request => {
   const uid = requireUser(request);
   const id = communityId(request.data.id);
   const action = request.data.action;
-  if (!['accept', 'reject', 'cancel'].includes(action)) throw new HttpsError('invalid-argument', 'Invalid action.');
+  if (!['accept', 'reject', 'cancel', 'complete'].includes(action)) throw new HttpsError('invalid-argument', 'Invalid action.');
   await db.runTransaction(async tx => {
     const ref = db.doc(`mentorshipRequests/${id}`);
     const [account, record] = await Promise.all([tx.get(db.doc(`accounts/${uid}`)), tx.get(ref)]);
     if (!account.exists || account.data().status !== 'Active' || !record.exists) throw new HttpsError('permission-denied', 'Request unavailable.');
     const data = record.data();
     if ((action === 'cancel' ? data.requesterId : data.mentorId) !== uid) throw new HttpsError('permission-denied', 'You cannot change this request.');
-    if (data.status !== 'Pending') throw new HttpsError('failed-precondition', 'This request has already been resolved.');
-    if (action !== 'cancel') {
+    if (data.status !== (action === 'complete' ? 'Accepted' : 'Pending')) throw new HttpsError('failed-precondition', 'This request has already been resolved.');
+    if (action === 'complete' && !mentorEligible(account.data())) throw new HttpsError('permission-denied', 'An active mentor account is required.');
+    if (!['cancel', 'complete'].includes(action)) {
       const student = await tx.get(db.doc(`accounts/${data.requesterId}`));
       if (!mentorEligible(account.data()) || !student.exists || student.data().status !== 'Active') throw new HttpsError('failed-precondition', 'Both accounts must be eligible and active.');
     }
-    const status = {accept: 'Accepted', reject: 'Rejected', cancel: 'Cancelled'}[action];
-    tx.update(ref, {status, conversationAuthorized: action === 'accept', updatedAt: Timestamp.now()});
+    if (action === 'accept') {
+      const active = await tx.get(acceptedMentees(uid));
+      if (active.size >= (account.data().mentorshipCapacity ?? 5)) throw new HttpsError('failed-precondition', 'Your mentee capacity is full. Complete an active mentorship or increase capacity.');
+    }
+    // Lock the mentor account as well as the request to serialize competing accepts/settings.
+    if (['accept', 'complete'].includes(action)) tx.update(db.doc(`accounts/${uid}`), {mentorshipUpdatedAt: Timestamp.now()});
+    const status = {accept: 'Accepted', reject: 'Rejected', cancel: 'Cancelled', complete: 'Completed'}[action];
+    tx.update(ref, {status, conversationAuthorized: ['accept', 'complete'].includes(action), updatedAt: Timestamp.now()});
     notifyEvent(tx, action === 'cancel' ? data.mentorId : data.requesterId, uid, 'mentorship', id, `Mentorship request ${status.toLowerCase()}`, 'Open the request to see its current status.');
   });
   return {saved: true};

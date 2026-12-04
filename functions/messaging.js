@@ -49,7 +49,7 @@ exports.openConversation = onCall(async request => {
     const [a, b] = await Promise.all([active(tx, uid), active(tx, peer)]);
     const ref = db.doc(`conversations/${id}`);
     const [existing, first, second] = await Promise.all([tx.get(ref), tx.get(db.doc(`mentorshipRequests/${hash(`${uid}:${peer}`)}`)), tx.get(db.doc(`mentorshipRequests/${hash(`${peer}:${uid}`)}`))]);
-    const mentorship = [first, second].some(d => d.exists && d.data().status === 'Accepted' && d.data().conversationAuthorized === true);
+    const mentorship = [first, second].some(d => d.exists && ['Accepted', 'Completed'].includes(d.data().status) && d.data().conversationAuthorized === true);
     if (existing.exists) {
       const data = existing.data();
       if (Object.values(data.blockedBy || {}).some(Boolean)) throw new HttpsError('permission-denied', 'This member cannot be contacted.');
