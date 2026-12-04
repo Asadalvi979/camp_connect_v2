@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'ui_components.dart';
+import 'project_presentation.dart';
 
 mixin ProjectActions<T extends StatefulWidget> on State<T> {
   bool busy = false;
@@ -177,6 +178,7 @@ class _ProjectsPageState extends State<ProjectsPage> {
                 (filter == 'All' ||
                     filter == 'Open' &&
                         d['status'] == 'Open' &&
+                        !projectDeadlinePassed(d) &&
                         (d['members'] as List).length < d['capacity'] ||
                     filter == 'My team' &&
                         (d['members'] as List).contains(uid) ||
@@ -201,40 +203,8 @@ class _ProjectsPageState extends State<ProjectsPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              children: [
-                                MemberAvatar(doc['ownerName']),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    doc['title'],
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                StatusPill(doc['status']),
-                                StatusPill(
-                                  '${(doc['members'] as List).length}/${doc['capacity']} team members',
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              doc['description'],
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 8),
-                            Text('Skills: ${doc['skills']}'),
-                            const SizedBox(height: 12),
+                            ProjectOverview(data: doc.data(), compact: true),
+                            const SizedBox(height: 16),
                             OutlinedButton(
                               onPressed: () => Navigator.push(
                                 context,
@@ -287,9 +257,110 @@ class _ProjectEditorState extends State<ProjectEditor> with ProjectActions {
   };
   late int capacity = widget.data?['capacity'] ?? 4;
   late String status = widget.data?['status'] ?? 'Open';
+  late String category = widget.data?['category'] ?? 'General';
+  late String projectType = widget.data?['projectType'] ?? 'Personal';
+  late DateTime? applicationDeadline =
+      (widget.data?['applicationDeadline'] as Timestamp?)?.toDate();
+  late final links = {
+    for (final key in ['githubUrl', 'figmaUrl', 'demoUrl'])
+      key: TextEditingController(text: widget.data?[key] ?? ''),
+  };
+  Future<void> pickDeadline() async {
+    final now = DateTime.now();
+    final initial =
+        applicationDeadline != null && applicationDeadline!.isAfter(now)
+        ? applicationDeadline!
+        : now.add(const Duration(days: 7));
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 730)),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+    );
+    if (time != null && mounted) {
+      setState(
+        () => applicationDeadline = DateTime(
+          date.year,
+          date.month,
+          date.day,
+          time.hour,
+          time.minute,
+        ),
+      );
+    }
+  }
+
+  Map<String, dynamic> get payload => {
+    'id': id,
+    'capacity': capacity,
+    'status': status,
+    'category': category,
+    'projectType': projectType,
+    'applicationDeadline': applicationDeadline?.toUtc().toIso8601String(),
+    for (final e in controllers.entries) e.key: e.value.text.trim(),
+    for (final e in links.entries) e.key: e.value.text.trim(),
+  };
+  Future<void> previewProject() async {
+    if (!form.currentState!.validate()) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (c) => Dialog(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ProjectOverview(
+                data: {
+                  ...payload,
+                  'applicationDeadline': applicationDeadline == null
+                      ? null
+                      : Timestamp.fromDate(applicationDeadline!),
+                  'ownerName': widget.data?['ownerName'] ?? 'You',
+                  'ownerCategory': widget.data?['ownerCategory'],
+                  'members': widget.data?['members'] ?? ['owner'],
+                },
+                preview: true,
+              ),
+              const SizedBox(height: 24),
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(c, false),
+                    child: const Text('Keep editing'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(c, true),
+                    child: Text(
+                      widget.id == null ? 'Publish project' : 'Save changes',
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (confirmed == true &&
+        mounted &&
+        await act('saveProject', payload) &&
+        mounted) {
+      Navigator.pop(context);
+    }
+  }
+
   @override
   void dispose() {
-    for (final c in controllers.values) {
+    for (final c in [...controllers.values, ...links.values]) {
       c.dispose();
     }
     super.dispose();
@@ -343,7 +414,87 @@ class _ProjectEditorState extends State<ProjectEditor> with ProjectActions {
                             (v ?? '').trim().isEmpty ? 'Required' : null,
                       ),
                     ),
+                  DropdownButtonFormField<String>(
+                    initialValue: category,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Category'),
+                    items: [
+                      for (final v in projectCategories)
+                        DropdownMenuItem(value: v, child: Text(v)),
+                    ],
+                    onChanged: busy
+                        ? null
+                        : (v) => setState(() => category = v!),
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    initialValue: projectType,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Project type',
+                    ),
+                    items: [
+                      for (final v in projectTypes)
+                        DropdownMenuItem(value: v, child: Text(v)),
+                    ],
+                    onChanged: busy
+                        ? null
+                        : (v) => setState(() => projectType = v!),
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: busy ? null : pickDeadline,
+                        icon: const Icon(Icons.event_outlined),
+                        label: Text(
+                          applicationDeadline == null
+                              ? 'Set application deadline'
+                              : 'Apply by ${applicationDeadline!.day}/${applicationDeadline!.month}/${applicationDeadline!.year} · ${TimeOfDay.fromDateTime(applicationDeadline!).format(context)}',
+                        ),
+                      ),
+                      if (applicationDeadline != null)
+                        TextButton(
+                          onPressed: busy
+                              ? null
+                              : () =>
+                                    setState(() => applicationDeadline = null),
+                          child: const Text('No deadline'),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  for (final e in links.entries)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: TextFormField(
+                        controller: e.value,
+                        enabled: !busy,
+                        maxLength: 500,
+                        keyboardType: TextInputType.url,
+                        decoration: InputDecoration(
+                          labelText: {
+                            'githubUrl': 'GitHub link (optional)',
+                            'figmaUrl': 'Figma link (optional)',
+                            'demoUrl': 'Demo link (optional)',
+                          }[e.key],
+                          hintText: 'https://',
+                        ),
+                        validator: (value) {
+                          if ((value ?? '').trim().isEmpty) return null;
+                          final uri = Uri.tryParse(value!.trim());
+                          return uri != null &&
+                                  uri.scheme == 'https' &&
+                                  uri.host.isNotEmpty &&
+                                  uri.userInfo.isEmpty
+                              ? null
+                              : 'Enter a valid HTTPS link.';
+                        },
+                      ),
+                    ),
                   DropdownButtonFormField<int>(
+                    isExpanded: true,
                     initialValue: capacity,
                     decoration: const InputDecoration(
                       labelText: 'Team size (including owner)',
@@ -374,22 +525,8 @@ class _ProjectEditorState extends State<ProjectEditor> with ProjectActions {
                   ),
                   const SizedBox(height: 20),
                   FilledButton(
-                    onPressed: busy
-                        ? null
-                        : () async {
-                            if (!form.currentState!.validate()) return;
-                            if (await act('saveProject', {
-                                  'id': id,
-                                  'capacity': capacity,
-                                  'status': status,
-                                  for (final e in controllers.entries)
-                                    e.key: e.value.text.trim(),
-                                }) &&
-                                context.mounted) {
-                              Navigator.pop(context);
-                            }
-                          },
-                    child: Text(busy ? 'Saving…' : 'Save project'),
+                    onPressed: busy ? null : previewProject,
+                    child: Text(busy ? 'Saving…' : 'Preview project'),
                   ),
                 ],
               ),
@@ -439,33 +576,7 @@ class _ProjectDetailState extends State<ProjectDetail> with ProjectActions {
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          d['title'],
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            StatusPill(d['status']),
-                            StatusPill(
-                              '${members.length}/${d['capacity']} members',
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        Text(d['description']),
-                        const SizedBox(height: 16),
-                        Text('Required skills: ${d['skills']}'),
-                        const SizedBox(height: 8),
-                        Text('Roles needed: ${d['roles']}'),
-                        const SizedBox(height: 12),
-                        Text('Created by ${d['ownerName']}'),
-                      ],
-                    ),
+                    child: ProjectOverview(data: d),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -579,6 +690,7 @@ class _ProjectDetailState extends State<ProjectDetail> with ProjectActions {
                             ),
                           if (canApply &&
                               d['status'] == 'Open' &&
+                              !projectDeadlinePassed(d) &&
                               members.length < d['capacity'])
                             FilledButton(
                               onPressed: busy
@@ -599,7 +711,8 @@ class _ProjectDetailState extends State<ProjectDetail> with ProjectActions {
                                     },
                               child: const Text('Apply to join'),
                             ),
-                          if (d['status'] != 'Open' ||
+                          if (projectDeadlinePassed(d) ||
+                              d['status'] != 'Open' ||
                               members.length >= d['capacity'])
                             const Text(
                               'This project is not accepting applications right now.',

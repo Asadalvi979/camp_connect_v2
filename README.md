@@ -336,3 +336,13 @@ Production scheduled functions require Firebase Blaze and deployment of the upda
 Functions code. On the current Spark plan, timed publication and expiry work in
 backend tests but cannot run automatically in production. Immediate publication,
 drafts, priority labels and action links remain usable with the existing backend.
+
+## Project discovery and publishing
+
+Projects include category, FYP/Semester/Personal type, optional HTTPS GitHub/Figma/demo
+links and an application deadline. The editor previews the member-facing details
+before publishing or saving. Cards display owner role, skill chips and available slots.
+The backend enforces deadlines for new applications; owners can still review applications
+received before the deadline. Legacy edits preserve new metadata when fields are omitted.
+Run `node functions/test/projects.cjs` against local emulators for project validation,
+deadline enforcement, permissions and team concurrency tests.

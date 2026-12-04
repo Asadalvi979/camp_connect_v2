@@ -13,16 +13,38 @@ function owner(data, user) { if (data.ownerId !== user) throw new HttpsError('pe
 exports.saveProject = onCall(async r => {
   const user = uid(r), input = r.data || {}, projectId = id(input.id);
   const fields = {title: text(input.title, 120), description: text(input.description, 2000), skills: text(input.skills, 300), roles: text(input.roles, 300), capacity: input.capacity, status: input.status};
+  const category = input.category ?? 'General';
+  const projectType = input.projectType ?? 'Personal';
+  if (!['General','Mobile App','Web Development','AI / Data Science','Design','Research','Other'].includes(category) || !['FYP','Semester','Personal'].includes(projectType)) throw new HttpsError('invalid-argument', 'Choose a valid category and project type.');
+  const links = {};
+  for (const key of ['githubUrl','figmaUrl','demoUrl']) {
+    const value = input[key] ?? '';
+    if (typeof value !== 'string' || value.length > 500) throw new HttpsError('invalid-argument', 'Use a valid HTTPS project link.');
+    if (value.trim()) {
+      let url; try { url = new URL(value.trim()); } catch (_) { throw new HttpsError('invalid-argument', 'Use a valid HTTPS project link.'); }
+      if (url.protocol !== 'https:' || !url.hostname || url.username || url.password) throw new HttpsError('invalid-argument', 'Use a valid HTTPS project link.');
+    }
+    links[key] = value.trim();
+  }
+  let applicationDeadline = null;
+  if (input.applicationDeadline != null) {
+    if (typeof input.applicationDeadline !== 'string' || !Number.isFinite(Date.parse(input.applicationDeadline))) throw new HttpsError('invalid-argument', 'Choose a valid application deadline.');
+    applicationDeadline = Timestamp.fromDate(new Date(input.applicationDeadline));
+  }
   if (!Number.isInteger(fields.capacity) || fields.capacity < 2 || fields.capacity > 20 || !['Open', 'Closed', 'Completed'].includes(fields.status)) throw new HttpsError('invalid-argument', 'Choose team size 2–20 and a valid status.');
   await db.runTransaction(async tx => {
     const a = await active(tx, user), ref = db.doc(`projects/${projectId}`), doc = await tx.get(ref);
+    const metadata = {category, projectType, ...links, applicationDeadline};
+    // Preserve metadata when older clients edit the original project fields.
+    for (const key of Object.keys(metadata)) if (!(key in input) && doc.exists && key in doc.data()) metadata[key] = doc.data()[key];
+    if (applicationDeadline && applicationDeadline.toMillis() <= Date.now() && applicationDeadline.toMillis() !== doc.data()?.applicationDeadline?.toMillis()) throw new HttpsError('invalid-argument', 'Choose a future application deadline.');
     if (doc.exists) {
       owner(doc.data(), user);
       if (doc.data().visibility !== 'Published') throw new HttpsError('permission-denied', 'Removed projects cannot be restored.');
       if (fields.capacity < doc.data().members.length) throw new HttpsError('failed-precondition', 'Team size cannot be smaller than the current team.');
-      tx.update(ref, {...fields, updatedAt: Timestamp.now()});
+      tx.update(ref, {...fields, ...metadata, ownerCategory: a.category, updatedAt: Timestamp.now()});
     } else {
-      tx.create(ref, {...fields, ownerId: user, ownerName: a.name, members: [user], memberNames: {[user]: a.name}, visibility: 'Published', createdAt: Timestamp.now(), updatedAt: Timestamp.now()});
+      tx.create(ref, {...fields, ...metadata, ownerCategory: a.category, ownerId: user, ownerName: a.name, members: [user], memberNames: {[user]: a.name}, visibility: 'Published', createdAt: Timestamp.now(), updatedAt: Timestamp.now()});
     }
   });
   return {id: projectId};
@@ -35,6 +57,7 @@ exports.applyToProject = onCall(async r => {
     if (data.members.includes(user)) throw new HttpsError('failed-precondition', 'You are already on this team.');
     if (data.status !== 'Open' || data.members.length >= data.capacity) throw new HttpsError('failed-precondition', 'This project is not accepting applications.');
     if (prior.exists && prior.data().status === 'Pending') return;
+    if (data.applicationDeadline && data.applicationDeadline.toMillis() <= Date.now()) throw new HttpsError('failed-precondition', 'The application deadline has passed.');
     if (prior.exists && !['Withdrawn', 'Left'].includes(prior.data().status)) throw new HttpsError('failed-precondition', 'An application has already been reviewed for this project.');
     tx.set(ref, {projectId, projectTitle: data.title, ownerId: data.ownerId, applicantId: user, applicantName: a.name, message, status: 'Pending', createdAt: Timestamp.now(), updatedAt: Timestamp.now()});
     notifyEvent(tx, data.ownerId, user, 'project', projectId, 'New project application', 'A campus member has applied to join your project.');
