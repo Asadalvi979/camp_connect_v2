@@ -474,6 +474,10 @@ exports.respondMentorship = onCall(async request => {
       const active = await tx.get(acceptedMentees(uid));
       if (active.size >= (account.data().mentorshipCapacity ?? 5)) throw new HttpsError('failed-precondition', 'Your mentee capacity is full. Complete an active mentorship or increase capacity.');
     }
+    if (action === 'complete') {
+      const sessions = await tx.get(ref.collection('sessions').where('status', 'in', ['Proposed', 'Confirmed']).limit(1));
+      if (!sessions.empty) throw new HttpsError('failed-precondition', 'Complete or cancel outstanding sessions before completing this mentorship.');
+    }
     // Lock the mentor account as well as the request to serialize competing accepts/settings.
     if (['accept', 'complete'].includes(action)) tx.update(db.doc(`accounts/${uid}`), {mentorshipUpdatedAt: Timestamp.now()});
     const status = {accept: 'Accepted', reject: 'Rejected', cancel: 'Cancelled', complete: 'Completed'}[action];
@@ -483,6 +487,7 @@ exports.respondMentorship = onCall(async request => {
   return {saved: true};
 });
 
+Object.assign(exports, require('./mentorship_sessions'));
 Object.assign(exports, require('./messaging'));
 Object.assign(exports, require('./resources'));
 Object.assign(exports, require('./projects'));

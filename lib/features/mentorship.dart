@@ -1,4 +1,5 @@
 import 'messaging.dart';
+import 'mentorship_sessions.dart';
 import 'profile_components.dart';
 import 'ui_components.dart';
 
@@ -282,6 +283,19 @@ class _MentorshipState extends State<Mentorship> {
                             spacing: 8,
                             runSpacing: 8,
                             children: [
+                              OutlinedButton.icon(
+                                onPressed: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => MentorshipSessionsPage(
+                                      mentorshipId: doc.id,
+                                      peerName: name,
+                                    ),
+                                  ),
+                                ),
+                                icon: const Icon(Icons.event_outlined),
+                                label: const Text('Sessions'),
+                              ),
                               TextButton.icon(
                                 onPressed: busy
                                     ? null

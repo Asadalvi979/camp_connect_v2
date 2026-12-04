@@ -45,6 +45,10 @@ service cloud.firestore {
       allow read: if active() && (resource.data.requesterId == request.auth.uid || resource.data.mentorId == request.auth.uid);
       allow write: if false;
     }
+    match /mentorshipRequests/{id}/sessions/{sessionId} {
+      allow read: if active() && (get(/databases/$(database)/documents/mentorshipRequests/$(id)).data.requesterId == request.auth.uid || get(/databases/$(database)/documents/mentorshipRequests/$(id)).data.mentorId == request.auth.uid);
+      allow write: if false;
+    }
     match /conversations/{id} {
       allow read: if active() && request.auth.uid in resource.data.participants;
       allow write: if false;

@@ -365,3 +365,25 @@ reminders are not part of this phase.
 Run `node functions/test/mentorship.cjs` with Auth, Firestore and Functions emulators
 running. Restart emulators after pulling backend changes. Production rollout also
 requires the updated Functions and `firestore.indexes.json` mentor/status index.
+
+## Mentorship sessions
+
+Open **Sessions** on an accepted mentorship to propose an online or on-campus
+session with a title, goals, date/time, duration and optional HTTPS meeting link.
+Campus meetings require a location. Times are stored in UTC and shown in the
+viewer’s local time zone (including offset). The other participant must confirm;
+rescheduling replaces the old booking with a new proposal requiring confirmation.
+Either participant can decline an incoming proposal or cancel a session. Only the
+mentor can complete a confirmed session after its start time and add shared notes.
+
+Upcoming includes unresolved proposals/bookings, with overdue times flagged;
+History includes completed, declined and cancelled sessions. Outstanding sessions
+must be resolved before completing the mentorship. Concurrent overlaps within the
+same mentorship and stale revision updates are rejected by the backend. This is
+not a calendar integration and does not check clashes across other mentorships.
+
+Session changes send in-app notifications. Automatic timed reminders are not
+included. Session data is private to the two participants; writes go through
+callable functions. Deploy updated Functions and Firestore rules together for
+production. Run `node functions/test/mentorship_sessions.cjs` against local emulators
+for scheduling, privacy, concurrency and lifecycle tests.
