@@ -432,3 +432,31 @@ Run `node functions/test/home.cjs` with local emulators for caller isolation,
 both mentorship roles, future-session filtering, community membership, unavailable
 content and empty-account checks. Production rollout requires updated Functions
 and the new Firestore composite indexes. Restart local emulators after pulling.
+
+## Home recommendations and interests
+
+“For you” combines resources, open projects, active communities and available
+mentors. Members can optionally choose up to 12 interests (including custom topics)
+and remove them at any time. Ranking uses normalized phrase matches against
+selected interests and profile skills, exact department matches and resource
+program/semester matches. Every card explains its strongest matching signal;
+unmatched discovery cards are explicitly labelled as campus exploration.
+
+The feed reads at most 40 candidates per content type, balances up to two of each
+kind, and initially displays four cards. Own/saved resources, joined communities,
+joined/applied projects, unavailable/full mentors, existing mentor requests and
+blocked mentors are excluded. It is bounded discovery, not a complete search index.
+“Not interested” persists up to the most recent 200 hidden IDs; Undo restores one.
+“Show fewer” lowers type priority and caps that type at one card per feed. Reset
+restores feedback defaults while retaining saved interests. Recommendations refresh
+on return from a suggestion and via Refresh suggestions.
+
+Interests and feedback are private account preferences, written only through
+validated callables. No dwell-time, impression, click or external analytics tracking
+is introduced. Saving resources, joining communities and applying to projects affect
+eligibility; they are not silently turned into extra inferred interests. Existing
+Home actions, sessions, announcements and activity remain available separately.
+
+Run `node functions/test/recommendations.cjs` and `node functions/test/home.cjs`
+against emulators. Deploy the updated Functions and Firestore rules together for
+production; existing indexes cover these queries. Restart emulators after pulling.

@@ -491,6 +491,7 @@ Object.assign(exports, require('./mentorship_sessions'));
 Object.assign(exports, require('./messaging'));
 Object.assign(exports, require('./resources'));
 Object.assign(exports, require('./home'));
+Object.assign(exports, require('./recommendations'));
 Object.assign(exports, require('./projects'));
 
 const administration = require('./administration');

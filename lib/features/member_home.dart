@@ -3,6 +3,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 
 import 'administration.dart';
+import 'recommendations.dart';
 import 'community_discussion.dart';
 import 'mentorship_sessions.dart';
 import 'projects.dart';
@@ -446,6 +447,7 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     attention(),
+                    const RecommendationsFeed(),
                     sessions,
                     updates,
                     activity,
@@ -461,7 +463,13 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [attention(), activity, projects, applications],
+                      children: [
+                        attention(),
+                        const RecommendationsFeed(),
+                        activity,
+                        projects,
+                        applications,
+                      ],
                     ),
                   ),
                   const SizedBox(width: 24),
