@@ -409,3 +409,26 @@ Legacy clients preserve new metadata on edit. Run `node functions/test/resources
 and `node functions/test/accounts.cjs` against local emulators. Production rollout
 requires updated Functions, Firestore rules and the resources author/status/date
 index; restart local emulators after pulling these changes.
+
+## Member Home overview
+
+Home shows a personal greeting, pending actions, upcoming mentorship sessions,
+joined-community posts, team projects, project application updates, saved resources
+and current role-targeted announcements (urgent first among the latest 20).
+Desktop uses a primary column and side panel; compact layouts retain every section.
+Search filters loaded Home items only, with explicit links to the full directories.
+Personalized recommendations/interest tracking are not part of this step.
+
+The read-only `getHomeOverview` callable derives the member from authentication,
+never an input user ID. It reads bounded recent records: 30 conversations,
+12 mentorships per role with up to 3 future sessions each, 12 memberships with
+2 published posts each, 6 team projects, 4 incoming/outgoing applications and
+6 bookmarks. Home returns up to 6 actions, 4 sessions and 6 community posts.
+Removed/blocked items are filtered, and section failures are surfaced without
+blocking the rest of the overview. Refresh, app resume and return from details
+update the snapshot; Home is not an exhaustive or continuously polled inbox.
+
+Run `node functions/test/home.cjs` with local emulators for caller isolation,
+both mentorship roles, future-session filtering, community membership, unavailable
+content and empty-account checks. Production rollout requires updated Functions
+and the new Firestore composite indexes. Restart local emulators after pulling.

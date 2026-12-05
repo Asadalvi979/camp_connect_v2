@@ -1,5 +1,6 @@
 import '../design/campus_shell.dart';
 import 'people_directory.dart';
+import 'member_home.dart';
 import 'administration.dart';
 import 'notifications.dart';
 import 'projects.dart';
@@ -648,64 +649,12 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
         aside: contextPanel(account),
       );
     }
-    return CampusColumns(
-      primary: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SectionHeading(
-            'Welcome back, ${account['name'].toString().split(' ').first}',
-            subtitle: 'A little connection. A lot of possibilities.',
-          ),
-          Row(
-            children: [
-              for (final entry in <(int, IconData, String)>[
-                (2, Icons.school_outlined, 'Mentorship'),
-                (2, Icons.menu_book_outlined, 'Resources'),
-                (2, Icons.work_outline, 'Projects'),
-              ])
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: Card(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () => discover(entry.$3),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 20,
-                            horizontal: 4,
-                          ),
-                          child: Column(
-                            children: [
-                              Icon(entry.$2, color: campusTeal),
-                              const SizedBox(height: 10),
-                              Text(
-                                entry.$3,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          AnnouncementsPreview(category: account['category']),
-          const SizedBox(height: 24),
-          const SectionHeading(
-            'Your campus',
-            subtitle: 'Find your people. Join a campus conversation.',
-          ),
-          communityList(dashboard: true),
-        ],
-      ),
-      aside: contextPanel(account),
+    return MemberHome(
+      account: account,
+      onDiscover: discover,
+      onMessages: () => setState(() => selected = 3),
+      onCommunities: () => setState(() => selected = 1),
+      onProfile: () => setState(() => selected = 4),
     );
   }
 
