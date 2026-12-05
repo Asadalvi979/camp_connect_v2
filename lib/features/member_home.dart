@@ -3,6 +3,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 
 import 'administration.dart';
+import 'home_data_cache.dart';
 import 'recommendations.dart';
 import 'community_discussion.dart';
 import 'mentorship_sessions.dart';
@@ -14,12 +15,14 @@ class MemberHome extends StatefulWidget {
   const MemberHome({
     super.key,
     required this.account,
+    required this.cache,
     required this.onDiscover,
     required this.onMessages,
     required this.onCommunities,
     required this.onProfile,
   });
   final Map<String, dynamic> account;
+  final HomeDataCache cache;
   final ValueChanged<String> onDiscover;
   final VoidCallback onMessages, onCommunities, onProfile;
   @override
@@ -36,7 +39,11 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    load();
+    data = widget.cache.peek('overview');
+    // Begin discovery alongside the overview, rather than after it renders.
+    fetchRecommendations(widget.cache)
+        .then<void>((_) {}, onError: (Object _) {});
+    load(force: false);
   }
 
   @override
@@ -48,21 +55,26 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) load();
+    if (state == AppLifecycleState.resumed) load(force: false);
   }
 
-  Future<void> load() async {
+  Future<void> load({bool force = true}) async {
     if (loading) return;
     setState(() {
       loading = true;
       error = null;
     });
     try {
-      final value =
+      final value = await widget.cache.read(
+        'overview',
+        () async => Map<String, dynamic>.from(
           (await FirebaseFunctions.instance
                   .httpsCallable('getHomeOverview')
                   .call())
-              .data;
+              .data,
+        ),
+        force: force,
+      );
       if (mounted) setState(() => data = Map<String, dynamic>.from(value));
     } catch (_) {
       if (mounted) {
@@ -381,7 +393,10 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
               ),
           ],
         ),
-        if (loading) const LinearProgressIndicator(),
+        if (loading && data == null)
+          const CampusLoading(label: 'Preparing your Home overview…')
+        else if (loading)
+          const LinearProgressIndicator(minHeight: 2),
         if (error != null) CampusNotice(error!, tone: NoticeTone.error),
         const SizedBox(height: 16),
         if (data == null && !loading && error == null)
@@ -447,7 +462,7 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     attention(),
-                    const RecommendationsFeed(),
+                    RecommendationsFeed(cache: widget.cache),
                     sessions,
                     updates,
                     activity,
@@ -465,7 +480,7 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         attention(),
-                        const RecommendationsFeed(),
+                        RecommendationsFeed(cache: widget.cache),
                         activity,
                         projects,
                         applications,

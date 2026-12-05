@@ -2,13 +2,29 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 
 import 'community_discussion.dart';
+import 'home_data_cache.dart';
 import 'mentorship.dart';
 import 'projects.dart';
 import 'resources.dart';
 import 'ui_components.dart';
 
+Future<Map<String, dynamic>> fetchRecommendations(
+  HomeDataCache cache, {
+  bool force = false,
+}) => cache.read(
+  'recommendations',
+  () async => Map<String, dynamic>.from(
+    (await FirebaseFunctions.instance
+            .httpsCallable('getRecommendations')
+            .call())
+        .data,
+  ),
+  force: force,
+);
+
 class RecommendationsFeed extends StatefulWidget {
-  const RecommendationsFeed({super.key});
+  const RecommendationsFeed({super.key, required this.cache});
+  final HomeDataCache cache;
   @override
   State<RecommendationsFeed> createState() => _RecommendationsFeedState();
 }
@@ -20,21 +36,18 @@ class _RecommendationsFeedState extends State<RecommendationsFeed> {
   @override
   void initState() {
     super.initState();
-    load();
+    data = widget.cache.peek('recommendations');
+    load(force: false);
   }
 
-  Future<void> load() async {
+  Future<void> load({bool force = true}) async {
     if (busy) return;
     setState(() {
       busy = true;
       error = null;
     });
     try {
-      final result =
-          (await FirebaseFunctions.instance
-                  .httpsCallable('getRecommendations')
-                  .call())
-              .data;
+      final result = await fetchRecommendations(widget.cache, force: force);
       if (mounted) setState(() => data = Map<String, dynamic>.from(result));
     } catch (_) {
       if (mounted) {
@@ -135,7 +148,10 @@ class _RecommendationsFeedState extends State<RecommendationsFeed> {
             style: TextStyle(color: campusMuted, height: 1.5),
           ),
           const SizedBox(height: 12),
-          if (busy) const LinearProgressIndicator(),
+          if (busy && data == null)
+            const CampusLoading(label: 'Finding suggestions for you…')
+          else if (busy)
+            const LinearProgressIndicator(minHeight: 2),
           if (error != null)
             CampusNotice(
               error!,
@@ -432,7 +448,7 @@ class _InterestEditorState extends State<_InterestEditor> {
               style: TextStyle(color: campusMuted, fontSize: 12),
             ),
             if (error != null) CampusNotice(error!, tone: NoticeTone.error),
-            if (busy) const LinearProgressIndicator(),
+            if (busy) const LinearProgressIndicator(minHeight: 2),
             const SizedBox(height: 18),
             Wrap(
               alignment: WrapAlignment.end,

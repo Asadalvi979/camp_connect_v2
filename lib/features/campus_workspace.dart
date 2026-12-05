@@ -1,6 +1,7 @@
 import '../design/campus_shell.dart';
 import 'people_directory.dart';
 import 'member_home.dart';
+import 'home_data_cache.dart';
 import 'administration.dart';
 import 'notifications.dart';
 import 'projects.dart';
@@ -30,6 +31,7 @@ class CampusWorkspace extends StatefulWidget {
 }
 
 class _CampusWorkspaceState extends State<CampusWorkspace> {
+  final homeCache = HomeDataCache();
   int selected = 0;
   String exploreSection = 'People';
   String communitySearch = '';
@@ -182,7 +184,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
         );
       }
       if (!snapshot.hasData) {
-        return const Center(child: CircularProgressIndicator());
+        return const CampusLoading();
       }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -650,6 +652,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
       );
     }
     return MemberHome(
+      cache: homeCache,
       account: account,
       onDiscover: discover,
       onMessages: () => setState(() => selected = 3),

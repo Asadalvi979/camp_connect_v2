@@ -137,7 +137,7 @@ class _MembersAdminPageState extends State<MembersAdminPage> {
                   );
                 }
                 if (!s.hasData) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const CampusLoading();
                 }
                 final docs = s.data!.docs
                     .where(
@@ -388,7 +388,7 @@ class _MemberAdminDetailState extends State<MemberAdminDetail>
             return const Center(child: Text('Member unavailable.'));
           }
           if (!s.hasData) {
-            return const Center(child: CircularProgressIndicator());
+            return const CampusLoading();
           }
           final d = s.data!.data()!;
           return ListView(
@@ -546,7 +546,7 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
                   );
                 }
                 if (!s.hasData) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const CampusLoading();
                 }
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -791,7 +791,7 @@ class AnnouncementDetail extends StatelessWidget {
             );
           }
           if (!s.hasData) {
-            return const Center(child: CircularProgressIndicator());
+            return const CampusLoading();
           }
           final d = s.data!.data()!;
           return ListView(
@@ -1359,7 +1359,7 @@ class AccountStatusScreen extends StatelessWidget {
               );
             }
             if (!s.hasData) {
-              return const Center(child: CircularProgressIndicator());
+              return const CampusLoading();
             }
             final d = s.data!.data()!;
             return ListView(

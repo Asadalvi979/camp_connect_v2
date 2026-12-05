@@ -475,7 +475,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
         );
       }
       if (!snapshot.hasData) {
-        return const Center(child: CircularProgressIndicator());
+        return const CampusLoading();
       }
       final docs = snapshot.data!.docs;
       final incoming = docs.where((d) => d.data()['senderId'] != uid);

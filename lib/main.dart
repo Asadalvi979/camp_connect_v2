@@ -567,6 +567,7 @@ class _AccountFlowState extends State<AccountFlow> {
         );
       }
       return CampusWorkspace(
+        key: ValueKey(FirebaseAuth.instance.currentUser?.uid),
         admin: isAdmin,
         onLogout: () async {
           await FirebaseAuth.instance.signOut();

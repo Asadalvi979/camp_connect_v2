@@ -213,7 +213,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       );
                     }
                     if (!snapshot.hasData) {
-                      return const Center(child: CircularProgressIndicator());
+                      return const CampusLoading();
                     }
                     final docs = snapshot.data!.docs,
                         unreadIds = snapshot.data!.docs
@@ -392,7 +392,7 @@ class _MentorshipNotificationDetailState
           );
         }
         if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const CampusLoading();
         }
         final d = snapshot.data!.data()!,
             incoming = d['mentorId'] == FirebaseAuth.instance.currentUser?.uid;

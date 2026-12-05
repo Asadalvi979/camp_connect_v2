@@ -111,7 +111,10 @@ class _PeopleDirectoryState extends State<PeopleDirectory> {
               child: const Text('Retry'),
             ),
           ),
-        if (busy) const CampusLoading(label: 'Finding campus members…'),
+        if (busy && !loaded)
+          const CampusLoading(label: 'Finding campus members…')
+        else if (busy)
+          const LinearProgressIndicator(minHeight: 2),
         if (loaded && matches.isEmpty && !busy)
           const EmptyPanel(
             'No matching members',

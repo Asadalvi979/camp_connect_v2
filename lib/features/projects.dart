@@ -166,7 +166,7 @@ class _ProjectsPageState extends State<ProjectsPage> {
             );
           }
           if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
+            return const CampusLoading();
           }
           final uid = FirebaseAuth.instance.currentUser!.uid;
           final all = snapshot.data!.docs;
@@ -559,7 +559,7 @@ class _ProjectDetailState extends State<ProjectDetail> with ProjectActions {
           return const Center(child: Text('Project unavailable or removed.'));
         }
         if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const CampusLoading();
         }
         final d = snapshot.data!.data()!,
             uid = FirebaseAuth.instance.currentUser!.uid;
@@ -884,7 +884,7 @@ class _MyProjectApplicationsState extends State<MyProjectApplications>
               return const Center(child: Text('Unable to load applications.'));
             }
             if (!s.hasData) {
-              return const Center(child: CircularProgressIndicator());
+              return const CampusLoading();
             }
             return ListView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 64),
@@ -991,7 +991,7 @@ class _ProjectDiscussionState extends State<ProjectDiscussion>
               );
             }
             if (!p.hasData) {
-              return const Center(child: CircularProgressIndicator());
+              return const CampusLoading();
             }
             final completed = p.data!.data()!['status'] == 'Completed';
             return Column(
@@ -1016,7 +1016,7 @@ class _ProjectDiscussionState extends State<ProjectDiscussion>
                         );
                       }
                       if (!s.hasData) {
-                        return const Center(child: CircularProgressIndicator());
+                        return const CampusLoading();
                       }
                       final docs = s.data!.docs;
                       if (docs.isEmpty) {

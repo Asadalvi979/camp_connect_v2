@@ -460,3 +460,26 @@ Home actions, sessions, announcements and activity remain available separately.
 Run `node functions/test/recommendations.cjs` and `node functions/test/home.cjs`
 against emulators. Deploy the updated Functions and Firestore rules together for
 production; existing indexes cover these queries. Restart emulators after pulling.
+
+## Loading and Home performance
+
+Home overview and recommendations start together. A workspace-owned, memory-only
+cache reuses results for 45 seconds across tab changes and coalesces in-flight
+requests. Expired data stays visible while it refreshes; failed refreshes retain
+that content with an error message. Manual refresh and returning from a Home
+item or recommendation request fresh data. Other-tab changes may take up to the
+cache interval to appear in Home; use Refresh for an immediate update. The cache
+is discarded with the workspace at sign-out/account change, not stored on disk.
+
+Mentor availability reads run in batches of at most eight rather than serially;
+query limits, privacy filters and capacity checks remain unchanged. Initial list
+loading uses shared subtle skeleton placeholders. Refresh/load-more retains
+existing content with compact progress. Skeletons stop animating under reduced
+motion or a disabled ticker, and can scroll inside short viewports.
+
+Run `flutter test` for cache expiry, request coalescing, session separation,
+failed-refresh recovery, compact loading layouts and reduced-motion coverage.
+For speed comparisons, use `flutter run -d chrome --profile
+--dart-define=EMULATOR_HOST=127.0.0.1` (one line), with emulators running.
+Debug builds have additional overhead. Local emulator timings do not predict
+production latency. Restart Functions emulation after pulling these changes.

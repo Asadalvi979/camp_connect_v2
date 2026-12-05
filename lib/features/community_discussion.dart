@@ -401,7 +401,7 @@ class _CommunityDiscussionState extends State<CommunityDiscussion> {
                   return const Text('Posts are unavailable.');
                 }
                 if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const CampusLoading();
                 }
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

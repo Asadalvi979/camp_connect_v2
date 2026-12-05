@@ -544,7 +544,7 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
               .snapshots(),
           builder: (context, snapshot) {
             if (!snapshot.hasData && !snapshot.hasError) {
-              return const Center(child: CircularProgressIndicator());
+              return const CampusLoading();
             }
             final d = snapshot.data?.data();
             if (snapshot.hasError || d == null || d['status'] != 'Published') {

@@ -152,7 +152,7 @@ class _MentorshipSessionsPageState extends State<MentorshipSessionsPage> {
               );
             }
             if (!parent.hasData) {
-              return const Center(child: CircularProgressIndicator());
+              return const CampusLoading();
             }
             final mentorship = parent.data!.data();
             if (mentorship == null) {

@@ -241,25 +241,116 @@ class CampusGrid extends StatelessWidget {
   );
 }
 
-class CampusLoading extends StatelessWidget {
-  const CampusLoading({super.key, this.label = 'Loading your campus…'});
+/// Layout-shaped placeholders with a single paint-only animation per group.
+/// Motion stops when hidden and follows the device's reduced-motion preference.
+class CampusLoading extends StatefulWidget {
+  const CampusLoading({
+    super.key,
+    this.label = 'Loading your campus…',
+    this.rows = 3,
+  });
   final String label;
+  final int rows;
+  @override
+  State<CampusLoading> createState() => _CampusLoadingState();
+}
+
+class _CampusLoadingState extends State<CampusLoading>
+    with SingleTickerProviderStateMixin {
+  late final controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  );
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) ||
+        !TickerMode.valuesOf(context).enabled) {
+      controller.stop();
+      controller.value = 0.5;
+    } else {
+      controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  Widget bar(double width, double height) => FractionallySizedBox(
+    widthFactor: width,
+    alignment: Alignment.centerLeft,
+    child: Container(
+      height: height,
+      decoration: BoxDecoration(
+        color: CampusColors.line,
+        borderRadius: BorderRadius.circular(4),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => Semantics(
-    label: label,
+    label: widget.label,
     liveRegion: true,
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        children: [
-          const SizedBox(
-            width: 24,
-            height: 24,
-            child: CircularProgressIndicator(strokeWidth: 2),
+    child: ExcludeSemantics(
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(widget.label, style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 12),
+              RepaintBoundary(
+                child: FadeTransition(
+                  opacity: Tween<double>(
+                    begin: 0.45,
+                    end: 0.9,
+                  ).animate(controller),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < widget.rows; i++)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.surface,
+                            border: Border.all(color: CampusColors.line),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const CircleAvatar(
+                                radius: 20,
+                                backgroundColor: CampusColors.line,
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    bar(0.55, 14),
+                                    const SizedBox(height: 12),
+                                    bar(0.92, 10),
+                                    const SizedBox(height: 8),
+                                    bar(0.72, 10),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          Text(label, style: Theme.of(context).textTheme.bodySmall),
-        ],
+        ),
       ),
     ),
   );
