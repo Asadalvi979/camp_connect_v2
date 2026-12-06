@@ -4,6 +4,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'ui_components.dart';
+import 'message_components.dart';
+import 'profile_components.dart';
 
 Future<dynamic> messageCall(String name, Map<String, dynamic> data) async =>
     (await FirebaseFunctions.instance.httpsCallable(name).call(data)).data;
@@ -38,7 +40,12 @@ Future<void> openMemberChat(
 }
 
 class ConversationContactRole extends StatefulWidget {
-  const ConversationContactRole({super.key, required this.id});
+  const ConversationContactRole({
+    super.key,
+    required this.id,
+    this.badge = false,
+  });
+  final bool badge;
   final String id;
   @override
   State<ConversationContactRole> createState() =>
@@ -60,20 +67,25 @@ class _ConversationContactRoleState extends State<ConversationContactRole> {
   @override
   Widget build(BuildContext context) => FutureBuilder<dynamic>(
     future: role,
-    builder: (context, snapshot) => Text(
-      snapshot.hasError
-          ? 'Role unavailable'
-          : snapshot.hasData
-          ? snapshot.data['category'] as String
-          : 'Loading role…',
-      style: const TextStyle(
-        fontSize: 12,
-        color: campusTeal,
-        fontWeight: FontWeight.w500,
-      ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    ),
+    builder: (context, snapshot) => widget.badge && snapshot.hasData
+        ? Align(
+            alignment: Alignment.centerLeft,
+            child: StatusPill(snapshot.data['category']),
+          )
+        : Text(
+            snapshot.hasError
+                ? 'Role unavailable'
+                : snapshot.hasData
+                ? snapshot.data['category'] as String
+                : 'Loading role…',
+            style: const TextStyle(
+              fontSize: 12,
+              color: campusTeal,
+              fontWeight: FontWeight.w500,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
   );
 }
 
@@ -88,6 +100,15 @@ class _MessagesWorkspaceState extends State<MessagesWorkspace> {
   final uid = FirebaseAuth.instance.currentUser!.uid;
   String filter = 'All', search = '';
   int limit = 30;
+  late Stream<QuerySnapshot<Map<String, dynamic>>> conversations =
+      conversationQuery();
+  Stream<QuerySnapshot<Map<String, dynamic>>> conversationQuery() =>
+      FirebaseFirestore.instance
+          .collection('conversations')
+          .where('participants', arrayContains: uid)
+          .orderBy('updatedAt', descending: true)
+          .limit(limit)
+          .snapshots();
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -125,12 +146,7 @@ class _MessagesWorkspaceState extends State<MessagesWorkspace> {
       ),
       const SizedBox(height: 16),
       StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance
-            .collection('conversations')
-            .where('participants', arrayContains: uid)
-            .orderBy('updatedAt', descending: true)
-            .limit(limit)
-            .snapshots(),
+        stream: conversations,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return const EmptyPanel(
@@ -138,7 +154,9 @@ class _MessagesWorkspaceState extends State<MessagesWorkspace> {
               'Check your connection and try again.',
             );
           }
-          if (!snapshot.hasData) return const LinearProgressIndicator();
+          if (!snapshot.hasData) {
+            return const CampusLoading(label: 'Loading conversations…');
+          }
           final docs = snapshot.data!.docs.where((doc) {
             final d = doc.data(),
                 peer = (d['participants'] as List).firstWhere((v) => v != uid);
@@ -147,12 +165,12 @@ class _MessagesWorkspaceState extends State<MessagesWorkspace> {
             final blocked = (d['blockedBy'] as Map).values.any(
               (v) => v == true,
             );
-            return (d['names'][peer] as String).toLowerCase().contains(
-                  search.toLowerCase(),
-                ) &&
+            return '${d['names'][peer]} ${d['lastMessage'] ?? ''}'
+                    .toLowerCase()
+                    .contains(search.toLowerCase()) &&
                 (filter == 'All' ||
                     filter == 'Unread' && unread > 0 ||
-                    filter == 'Requests' && d['status'] != 'Accepted' ||
+                    filter == 'Requests' && d['status'] == 'Pending' ||
                     filter == 'Blocked' && blocked);
           }).toList();
           return Column(
@@ -173,68 +191,41 @@ class _MessagesWorkspaceState extends State<MessagesWorkspace> {
                     final unread =
                         (d['incomingTotals'][uid] ?? 0) -
                         (d['readTotals'][uid] ?? 0);
-                    return Card(
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.all(16),
-                        leading: MemberAvatar(name),
-                        title: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            ConversationContactRole(
-                              key: ValueKey(doc.id),
-                              id: doc.id,
-                            ),
-                            const SizedBox(height: 4),
-                          ],
-                        ),
-                        subtitle: Text(
-                          d['status'] == 'Accepted'
-                              ? (d['lastMessage'] == ''
-                                    ? 'Say hello to your campus connection'
-                                    : d['lastMessage'])
-                              : '${d['status']} · ${d['requesterId'] == uid ? 'Sent request' : 'Received request'}',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              campusTime(d['updatedAt']),
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: campusMuted,
-                              ),
-                            ),
-                            if (unread > 0) StatusPill('$unread new'),
-                          ],
-                        ),
-                        onTap: () {
-                          if (widget.onOpen != null) {
-                            widget.onOpen!(doc.id);
-                          } else {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => ConversationScreen(id: doc.id),
-                              ),
-                            );
-                          }
-                        },
+                    return ConversationTile(
+                      name: name,
+                      role: ConversationContactRole(
+                        key: ValueKey(doc.id),
+                        id: doc.id,
+                        badge: true,
                       ),
+                      preview: d['status'] == 'Accepted'
+                          ? (d['lastMessage'] == ''
+                                ? 'Say hello to your campus connection'
+                                : d['lastMessage'])
+                          : '${d['status']} · ${d['requesterId'] == uid ? 'Sent request' : 'Received request'}',
+                      time: campusTime(d['updatedAt']),
+                      unread: unread,
+                      onTap: () {
+                        if (widget.onOpen != null) {
+                          widget.onOpen!(doc.id);
+                        } else {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ConversationScreen(id: doc.id),
+                            ),
+                          );
+                        }
+                      },
                     );
                   },
                 ),
               if (snapshot.data!.docs.length == limit)
                 TextButton(
-                  onPressed: () => setState(() => limit += 30),
+                  onPressed: () => setState(() {
+                    limit += 30;
+                    conversations = conversationQuery();
+                  }),
                   child: const Text('Load older conversations'),
                 ),
             ],
@@ -381,14 +372,149 @@ class ConversationScreen extends StatefulWidget {
   State<ConversationScreen> createState() => _ConversationScreenState();
 }
 
-class _ConversationScreenState extends State<ConversationScreen> {
+class _ConversationScreenState extends State<ConversationScreen>
+    with WidgetsBindingObserver {
   final uid = FirebaseAuth.instance.currentUser!.uid;
   final composer = TextEditingController();
-  String? error, operationId, pendingText;
+  String? error, operationId, pendingText, replyTo, pendingReply, failureCode;
+  final scroll = ScrollController();
+  bool nearLatest = true, foreground = true;
+  int? initialRead;
+  int latestSequence = 0;
+  late final contact = messageCall('getConversationContact', {'id': widget.id});
+  late final conversationStream = FirebaseFirestore.instance
+      .doc('conversations/${widget.id}')
+      .snapshots();
+  late Stream<QuerySnapshot<Map<String, dynamic>>> messageStream =
+      messageQuery();
+  Stream<QuerySnapshot<Map<String, dynamic>>> messageQuery() =>
+      FirebaseFirestore.instance
+          .collection('conversations/${widget.id}/messages')
+          .orderBy('sequence', descending: true)
+          .limit(limit)
+          .snapshots();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    scroll.addListener(() {
+      final next = scroll.offset <= 16;
+      if (next != nearLatest && mounted) setState(() => nearLatest = next);
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (mounted) {
+      setState(() => foreground = state == AppLifecycleState.resumed);
+    }
+  }
+
+  Future<void> send() async {
+    if (busy) return;
+    final content = pendingText ?? composer.text.trim();
+    if (content.isEmpty) return;
+    operationId ??= FirebaseFirestore.instance
+        .collection('operations')
+        .doc()
+        .id;
+    pendingText = content;
+    pendingReply ??= replyTo;
+    if (await call('sendMessage', {
+          'content': content,
+          'operationId': operationId,
+          'replyTo': pendingReply,
+        }) &&
+        mounted) {
+      setState(() {
+        composer.clear();
+        pendingText = null;
+        operationId = null;
+        replyTo = null;
+        pendingReply = null;
+      });
+      if (scroll.hasClients) {
+        scroll.animateTo(
+          0,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      }
+    } else if (mounted &&
+        [
+          'failed-precondition',
+          'permission-denied',
+          'invalid-argument',
+          'not-found',
+        ].contains(failureCode)) {
+      // A definite rejection wrote nothing: allow correcting the preserved draft.
+      setState(() {
+        pendingText = null;
+        pendingReply = null;
+        operationId = null;
+      });
+    }
+  }
+
+  Future<void> showContact() => showDialog<void>(
+    context: context,
+    builder: (_) => AlertDialog(
+      title: const Text('Member profile'),
+      content: SizedBox(
+        width: 480,
+        child: SingleChildScrollView(child: contactPreview()),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Close'),
+        ),
+      ],
+    ),
+  );
+
+  Widget contactPreview() => FutureBuilder<dynamic>(
+    future: contact,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return const CampusNotice(
+          'Profile details are unavailable. You can still review the request.',
+        );
+      }
+      if (!snapshot.hasData) {
+        return const CampusLoading(label: 'Loading member profile…', rows: 1);
+      }
+      final p = snapshot.data;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CampusProfileHeader(
+            name: p['name'],
+            role: p['category'],
+            department: p['department'] ?? '',
+          ),
+          if ((p['bio'] ?? '').toString().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(p['bio']),
+            ),
+          if ((p['skills'] ?? '').toString().isNotEmpty)
+            Text(
+              'Skills: ${p['skills']}',
+              style: const TextStyle(color: campusMuted),
+            ),
+        ],
+      );
+    },
+  );
+
   bool busy = false;
   int limit = 40, marked = 0;
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    scroll.dispose();
     composer.dispose();
     super.dispose();
   }
@@ -397,11 +523,13 @@ class _ConversationScreenState extends State<ConversationScreen> {
     setState(() {
       busy = true;
       error = null;
+      failureCode = null;
     });
     try {
       await messageCall(name, {'id': widget.id, ...fields});
       return true;
     } catch (e) {
+      failureCode = e is FirebaseException ? e.code : null;
       if (mounted) {
         setState(
           () =>
@@ -446,10 +574,23 @@ class _ConversationScreenState extends State<ConversationScreen> {
   }
 
   void markRead(int seen) {
-    if (seen <= marked) return;
+    if (seen <= marked ||
+        !nearLatest ||
+        !foreground ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     marked = seen;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
+      if (!mounted ||
+          !scroll.hasClients ||
+          scroll.offset > 16 ||
+          !nearLatest ||
+          !foreground ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        marked = 0;
+        return;
+      }
       try {
         await messageCall('markConversationRead', {
           'id': widget.id,
@@ -461,12 +602,13 @@ class _ConversationScreenState extends State<ConversationScreen> {
     });
   }
 
-  Widget messages() => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-    stream: FirebaseFirestore.instance
-        .collection('conversations/${widget.id}/messages')
-        .orderBy('sequence', descending: true)
-        .limit(limit)
-        .snapshots(),
+  Widget messages(
+    Map<String, dynamic> conversation,
+    String peer,
+    String name,
+    bool blocked,
+  ) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    stream: messageStream,
     builder: (context, snapshot) {
       if (snapshot.hasError) {
         return const EmptyPanel(
@@ -475,7 +617,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
         );
       }
       if (!snapshot.hasData) {
-        return const CampusLoading();
+        return const CampusLoading(label: 'Loading messages…');
       }
       final docs = snapshot.data!.docs;
       final incoming = docs.where((d) => d.data()['senderId'] != uid);
@@ -490,67 +632,126 @@ class _ConversationScreenState extends State<ConversationScreen> {
           ),
         );
       }
-      return ListView.builder(
-        reverse: true,
-        padding: const EdgeInsets.all(20),
-        itemCount: docs.length + 1,
-        itemBuilder: (context, index) {
-          if (index == docs.length) {
-            return docs.length == limit
-                ? TextButton(
-                    onPressed: () => setState(() => limit += 40),
-                    child: const Text('Load earlier messages'),
-                  )
-                : const SizedBox(height: 8);
-          }
-          final doc = docs[index], d = doc.data(), mine = d['senderId'] == uid;
-          return Align(
-            alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: MediaQuery.sizeOf(context).width < 600 ? 290 : 500,
+      // Reverse lists stay at the latest message only when already at the bottom.
+      // Compensate for newly inserted content while the reader is further back.
+      final newest = docs.first.data()['sequence'] as int;
+      if (newest != latestSequence &&
+          latestSequence != 0 &&
+          !nearLatest &&
+          scroll.hasClients) {
+        final offset = scroll.offset, extent = scroll.position.maxScrollExtent;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && scroll.hasClients && !nearLatest) {
+            scroll.jumpTo(
+              (offset + scroll.position.maxScrollExtent - extent).clamp(
+                0.0,
+                scroll.position.maxScrollExtent,
               ),
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.fromLTRB(16, 10, 10, 12),
-                decoration: BoxDecoration(
-                  color: mine ? CampusColors.tint : Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: CampusColors.line),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            );
+          }
+        });
+      }
+      latestSequence = newest;
+      final unread = incoming.where(
+        (d) => (d.data()['recipientSequence'] as int) > (initialRead ?? 0),
+      );
+      final firstUnread = unread.isEmpty ? null : unread.last.id;
+      return Column(
+        children: [
+          Expanded(
+            child: ListView.builder(
+              controller: scroll,
+              reverse: true,
+              padding: const EdgeInsets.all(16),
+              itemCount: docs.length + 1,
+              itemBuilder: (context, index) {
+                if (index == docs.length) {
+                  return docs.length == limit
+                      ? TextButton(
+                          onPressed: () => setState(() {
+                            limit += 40;
+                            messageStream = messageQuery();
+                          }),
+                          child: const Text('Load earlier messages'),
+                        )
+                      : const SizedBox(height: 8);
+                }
+                final doc = docs[index],
+                    d = doc.data(),
+                    mine = d['senderId'] == uid;
+                final date = (d['createdAt'] as Timestamp).toDate();
+                final older = index + 1 < docs.length
+                    ? (docs[index + 1].data()['createdAt'] as Timestamp)
+                          .toDate()
+                    : null;
+                final newDay =
+                    older == null ||
+                    date.year != older.year ||
+                    date.month != older.month ||
+                    date.day != older.day;
+                return Column(
+                  key: ValueKey(doc.id),
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: SelectableText(
-                            d['content'],
-                            style: const TextStyle(height: 1.5),
+                    if (newDay)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        child: Text(
+                          MaterialLocalizations.of(context)
+                              .formatMediumDate(date),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: campusMuted,
                           ),
                         ),
-                        if (!mine && d['removed'] != true)
-                          IconButton(
-                            tooltip: 'Report message',
-                            visualDensity: VisualDensity.compact,
-                            iconSize: 16,
-                            onPressed: busy ? null : () => report(doc.id),
-                            icon: const Icon(Icons.more_horiz),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      campusTime(d['createdAt']),
-                      style: const TextStyle(fontSize: 10, color: campusMuted),
+                      ),
+                    if (doc.id == firstUnread)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: StatusPill('Unread messages'),
+                      ),
+                    MessageBubble(
+                      content: d['content'],
+                      mine: mine,
+                      removed: d['removed'] == true,
+                      time: TimeOfDay.fromDateTime(date).format(context),
+                      read:
+                          mine &&
+                          (conversation['readTotals'][peer] ?? 0) >=
+                              (d['recipientSequence'] ?? 1),
+                      quote: d['replyTo'] == null
+                          ? null
+                          : LiveMessageQuote(
+                              conversationId: widget.id,
+                              messageId: d['replyTo'],
+                              uid: uid,
+                              peerName: name,
+                            ),
+                      onReply: busy || blocked || pendingText != null
+                          ? null
+                          : () => setState(() => replyTo = doc.id),
+                      onReport: busy ? null : () => report(doc.id),
                     ),
                   ],
-                ),
+                );
+              },
+            ),
+          ),
+          if (!nearLatest)
+            TextButton.icon(
+              onPressed: () => scroll.animateTo(
+                0,
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+              ),
+              icon: const Icon(Icons.arrow_downward, size: 18),
+              label: Text(
+                incoming.isNotEmpty &&
+                        incoming.first.data()['recipientSequence'] > marked
+                    ? 'New messages · Go to latest'
+                    : 'Go to latest',
               ),
             ),
-          );
-        },
+        ],
       );
     },
   );
@@ -589,9 +790,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
   Widget build(
     BuildContext context,
   ) => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-    stream: FirebaseFirestore.instance
-        .doc('conversations/${widget.id}')
-        .snapshots(),
+    stream: conversationStream,
     builder: (context, snapshot) {
       if (snapshot.hasError || !snapshot.hasData || !snapshot.data!.exists) {
         return Scaffold(
@@ -610,6 +809,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
       final data = snapshot.data!.data()!,
           peer = (data['participants'] as List).firstWhere((v) => v != uid),
           name = data['names'][peer] as String;
+      initialRead ??= (data['readTotals'][uid] ?? 0) as int;
       final ownBlock = data['blockedBy'][uid] == true,
           blocked = (data['blockedBy'] as Map).values.any((v) => v == true);
       return Scaffold(
@@ -630,6 +830,11 @@ class _ConversationScreenState extends State<ConversationScreen> {
             ],
           ),
           actions: [
+            IconButton(
+              tooltip: 'View member profile',
+              onPressed: showContact,
+              icon: const Icon(Icons.person_outline),
+            ),
             PopupMenuButton<String>(
               onSelected: (_) =>
                   call('setConversationBlock', {'blocked': !ownBlock}),
@@ -675,8 +880,12 @@ class _ConversationScreenState extends State<ConversationScreen> {
                             'Message request',
                             subtitle: data['requesterId'] == uid
                                 ? 'Your request is ${data['status'].toString().toLowerCase()}.'
-                                : 'Choose whether to start this conversation.',
+                                : data['status'] == 'Rejected'
+                                ? 'This request was declined.'
+                                : 'Review their profile and introduction before accepting.',
                           ),
+                          contactPreview(),
+                          const SizedBox(height: 16),
                           Card(
                             child: Padding(
                               padding: const EdgeInsets.all(24),
@@ -723,7 +932,56 @@ class _ConversationScreenState extends State<ConversationScreen> {
                       ),
                     )
                   else
-                    Expanded(child: messages()),
+                    Expanded(
+                      key: const ValueKey('conversation-messages'),
+                      child: messages(data, peer, name, blocked),
+                    ),
+                  if (data['status'] == 'Accepted' &&
+                      !blocked &&
+                      replyTo != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: LiveMessageQuote(
+                              conversationId: widget.id,
+                              messageId: replyTo!,
+                              uid: uid,
+                              peerName: name,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Cancel reply',
+                            onPressed: busy || pendingText != null
+                                ? null
+                                : () => setState(() => replyTo = null),
+                            icon: const Icon(Icons.close),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (pendingText != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              busy ? 'Sending message…' : 'Sending not confirmed. Your draft is kept here.',
+                              style: TextStyle(
+                                color: busy ? campusMuted : CampusColors.danger,
+                              ),
+                            ),
+                          ),
+                          if (!busy)
+                            TextButton(
+                              onPressed: blocked ? null : send,
+                              child: const Text('Retry'),
+                            ),
+                        ],
+                      ),
+                    ),
                   if (data['status'] == 'Accepted' && !blocked)
                     SafeArea(
                       top: false,
@@ -737,7 +995,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
                             Expanded(
                               child: TextField(
                                 controller: composer,
-                                readOnly: busy,
+                                readOnly: busy || pendingText != null,
                                 minLines: 1,
                                 maxLines: 4,
                                 maxLength: 3000,
@@ -749,30 +1007,23 @@ class _ConversationScreenState extends State<ConversationScreen> {
                             ),
                             const SizedBox(width: 10),
                             IconButton.filled(
-                              tooltip: 'Send message',
-                              onPressed: busy
-                                  ? null
-                                  : () async {
-                                      final content = composer.text.trim();
-                                      if (content.isEmpty) return;
-                                      if (pendingText != content) {
-                                        operationId = FirebaseFirestore.instance
-                                            .collection('operations')
-                                            .doc()
-                                            .id;
-                                        pendingText = content;
-                                      }
-                                      if (await call('sendMessage', {
-                                            'content': content,
-                                            'operationId': operationId,
-                                          }) &&
-                                          mounted) {
-                                        composer.clear();
-                                        pendingText = null;
-                                        operationId = null;
-                                      }
-                                    },
-                              icon: const Icon(Icons.send_outlined),
+                              tooltip: pendingText != null && !busy
+                                  ? 'Retry message'
+                                  : 'Send message',
+                              onPressed: busy ? null : send,
+                              icon: busy && pendingText != null
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : Icon(
+                                      pendingText != null
+                                          ? Icons.refresh
+                                          : Icons.send_outlined,
+                                    ),
                             ),
                           ],
                         ),
@@ -786,4 +1037,58 @@ class _ConversationScreenState extends State<ConversationScreen> {
       );
     },
   );
+}
+
+class LiveMessageQuote extends StatefulWidget {
+  const LiveMessageQuote({
+    super.key,
+    required this.conversationId,
+    required this.messageId,
+    required this.uid,
+    required this.peerName,
+  });
+  final String conversationId, messageId, uid, peerName;
+  @override
+  State<LiveMessageQuote> createState() => _LiveMessageQuoteState();
+}
+
+class _LiveMessageQuoteState extends State<LiveMessageQuote> {
+  late Stream<DocumentSnapshot<Map<String, dynamic>>> source = query();
+  Stream<DocumentSnapshot<Map<String, dynamic>>> query() => FirebaseFirestore
+      .instance
+      .doc(
+        'conversations/${widget.conversationId}/messages/${widget.messageId}',
+      )
+      .snapshots();
+  @override
+  void didUpdateWidget(covariant LiveMessageQuote oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.messageId != widget.messageId ||
+        oldWidget.conversationId != widget.conversationId) {
+      source = query();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: source,
+        builder: (_, snapshot) {
+          final message = snapshot.data?.data();
+          return MessageQuote(
+            author: message == null
+                ? 'Reply'
+                : message['senderId'] == widget.uid
+                ? 'You'
+                : widget.peerName,
+            content: snapshot.hasError
+                ? 'Original message unavailable'
+                : !snapshot.hasData
+                ? 'Loading original message…'
+                : message == null || message['removed'] == true
+                ? 'Original message unavailable'
+                : message['content'],
+          );
+        },
+      );
 }

@@ -28,8 +28,9 @@ exports.getConversationContact = onCall(async request => {
   return db.runTransaction(async tx => {
     const {peer} = await conversation(tx, uid, id);
     const account = await tx.get(db.doc(`accounts/${peer}`));
-    const category = account.data()?.category;
-    return {category: ['Junior Student', 'Senior Student', 'Alumni'].includes(category) ? category : 'Campus member'};
+    const a = account.data() || {}, category = a.category;
+    // Participant-only public projection: never expose email, CMS ID or verification data.
+    return {name: a.name || 'Campus member', category: ['Junior Student', 'Senior Student', 'Alumni'].includes(category) ? category : 'Campus member', department: a.department || '', bio: a.bio || '', skills: a.skills || ''};
   });
 });
 exports.listMessagingMembers = onCall(async request => {
@@ -79,13 +80,18 @@ exports.respondMessageRequest = onCall(async request => {
 });
 exports.sendMessage = onCall(async request => {
   const uid = uidOf(request), id = idOf(request.data.id), operationId = idOf(request.data.operationId), content = value(request.data.content, 3000);
+  const replyTo = request.data.replyTo == null ? null : idOf(request.data.replyTo);
   const messageId = hash(`${uid}:${operationId}`);
   await db.runTransaction(async tx => {
     const {ref, data, peer} = await conversation(tx, uid, id, true);
     const msg = ref.collection('messages').doc(messageId);
     if ((await tx.get(msg)).exists) return;
+    if (replyTo) {
+      const original = await tx.get(ref.collection('messages').doc(replyTo));
+      if (!original.exists || original.data().removed) throw new HttpsError('failed-precondition', 'The message you are replying to is no longer available.');
+    }
     const sequence = data.sequence + 1, total = (data.incomingTotals[peer] || 0) + 1;
-    tx.create(msg, {senderId: uid, content, sequence, recipientSequence: total, createdAt: Timestamp.now(), removed: false});
+    tx.create(msg, {senderId: uid, content, replyTo, sequence, recipientSequence: total, createdAt: Timestamp.now(), removed: false});
     tx.update(ref, {sequence, incomingTotals: {...data.incomingTotals, [peer]: total}, lastMessage: content.slice(0, 120), updatedAt: Timestamp.now()});
     notifyEvent(tx, peer, uid, 'conversation', id, 'New private message', 'You have a new message. Open the conversation to read it.');
   });

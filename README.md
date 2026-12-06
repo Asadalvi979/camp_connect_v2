@@ -483,3 +483,29 @@ For speed comparisons, use `flutter run -d chrome --profile
 --dart-define=EMULATOR_HOST=127.0.0.1` (one line), with emulators running.
 Debug builds have additional overhead. Local emulator timings do not predict
 production latency. Restart Functions emulation after pulling these changes.
+
+## Messaging interaction improvements
+
+The conversation list includes role badges, timestamps, unread counts, message
+preview search and a Pending-only Requests filter. Its query stream stays stable
+while search/filter text changes. Requests show the participant's public profile
+(name, role, department, bio and skills); the same preview is available from the
+chat header. Email, CMS ID and verification records are never returned.
+
+Message options support Reply and Report. Replies store only a validated
+same-conversation message ID, not a client-supplied quote or author. The quoted
+original is read through participant-protected Firestore rules and updates when
+moderation removes it. Removed/missing targets cannot receive new replies.
+
+Sent means the server stored the message; Read uses the recipient's read position.
+Reading older history or placing the app in the background does not acknowledge
+new arrivals. Date/unread dividers and a Go to latest action help navigation.
+Pagination remains 40 messages at a time. Sending feedback preserves the draft on
+failure. Retry reuses the same operation ID and reply target, including when the
+server saved a message but its response was lost. Ambiguous failures keep that
+payload locked until Retry succeeds; definite validation/permission failures
+unlock the draft for correction. Drafts are local to the open conversation screen.
+
+Restart Functions emulation after pulling. Run `node functions/test/messaging.cjs`
+with emulators for reply authorization, idempotency, moderation, read positions and
+contact privacy; `flutter test` covers responsive message components and actions.
