@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import 'administration.dart';
 import 'home_data_cache.dart';
-import 'recommendations.dart';
 import 'community_discussion.dart';
 import 'mentorship_sessions.dart';
 import 'projects.dart';
@@ -19,12 +18,11 @@ class MemberHome extends StatefulWidget {
     required this.onDiscover,
     required this.onMessages,
     required this.onCommunities,
-    required this.onProfile,
   });
   final Map<String, dynamic> account;
   final HomeDataCache cache;
   final ValueChanged<String> onDiscover;
-  final VoidCallback onMessages, onCommunities, onProfile;
+  final VoidCallback onMessages, onCommunities;
   @override
   State<MemberHome> createState() => _MemberHomeState();
 }
@@ -33,6 +31,8 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
   Map<String, dynamic>? data;
   bool loading = false;
   String? error;
+  bool searching = false;
+  String workTab = 'Projects';
   String query = '';
   final search = TextEditingController();
   @override
@@ -40,9 +40,6 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     data = widget.cache.peek('overview');
-    // Begin discovery alongside the overview, rather than after it renders.
-    fetchRecommendations(widget.cache)
-        .then<void>((_) {}, onError: (Object _) {});
     load(force: false);
   }
 
@@ -99,7 +96,6 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
         page = CommunityDiscussion(
           communityId: item['id'],
           name: item['title'],
-          joined: true,
         );
       case 'project':
         page = ProjectDetail(id: item['id']);
@@ -120,153 +116,341 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
     }
   }
 
+  String when(Map<String, dynamic> item) {
+    final value = item['startsAt'];
+    if (value is! num) return '';
+    final time = DateTime.fromMillisecondsSinceEpoch(value.toInt());
+    return sessionTime(context, time);
+  }
+
   IconData icon(String? kind) => switch (kind) {
     'session' => Icons.event_outlined,
     'community' => Icons.forum_outlined,
-    'project' => Icons.work_outline,
+    'project' || 'applications' => Icons.work_outline,
     'resource' => Icons.bookmark_border,
     'messages' => Icons.chat_bubble_outline,
     'mentorship' => Icons.school_outlined,
     _ => Icons.assignment_outlined,
   };
-  Widget itemCard(Map<String, dynamic> item) => Card(
-    child: InkWell(
-      borderRadius: BorderRadius.circular(12),
+
+  Widget line(Map<String, dynamic> item) {
+    final activity = item['kind'] == 'community';
+    final contextText = [
+      if (item['startsAt'] != null) when(item),
+      if (activity && item['authorName'] != null) item['authorName'],
+      if ((item['subtitle'] ?? '').toString().isNotEmpty) item['subtitle'],
+      if (item['kind'] == 'session') ...[?item['status'], ?item['mode']],
+    ].join(' · ');
+    return _HomeLine(
+      title: item['title'] ?? '',
+      detail: contextText,
+      previewLines: activity ? 3 : null,
+      leading: activity
+          ? MemberAvatar(
+              (item['authorName'] ?? item['title'] ?? '').toString(),
+              radius: 17,
+            )
+          : Icon(icon(item['kind']), size: 21, color: CampusColors.primary),
       onTap: () => open(item),
+    );
+  }
+
+  Widget priority(Map<String, dynamic>? item, {required bool isAction}) {
+    final heading = isAction
+        ? 'Needs your attention'
+        : item == null
+        ? 'Get started'
+        : 'Next session';
+    final detail = item == null
+        ? ''
+        : [
+            if (item['startsAt'] != null) when(item),
+            if ((item['subtitle'] ?? '').toString().isNotEmpty)
+              item['subtitle'],
+            if (item['kind'] == 'session') ...[?item['status'], ?item['mode']],
+          ].where((s) => s.toString().isNotEmpty).join(' · ');
+    final button = switch (item?['kind']) {
+      'project' => 'Open project',
+      'mentorship' => 'View mentorship',
+      'messages' => 'Review request',
+      'session' => 'View session',
+      _ => 'Browse communities',
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: CampusColors.primary,
+        borderRadius: BorderRadius.circular(20),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Row(
+        padding: const EdgeInsets.all(22),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: CampusColors.tint,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon(item['kind']), size: 21, color: campusTeal),
+            Row(
+              children: [
+                Icon(
+                  isAction
+                      ? Icons.inbox_outlined
+                      : item == null
+                      ? Icons.groups_outlined
+                      : Icons.event_outlined,
+                  color: CampusColors.apricot,
+                  size: 20,
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    heading,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item['title'] ?? '',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    item['subtitle'] ?? '',
-                    maxLines: item['kind'] == 'community' ? 3 : 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: campusMuted, height: 1.5),
-                  ),
-                  if (item['authorName'] != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        'Shared by ${item['authorName']}',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
-                  if (item['startsAt'] != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      sessionTime(
-                        context,
-                        DateTime.fromMillisecondsSinceEpoch(
-                          (item['startsAt'] as num).toInt(),
-                        ),
-                      ),
-                      style: const TextStyle(color: campusTeal),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        StatusPill(item['status'] ?? 'Proposed'),
-                        if (item['mode'] != null) StatusPill(item['mode']),
-                      ],
-                    ),
-                  ],
-                ],
+            const SizedBox(height: 12),
+            Text(
+              item?['title'] ?? 'Explore campus communities',
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                height: 1.15,
               ),
             ),
-            const SizedBox(width: 8),
-            const Icon(Icons.chevron_right, size: 20, color: campusMuted),
+            if (detail.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                detail,
+                style: const TextStyle(color: Colors.white, height: 1.4),
+              ),
+            ],
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: () =>
+                  item == null ? widget.onCommunities() : open(item),
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: CampusColors.primary,
+              ),
+              label: Text(button),
+              icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+            ),
           ],
         ),
-      ),
-    ),
-  );
-  Widget section(
-    String title,
-    String key,
-    String empty, {
-    String? failedKey,
-    VoidCallback? more,
-    String moreLabel = 'View all',
-  }) {
-    final values = rows(key);
-    final failed = (data?['unavailable'] as List? ?? []).contains(
-      failedKey ?? key,
-    );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-              if (more != null)
-                TextButton(onPressed: more, child: Text(moreLabel)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          if (failed)
-            const CampusNotice(
-              'This section could not refresh. Use Refresh overview to try again.',
-              tone: NoticeTone.warning,
-            ),
-          if (values.isEmpty && !failed) CampusNotice(empty),
-          for (final item in values) itemCard(item),
-        ],
       ),
     );
   }
 
-  Widget attention() {
-    final unavailable = (data?['unavailable'] as List? ?? [])
-        .where((k) => ['messages', 'mentorship', 'projects'].contains(k))
-        .isNotEmpty;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget group(
+    String title,
+    List<Map<String, dynamic>> items, {
+    int limit = 2,
+    VoidCallback? more,
+    String? moreLabel,
+    String? empty,
+    Widget? controls,
+  }) {
+    return _HomeGroup(
+      title: title,
+      more: more,
+      moreLabel: moreLabel,
       children: [
-        Text(
-          'Needs your attention',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 10),
-        if (unavailable)
-          const CampusNotice(
-            'Some pending actions could not refresh. Check the relevant module or refresh this overview.',
-            tone: NoticeTone.warning,
+        ?controls,
+        if (items.isEmpty && empty != null)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(empty, style: const TextStyle(color: campusMuted)),
           ),
-        if (rows('actions').isEmpty && !unavailable)
-          const CampusNotice(
-            'Nothing pending in this overview. Explore your communities or pick up where you left off.',
+        for (final item in items.take(limit)) line(item),
+        if (items.length > limit)
+          ExpansionTile(
+            key: PageStorageKey('$title-$workTab'),
+            title: Text('Show ${items.length - limit} more'),
+            children: items.skip(limit).map(line).toList(),
           ),
-        for (final item in rows('actions')) itemCard(item),
-        const SizedBox(height: 24),
       ],
+    );
+  }
+
+  Widget schedule(List<Map<String, dynamic>> items) {
+    final first = items.first;
+    final date = DateTime.fromMillisecondsSinceEpoch(
+      (first['startsAt'] as num).toInt(),
+    );
+    return _HomeGroup(
+      title: 'Upcoming sessions',
+      children: [
+        _HomeLine(
+          title: first['title'] ?? 'Mentorship session',
+          detail: [
+            when(first),
+            [?first['subtitle'], ?first['status'], ?first['mode']].join(' · '),
+          ].join('\n'),
+          leading: Container(
+            width: 46,
+            constraints: const BoxConstraints(minHeight: 48),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: CampusColors.apricot,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              '${date.day}',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: CampusColors.onApricot,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          onTap: () => open(first),
+        ),
+        if (items.length > 1)
+          ExpansionTile(
+            key: const PageStorageKey('home-more-sessions'),
+            title: Text('More sessions (${items.length - 1})'),
+            children: items.skip(1).map(line).toList(),
+          ),
+      ],
+    );
+  }
+
+  Widget dashboard() {
+    final actions = rows('actions'),
+        sessions = rows('sessions'),
+        activity = rows('activity');
+    final unavailable = List<String>.from(data?['unavailable'] ?? const []);
+    final next = actions.firstOrNull ?? sessions.firstOrNull;
+    final otherSessions = sessions
+        .where(
+          (session) =>
+              next?['kind'] != 'session' ||
+              next?['id'] != session['id'] ||
+              next?['startsAt'] != session['startsAt'],
+        )
+        .toList();
+    final showStarter =
+        next == null &&
+        activity.isEmpty &&
+        rows('projects').isEmpty &&
+        unavailable.isEmpty;
+    final focus = <Widget>[
+      if (next != null || showStarter)
+        priority(next, isAction: actions.isNotEmpty),
+      if (actions.length > 1)
+        ExpansionTile(
+          key: const PageStorageKey('home-other-requests'),
+          title: Text('Other requests (${actions.length - 1})'),
+          children: actions.skip(1).map(line).toList(),
+        ),
+    ];
+    final feed = group(
+      'Community activity',
+      activity,
+      limit: 3,
+      more: widget.onCommunities,
+      moreLabel: 'Communities',
+      empty: unavailable.contains('communities')
+          ? null
+          : 'New discussions from your communities will appear here.',
+    );
+    final workKey = switch (workTab) {
+      'Saved' => 'saved',
+      'Applications' => 'applications',
+      _ => 'projects',
+    };
+    final work = group(
+      'Your work',
+      rows(workKey),
+      more: () {
+        if (workTab == 'Applications') {
+          open({'kind': 'applications'});
+        } else {
+          widget.onDiscover(workTab == 'Saved' ? 'Resources' : 'Projects');
+        }
+      },
+      moreLabel: workTab == 'Applications'
+          ? 'All applications'
+          : workTab == 'Saved'
+          ? 'Resources'
+          : 'Projects',
+      empty: unavailable.contains(workKey == 'saved' ? 'saved' : 'projects')
+          ? null
+          : switch (workKey) {
+              'saved' => 'Resources you bookmark will appear here.',
+              'applications' => 'Your project applications will appear here.',
+              _ => 'Projects you own or join will appear here.',
+            },
+      controls: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 7),
+        child: Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            for (final tab in ['Projects', 'Saved', 'Applications'])
+              ChoiceChip(
+                label: Text(tab),
+                selected: workTab == tab,
+                showCheckmark: false,
+                onSelected: (_) => setState(() => workTab = tab),
+              ),
+          ],
+        ),
+      ),
+    );
+    final updates = _HomeAnnouncements(
+      category: widget.account['category'] ?? '',
+    );
+    return LayoutBuilder(
+      builder: (context, c) {
+        final wide =
+            c.maxWidth >= 820 &&
+            MediaQuery.textScalerOf(context).scale(16) < 22;
+        final calendar = otherSessions.isEmpty ? null : schedule(otherSessions);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (unavailable.isNotEmpty)
+              CampusNotice(
+                'Some Home sections could not refresh.',
+                tone: NoticeTone.warning,
+                action: TextButton(
+                  onPressed: loading ? null : () => load(),
+                  child: const Text('Retry'),
+                ),
+              ),
+            if (wide)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 16,
+                      children: [...focus, feed],
+                    ),
+                  ),
+                  const SizedBox(width: 20),
+                  Expanded(
+                    flex: 2,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 16,
+                      children: [?calendar, work, updates],
+                    ),
+                  ),
+                ],
+              )
+            else
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 14,
+                children: [...focus, ?calendar, feed, work, updates],
+              ),
+          ],
+        );
+      },
     );
   }
 
@@ -277,13 +461,15 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
         .trim()
         .split(' ')
         .first;
-    final hour = DateTime.now().hour,
-        greeting = hour < 12
-            ? 'Good morning'
-            : hour < 17
-            ? 'Good afternoon'
-            : 'Good evening';
-    final all = [
+    final now = DateTime.now();
+    final greeting = now.hour < 12
+        ? 'Good morning'
+        : now.hour < 17
+        ? 'Good afternoon'
+        : 'Good evening';
+    final matches = <Map<String, dynamic>>[];
+    if (query.isNotEmpty) {
+      final seen = <String>{};
       for (final key in [
         'actions',
         'sessions',
@@ -291,307 +477,283 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
         'projects',
         'saved',
         'applications',
-      ])
-        ...rows(key),
-    ];
-    final matches = all
-        .where(
-          (v) => '${v['title']} ${v['subtitle']} ${v['authorName'] ?? ''}'
-              .toLowerCase()
-              .contains(query.toLowerCase()),
-        )
-        .toList();
-    final seen = <String>{};
-    matches.removeWhere(
-      (v) =>
-          !seen.add('${v['kind']}:${v['id']}:${v['title']}:${v['subtitle']}'),
-    );
+      ]) {
+        for (final item in rows(key)) {
+          final text =
+              "${item['title']} ${item['subtitle']} ${item['authorName'] ?? ''}"
+                  .toLowerCase();
+          if (text.contains(query.toLowerCase()) &&
+              seen.add(
+                "${item['kind']}:${item['id']}:${item['title']}:${item['subtitle']}",
+              )) {
+            matches.add(item);
+          }
+        }
+      }
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: CampusColors.tint,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '$greeting${name.isEmpty ? '' : ', $name'}',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Your campus, your next steps. See what matters today.',
-                style: TextStyle(color: campusMuted, height: 1.5),
-              ),
-              const SizedBox(height: 20),
-              TextField(
-                controller: search,
-                onChanged: (v) => setState(() => query = v.trim()),
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
-                  labelText: 'Search your Home overview',
-                  hintText:
-                      'Communities, projects, sessions or saved resources',
-                  suffixIcon: query.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'Clear search',
-                          onPressed: () => setState(() {
-                            query = '';
-                            search.clear();
-                          }),
-                          icon: const Icon(Icons.close),
-                        ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            for (final entry in [
-              ('Mentorship', Icons.school_outlined),
-              ('Resources', Icons.menu_book_outlined),
-              ('Projects', Icons.work_outline),
-              ('People', Icons.people_outline),
-            ])
-              OutlinedButton.icon(
-                onPressed: () => widget.onDiscover(entry.$1),
-                icon: Icon(entry.$2, size: 18),
-                label: Text(entry.$1),
-              ),
-            OutlinedButton.icon(
-              onPressed: widget.onProfile,
-              icon: const Icon(Icons.person_outline, size: 18),
-              label: const Text('My profile'),
-            ),
-          ],
-        ),
-        Wrap(
-          spacing: 12,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            TextButton.icon(
-              onPressed: loading ? null : load,
-              icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Refresh overview'),
-            ),
-            if (data != null)
-              Text(
-                'Updated ${TimeOfDay.fromDateTime(DateTime.fromMillisecondsSinceEpoch((data!['generatedAt'] as num).toInt())).format(context)}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-          ],
-        ),
-        if (loading && data == null)
-          const CampusLoading(label: 'Preparing your Home overview…')
-        else if (loading)
-          const LinearProgressIndicator(minHeight: 2),
-        if (error != null) CampusNotice(error!, tone: NoticeTone.error),
-        const SizedBox(height: 16),
-        if (data == null && !loading && error == null)
-          const CampusNotice('Your campus overview will appear here.'),
-        if (data != null && query.isNotEmpty) ...[
-          Text(
-            'Overview matches (${matches.length})',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'Search covers loaded Home items. Use the shortcuts above to explore full directories.',
-            style: TextStyle(color: campusMuted),
-          ),
-          const SizedBox(height: 12),
-          if (matches.isEmpty)
-            const CampusNotice(
-              'No overview items match. Try another term or explore a campus directory.',
-            ),
-          for (final item in matches) itemCard(item),
-        ] else if (data != null)
-          LayoutBuilder(
-            builder: (context, c) {
-              final sessions = section(
-                'Upcoming sessions',
-                'sessions',
-                'No upcoming sessions in this overview. Arrange a session from your mentorship.',
-                failedKey: 'mentorship',
-                more: () => widget.onDiscover('Mentorship'),
-              );
-              final activity = section(
-                'Your community activity',
-                'activity',
-                'No recent posts in your joined communities. Join a community or start a useful discussion.',
-                failedKey: 'communities',
-                more: widget.onCommunities,
-              );
-              final projects = section(
-                'Continue your projects',
-                'projects',
-                'Your team projects will appear here. Explore projects to find a team.',
-                more: () => widget.onDiscover('Projects'),
-              );
-              final saved = section(
-                'Saved for later',
-                'saved',
-                'Save a useful resource to keep it close. Your latest available bookmarks appear here.',
-                more: () => widget.onDiscover('Resources'),
-                moreLabel: 'Resources',
-              );
-              final applications = section(
-                'Project application updates',
-                'applications',
-                'Your project application updates will appear here.',
-                failedKey: 'projects',
-                more: () => open({'kind': 'applications'}),
-              );
-              final updates = _HomeAnnouncements(
-                category: widget.account['category'],
-              );
-              if (c.maxWidth < 1000) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    attention(),
-                    RecommendationsFeed(cache: widget.cache),
-                    sessions,
-                    updates,
-                    activity,
-                    projects,
-                    saved,
-                    applications,
-                  ],
-                );
-              }
-              return Row(
+            Expanded(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        attention(),
-                        RecommendationsFeed(cache: widget.cache),
-                        activity,
-                        projects,
-                        applications,
-                      ],
-                    ),
+                  Text(
+                    MaterialLocalizations.of(context).formatFullDate(now),
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
-                  const SizedBox(width: 24),
-                  SizedBox(
-                    width: 340,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [sessions, updates, saved],
-                    ),
+                  const SizedBox(height: 4),
+                  Text(
+                    name.isEmpty ? greeting : '$greeting, $name',
+                    style: Theme.of(context).textTheme.headlineMedium
+                        ?.copyWith(fontWeight: FontWeight.w700, height: 1.15),
                   ),
                 ],
-              );
-            },
-          ),
-        const SizedBox(height: 12),
-        const Text(
-          'A snapshot of recent campus activity. Open each module for its full list.',
-          style: TextStyle(color: campusMuted),
+              ),
+            ),
+            IconButton(
+              tooltip: searching ? 'Close search' : 'Search Home',
+              onPressed: () => setState(() {
+                searching = !searching;
+                if (!searching) {
+                  search.clear();
+                  query = '';
+                }
+              }),
+              icon: Icon(searching ? Icons.close : Icons.search),
+            ),
+            IconButton(
+              tooltip: 'Refresh overview',
+              onPressed: loading ? null : () => load(),
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
         ),
+        const SizedBox(height: 16),
+        if (searching) ...[
+          TextField(
+            autofocus: true,
+            controller: search,
+            onChanged: (v) => setState(() => query = v.trim()),
+            decoration: const InputDecoration(
+              labelText: 'Search your Home overview',
+              prefixIcon: Icon(Icons.search),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (error != null)
+          CampusNotice(
+            error!,
+            tone: NoticeTone.warning,
+            action: TextButton(
+              onPressed: loading ? null : () => load(),
+              child: const Text('Retry'),
+            ),
+          ),
+        if (data == null && loading)
+          const CampusLoading(label: 'Loading your overview…')
+        else if (data != null && query.isNotEmpty)
+          group(
+            'Search results',
+            matches,
+            limit: matches.length,
+            empty: 'No matching items in your Home overview.',
+          )
+        else if (data != null)
+          dashboard(),
       ],
     );
   }
 }
 
-class _HomeAnnouncements extends StatelessWidget {
-  const _HomeAnnouncements({required this.category});
-  final String category;
+class _HomeGroup extends StatelessWidget {
+  const _HomeGroup({
+    required this.title,
+    required this.children,
+    this.more,
+    this.moreLabel,
+  });
+  final String title;
+  final List<Widget> children;
+  final VoidCallback? more;
+  final String? moreLabel;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 24),
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: const BorderSide(color: CampusColors.line),
+    ),
+    clipBehavior: Clip.antiAlias,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Campus updates',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-            TextButton(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => AnnouncementsPage(category: category),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 10, 6),
+          child: OverflowBar(
+            alignment: MainAxisAlignment.spaceBetween,
+            overflowAlignment: OverflowBarAlignment.start,
+            spacing: 8,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
-              child: const Text('View all'),
-            ),
-          ],
+              if (more != null)
+                TextButton(
+                  onPressed: more,
+                  child: Text(moreLabel ?? 'View all'),
+                ),
+            ],
+          ),
         ),
-        const SizedBox(height: 10),
-        StreamBuilder<CampusRows>(
-          stream: campusStore
-              .collection('announcements')
-              .where('status', isEqualTo: 'Published')
-              .where('audience', arrayContains: category)
-              .orderBy('publishedAt', descending: true)
-              .limit(20)
-              .snapshots(),
-          builder: (context, s) {
-            if (s.hasError) {
-              return const CampusNotice(
-                'Campus updates are unavailable. Please try again later.',
-                tone: NoticeTone.warning,
-              );
-            }
-            if (!s.hasData) return const LinearProgressIndicator();
-            final docs =
-                s.data!.docs.where((d) {
-                  final expiry = d.data()['expiresAt'] as DateTime?;
-                  return expiry == null || expiry.isAfter(DateTime.now());
-                }).toList()..sort((a, b) {
-                  final rank =
-                      (b.data()['priority'] == 'Urgent' ? 1 : 0) -
-                      (a.data()['priority'] == 'Urgent' ? 1 : 0);
-                  return rank != 0
-                      ? rank
-                      : ((b.data()['publishedAt'] as DateTime?)
-                                    ?.millisecondsSinceEpoch ??
-                                0)
-                            .compareTo(
-                              (a.data()['publishedAt'] as DateTime?)
-                                      ?.millisecondsSinceEpoch ??
-                                  0,
-                            );
-                });
-            if (docs.isEmpty) {
-              return const CampusNotice(
-                'No current announcements for your campus role.',
-              );
-            }
-            return Column(
-              children: [
-                for (final d in docs.take(3))
-                  AnnouncementCard(
-                    data: d.data(),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => AnnouncementDetail(id: d.id),
-                      ),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
+        ...children,
       ],
     ),
+  );
+}
+
+class _HomeLine extends StatelessWidget {
+  const _HomeLine({
+    required this.title,
+    required this.detail,
+    required this.leading,
+    required this.onTap,
+    this.previewLines,
+  });
+  final String title, detail;
+  final Widget leading;
+  final VoidCallback onTap;
+  final int? previewLines;
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Container(
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: CampusColors.line)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      child: Row(
+        children: [
+          leading,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                if (detail.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    detail,
+                    maxLines: previewLines,
+                    overflow: previewLines == null
+                        ? null
+                        : TextOverflow.ellipsis,
+                    style: const TextStyle(color: campusMuted, height: 1.35),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 4),
+          const Icon(Icons.chevron_right, size: 18, color: campusMuted),
+        ],
+      ),
+    ),
+  );
+}
+
+class _HomeAnnouncements extends StatefulWidget {
+  const _HomeAnnouncements({required this.category});
+  final String category;
+  @override
+  State<_HomeAnnouncements> createState() => _HomeAnnouncementsState();
+}
+
+class _HomeAnnouncementsState extends State<_HomeAnnouncements> {
+  late var stream = _stream();
+  Stream<CampusRows> _stream() => campusStore
+      .collection('announcements')
+      .where('status', isEqualTo: 'Published')
+      .where('audience', arrayContains: widget.category)
+      .orderBy('publishedAt', descending: true)
+      .limit(20)
+      .snapshots();
+  @override
+  void didUpdateWidget(_HomeAnnouncements old) {
+    super.didUpdateWidget(old);
+    if (old.category != widget.category) stream = _stream();
+  }
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<CampusRows>(
+    stream: stream,
+    builder: (context, s) {
+      final docs = (s.data?.docs ?? <CampusRow>[]).where((d) {
+        final expiry = d.data()['expiresAt'] as DateTime?;
+        return expiry == null || expiry.isAfter(DateTime.now());
+      }).toList();
+      // Input is newest first. Keep that order within each priority.
+      final top =
+          docs.where((d) => d.data()['priority'] == 'Urgent').firstOrNull ??
+          docs.firstOrNull;
+      return _HomeGroup(
+        title: 'Campus updates',
+        more: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => AnnouncementsPage(category: widget.category),
+          ),
+        ),
+        children: [
+          if (s.hasError)
+            const CampusNotice(
+              'Campus updates are unavailable.',
+              tone: NoticeTone.warning,
+            )
+          else if (!s.hasData)
+            const LinearProgressIndicator()
+          else if (top != null)
+            _HomeLine(
+              title: top.data()['title'] ?? 'Announcement',
+              detail: [
+                if (top.data()['priority'] == 'Urgent') 'Urgent',
+                top.data()['issuedBy'] ?? 'Campus administration',
+              ].join(' · '),
+              leading: const Icon(
+                Icons.campaign_outlined,
+                color: CampusColors.primary,
+              ),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => AnnouncementDetail(id: top.id),
+                ),
+              ),
+            )
+          else
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Text(
+                'No current announcements.',
+                style: TextStyle(color: campusMuted),
+              ),
+            ),
+        ],
+      );
+    },
   );
 }

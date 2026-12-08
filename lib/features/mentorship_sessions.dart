@@ -270,7 +270,7 @@ class _MentorshipSessionsPageState extends State<MentorshipSessionsPage> {
                                       Text(
                                         sessionTime(context, start),
                                         style: const TextStyle(
-                                          color: campusTeal,
+                                          color: campusPrimary,
                                         ),
                                       ),
                                       if (unresolved &&

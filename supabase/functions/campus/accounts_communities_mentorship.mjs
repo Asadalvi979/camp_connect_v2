@@ -247,15 +247,31 @@ export async function publishPost(request) {
   const title = text(request.data.title, 150);
   const content = text(request.data.content, 3000);
   const operationId = text(request.data.operationId, 100);
-  if (!content || !/^[A-Za-z0-9-]+$/.test(operationId)) {
-    throw new CampusError('invalid-argument', 'Write a post before publishing.');
+  const photoPaths = request.data.photoPaths === undefined ? [] : request.data.photoPaths;
+  if (!Array.isArray(photoPaths) || photoPaths.length > 5 || new Set(photoPaths).size !== photoPaths.length) {
+    throw new CampusError('invalid-argument', 'Choose up to five different photos.');
+  }
+  if ((!content && !photoPaths.length) || !/^[A-Za-z0-9-]+$/.test(operationId)) {
+    throw new CampusError('invalid-argument', 'Write a post or add a photo before publishing.');
   }
   const postId = digest(`${uid}:${operationId}`);
+  const prefix = `${id}/${postId}/${uid}/`;
+  if (photoPaths.some(path => typeof path !== 'string' || !path.startsWith(prefix)
+    || !/^[a-f0-9]{64}\.(jpg|png|webp)$/.test(path.slice(prefix.length)))) {
+    throw new CampusError('invalid-argument', 'Invalid post photo.');
+  }
   const ref = db.doc(`communities/${id}/posts/${postId}`);
   await db.runTransaction(async (tx) => {
     const existing = await tx.get(ref);
+    if (existing.exists && JSON.stringify(existing.data().photoPaths ?? []) !== JSON.stringify(photoPaths)) {
+      throw new CampusError('already-exists', 'This draft has already been published with different photos.');
+    }
     if (!existing.exists) {
+      if (photoPaths.length && !(await tx.hasPostPhotos(uid, photoPaths))) {
+        throw new CampusError('failed-precondition', 'A photo did not finish uploading. Try publishing again.');
+      }
       tx.create(ref, {
+        ...(photoPaths.length ? { photoPaths } : {}),
         title,
         content,
         authorId: uid,
@@ -278,13 +294,13 @@ export async function editPost(request) {
   const ref = db.doc(`communities/${id}/posts/${postId}`);
   const content = text(request.data.content, 3000);
   const title = request.data.remove === true ? '' : text(request.data.title, 150);
-  if (!content && !request.data.remove) {
-    throw new CampusError('invalid-argument', 'Post content is required.');
-  }
   await db.runTransaction(async (tx) => {
     const post = await tx.get(ref);
     if (!post.exists || post.data().authorId !== uid || post.data().status !== 'Published') {
       throw new CampusError('permission-denied', 'You can edit your own published post.');
+    }
+    if (!content && !request.data.remove && !post.data().photoPaths?.length) {
+      throw new CampusError('invalid-argument', 'Post content is required.');
     }
     tx.update(
       ref,
@@ -392,7 +408,8 @@ export async function reportPost(request) {
     postId,
     reason,
     status: 'Open',
-    snapshot: post.data().content,
+    snapshot: post.data().content || post.data().title || 'Photo post',
+    ...(post.data().photoPaths?.length ? { photoPaths: post.data().photoPaths } : {}),
     createdAt: Timestamp.now(),
   }).catch((error) => {
     if (error.code !== '23505') throw error;

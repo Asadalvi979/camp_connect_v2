@@ -37,7 +37,7 @@ class CommunityIdentity extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CircleAvatar(
     backgroundColor: CampusColors.tint,
-    foregroundColor: campusTeal,
+    foregroundColor: campusPrimary,
     child: Icon(communityIcons[data['icon']] ?? Icons.groups_outlined),
   );
 }
@@ -131,7 +131,7 @@ class _CommunityEditorState extends State<CommunityEditor> {
               Text(
                 'Step ${step + 1} of 3',
                 style: const TextStyle(
-                  color: campusTeal,
+                  color: campusPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),

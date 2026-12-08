@@ -3,7 +3,7 @@ export '../design/campus_theme.dart';
 
 import 'package:flutter/material.dart';
 
-const campusTeal = CampusColors.teal;
+const campusPrimary = CampusColors.primary;
 const campusMuted = CampusColors.muted;
 
 class MemberAvatar extends StatelessWidget {
@@ -23,7 +23,7 @@ class MemberAvatar extends StatelessWidget {
       child: Text(
         parts.map((p) => p.characters.first).join().toUpperCase(),
         style: TextStyle(
-          color: campusTeal,
+          color: campusPrimary,
           fontSize: radius * .55,
           fontWeight: FontWeight.w700,
         ),
@@ -53,6 +53,15 @@ class StatusPill extends StatelessWidget {
       'closed',
       'unavailable',
     ].any(value.contains);
+    final positive = const [
+      'active',
+      'published',
+      'accepted',
+      'joined',
+      'confirmed',
+      'completed',
+      'approved',
+    ].contains(value);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
@@ -60,6 +69,8 @@ class StatusPill extends StatelessWidget {
             ? CampusColors.dangerBackground
             : warning
             ? CampusColors.warningBackground
+            : positive
+            ? CampusColors.positiveBackground
             : CampusColors.tint,
         borderRadius: BorderRadius.circular(20),
       ),
@@ -70,7 +81,9 @@ class StatusPill extends StatelessWidget {
               ? CampusColors.danger
               : warning
               ? CampusColors.warning
-              : campusTeal,
+              : positive
+              ? CampusColors.positive
+              : campusPrimary,
           fontSize: 12,
           fontWeight: FontWeight.w600,
         ),
@@ -131,7 +144,7 @@ class EmptyPanel extends StatelessWidget {
       padding: const EdgeInsets.all(28),
       child: Column(
         children: [
-          Icon(icon, size: 34, color: campusTeal),
+          Icon(icon, size: 34, color: campusPrimary),
           const SizedBox(height: 14),
           Text(title, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
@@ -172,7 +185,7 @@ class CampusNotice extends StatelessWidget {
         ? CampusColors.danger
         : warning
         ? CampusColors.warning
-        : campusTeal;
+        : campusPrimary;
     return Semantics(
       liveRegion: true,
       child: Container(
@@ -373,7 +386,7 @@ class WebAdminNotice extends StatelessWidget {
               const Icon(
                 Icons.desktop_windows_outlined,
                 size: 48,
-                color: campusTeal,
+                color: campusPrimary,
               ),
               const SizedBox(height: 24),
               Text(

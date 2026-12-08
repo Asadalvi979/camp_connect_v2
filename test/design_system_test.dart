@@ -6,6 +6,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Home text and status labels meet normal-text contrast', () {
+    for (final pair in [
+      (Colors.white, CampusColors.primary),
+      (CampusColors.ink, CampusColors.background),
+      (CampusColors.muted, Colors.white),
+      (CampusColors.primary, CampusColors.tint),
+      (CampusColors.onApricot, CampusColors.apricot),
+      (CampusColors.positive, CampusColors.positiveBackground),
+      (CampusColors.warning, CampusColors.warningBackground),
+      (CampusColors.danger, CampusColors.dangerBackground),
+    ]) {
+      final values = [pair.$1.computeLuminance(), pair.$2.computeLuminance()]
+        ..sort();
+      final contrast = (values.last + 0.05) / (values.first + 0.05);
+      expect(
+        contrast,
+        greaterThanOrEqualTo(4.5),
+        reason: '${pair.$1} on ${pair.$2}',
+      );
+    }
+  });
   testWidgets(
     'Native administrator is stopped before any Firebase data access',
     (tester) async {
@@ -79,6 +100,10 @@ void main() {
           find.byType(NavigationBar),
           width < 700 ? findsOneWidget : findsNothing,
         );
+        if (width < 360) {
+          expect(find.text('Groups'), findsOneWidget);
+          expect(find.byTooltip('Communities'), findsOneWidget);
+        }
         expect(
           find.byType(NavigationRail),
           width >= 700 && width < 1100 ? findsOneWidget : findsNothing,

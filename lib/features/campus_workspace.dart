@@ -2,6 +2,7 @@ import '../backend/campus_backend.dart';
 import '../design/campus_shell.dart';
 import 'people_directory.dart';
 import 'member_home.dart';
+import 'recommendations.dart';
 import 'home_data_cache.dart';
 import 'administration.dart';
 import 'notifications.dart';
@@ -10,7 +11,8 @@ import 'resources.dart';
 import 'messaging.dart';
 import 'ui_components.dart';
 import 'mentorship.dart';
-import 'community_discussion.dart';
+import 'community_directory.dart';
+import 'community_photos.dart';
 import 'community_editor.dart';
 
 import 'package:flutter/foundation.dart';
@@ -31,8 +33,8 @@ class CampusWorkspace extends StatefulWidget {
 class _CampusWorkspaceState extends State<CampusWorkspace> {
   final homeCache = HomeDataCache();
   int selected = 0;
-  String exploreSection = 'People';
-  String communitySearch = '';
+  bool showMessageRequests = false;
+  String exploreSection = 'For you';
   int pageSize = 50;
   bool busy = false;
   String? error;
@@ -234,13 +236,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
           ),
         CampusGrid(
           children: [
-            for (final community in communities.where(
-              (c) =>
-                  dashboard ||
-                  c.data()['name'].toString().toLowerCase().contains(
-                    communitySearch.toLowerCase(),
-                  ),
-            ))
+            for (final community in communities)
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(20),
@@ -273,60 +269,6 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                       ),
                       const SizedBox(height: 8),
                       Text(community.data()['description']),
-
-                      if (!widget.admin)
-                        StreamBuilder<CampusRecord>(
-                          stream: db
-                              .doc(
-                                'accounts/$memberUid/memberships/${community.id}',
-                              )
-                              .snapshots(),
-                          builder: (context, membership) {
-                            if (membership.hasError) {
-                              return const Text(
-                                'Membership status is unavailable.',
-                              );
-                            }
-                            if (!membership.hasData) {
-                              return const LinearProgressIndicator();
-                            }
-                            final joined = membership.data!.exists;
-                            final discussion = TextButton(
-                              onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => CommunityDiscussion(
-                                    communityId: community.id,
-                                    name: community.data()['name'],
-                                    joined: joined,
-                                  ),
-                                ),
-                              ),
-                              child: const Text('View discussion'),
-                            );
-                            return Padding(
-                              padding: const EdgeInsets.only(top: 12),
-                              child: Wrap(
-                                spacing: 8,
-                                children: [
-                                  discussion,
-                                  OutlinedButton(
-                                    onPressed: busy
-                                        ? null
-                                        : () => call('setCommunityMembership', {
-                                            'communityId': community.id,
-                                            'join': !joined,
-                                          }),
-                                    child: Text(
-                                      joined
-                                          ? 'Joined · Leave community'
-                                          : 'Join community',
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
                     ],
                   ),
                 ),
@@ -487,23 +429,10 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
       );
     }
     if (selected == 1) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SectionHeading(
-            'Find your people',
-            subtitle: 'Learn, share and build with your campus communities.',
-          ),
-          TextField(
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              hintText: 'Find a community',
-            ),
-            onChanged: (v) => setState(() => communitySearch = v),
-          ),
-          const SizedBox(height: 20),
-          communityList(),
-        ],
+      return CommunityDirectory(
+        key: ValueKey(memberUid),
+        uid: memberUid!,
+        onChanged: () => homeCache.invalidate('overview'),
       );
     }
     if (selected == 2) {
@@ -515,6 +444,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
             runSpacing: 8,
             children: [
               for (final section in [
+                'For you',
                 'People',
                 'Mentorship',
                 'Resources',
@@ -528,7 +458,9 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
             ],
           ),
           const SizedBox(height: 16),
-          if (exploreSection == 'People')
+          if (exploreSection == 'For you')
+            RecommendationsFeed(cache: homeCache)
+          else if (exploreSection == 'People')
             const PeopleDirectory()
           else if (exploreSection == 'Projects')
             const ProjectsPage()
@@ -539,7 +471,9 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
         ],
       );
     }
-    if (selected == 3) return const MessagesWorkspace();
+    if (selected == 3) {
+      return MessagesWorkspace(showRequests: showMessageRequests);
+    }
     if (selected == 4) {
       return CampusColumns(
         primary: Column(
@@ -651,9 +585,11 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
       cache: homeCache,
       account: account,
       onDiscover: discover,
-      onMessages: () => setState(() => selected = 3),
+      onMessages: () => setState(() {
+        showMessageRequests = true;
+        selected = 3;
+      }),
       onCommunities: () => setState(() => selected = 1),
-      onProfile: () => setState(() => selected = 4),
     );
   }
 
@@ -775,6 +711,8 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                   ),
                   const SizedBox(height: 8),
                   Text(report.data()['snapshot']),
+                  if (report.data()['photoPaths'] is List)
+                    StoredPostGallery(paths: postPhotoPaths(report.data()['photoPaths'])),
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
@@ -873,7 +811,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
         Card(
           child: ListTile(
             contentPadding: const EdgeInsets.all(20),
-            leading: const Icon(Icons.people_outline, color: campusTeal),
+            leading: const Icon(Icons.people_outline, color: campusPrimary),
             title: const Text('Manage members'),
             subtitle: const Text('Review profiles and manage account access'),
             trailing: const Icon(Icons.chevron_right),
@@ -886,7 +824,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
         Card(
           child: ListTile(
             contentPadding: const EdgeInsets.all(20),
-            leading: const Icon(Icons.campaign_outlined, color: campusTeal),
+            leading: const Icon(Icons.campaign_outlined, color: campusPrimary),
             title: const Text('Announcements'),
             subtitle: const Text('Draft and publish official campus updates'),
             trailing: const Icon(Icons.chevron_right),
@@ -1036,7 +974,10 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
               CampusDestination(
                 labels[i],
                 icons[i],
-                () => setState(() => selected = i),
+                () => setState(() {
+                  if (selected != 3) showMessageRequests = false;
+                  selected = i;
+                }),
                 selected: selected == i,
               ),
           ],

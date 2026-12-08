@@ -581,7 +581,7 @@ class MentorCard extends StatelessWidget {
                     ),
                     Text(
                       mentor['category'],
-                      style: const TextStyle(color: campusTeal),
+                      style: const TextStyle(color: campusPrimary),
                     ),
                   ],
                 ),

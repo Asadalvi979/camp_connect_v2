@@ -106,7 +106,6 @@ class _RecommendationsFeedState extends State<RecommendationsFeed> {
       'community' => CommunityDiscussion(
         communityId: item['id'],
         name: item['title'],
-        joined: false,
       ),
       _ => MentorProfilePage(
         mentor: Map<String, dynamic>.from(item['mentor']),
@@ -114,7 +113,9 @@ class _RecommendationsFeedState extends State<RecommendationsFeed> {
       ),
     };
     await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
-    if (mounted) await load();
+    if (!mounted) return;
+    if (item['kind'] == 'community') widget.cache.invalidate('overview');
+    await load();
   }
 
   @override
@@ -198,7 +199,7 @@ class _RecommendationsFeedState extends State<RecommendationsFeed> {
                               'mentor': 'MENTOR',
                             }[item['kind']]!,
                             style: const TextStyle(
-                              color: campusTeal,
+                              color: campusPrimary,
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1,
@@ -242,14 +243,14 @@ class _RecommendationsFeedState extends State<RecommendationsFeed> {
                         const Icon(
                           Icons.info_outline,
                           size: 16,
-                          color: campusTeal,
+                          color: campusPrimary,
                         ),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             item['reason'],
                             style: const TextStyle(
-                              color: campusTeal,
+                              color: campusPrimary,
                               fontSize: 12,
                             ),
                           ),

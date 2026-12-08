@@ -77,7 +77,7 @@ class _ConversationContactRoleState extends State<ConversationContactRole> {
                 : 'Loading role…',
             style: const TextStyle(
               fontSize: 12,
-              color: campusTeal,
+              color: campusPrimary,
               fontWeight: FontWeight.w500,
             ),
             maxLines: 1,
@@ -87,7 +87,8 @@ class _ConversationContactRoleState extends State<ConversationContactRole> {
 }
 
 class MessagesWorkspace extends StatefulWidget {
-  const MessagesWorkspace({super.key, this.onOpen});
+  const MessagesWorkspace({super.key, this.onOpen, this.showRequests = false});
+  final bool showRequests;
   final ValueChanged<String>? onOpen;
   @override
   State<MessagesWorkspace> createState() => _MessagesWorkspaceState();
@@ -95,7 +96,8 @@ class MessagesWorkspace extends StatefulWidget {
 
 class _MessagesWorkspaceState extends State<MessagesWorkspace> {
   final uid = campusAuth.currentUser!.id;
-  String filter = 'All', search = '';
+  late String filter = widget.showRequests ? 'Requests' : 'All';
+  String search = '';
   int limit = 30;
   late Stream<CampusRows> conversations = conversationQuery();
   Stream<CampusRows> conversationQuery() => campusStore

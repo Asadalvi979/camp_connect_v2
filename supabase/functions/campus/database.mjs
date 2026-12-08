@@ -182,6 +182,19 @@ export const db = {
   getAll(...refs) {
     return Promise.all(refs.map((ref) => ref.get()));
   },
+  async unusedPostPhotos() {
+    const rows = await driver.query(`
+      select o.name from storage.objects o
+      left join public.campus_records p
+        on p.collection = 'communities/' || split_part(o.name,'/',1) || '/posts'
+        and p.id = split_part(o.name,'/',2)
+      where o.bucket_id = 'community-post-photos' and (
+        p.data->>'status' = 'Removed' or
+        (o.created_at < now() - interval '48 hours'
+         and not coalesce((p.data->'photoPaths') ? o.name, false)))
+      order by o.created_at limit 25`);
+    return rows.map(row => row.name);
+  },
   async isAdministrator(uid) {
     const [row] = await driver.query(
       "select coalesce(raw_app_meta_data->'admin' = 'true'::jsonb, false) as admin from auth.users where id::text=$1",
@@ -195,6 +208,19 @@ export const db = {
         return await driver.transaction(async (connection) => {
           const writes = [];
           const tx = {
+            async hasPostPhotos(uid, paths) {
+              const rows = await connection.query(
+                `select name from storage.objects where bucket_id='community-post-photos' and owner_id=$1
+                  and name in (select jsonb_array_elements_text($2::text::jsonb))
+                  and created_at >= now() - interval '24 hours'
+                  and (metadata->>'size')::bigint between 1 and 5242880
+                  and metadata->>'mimetype' = case split_part(name,'.',2)
+                    when 'jpg' then 'image/jpeg' when 'png' then 'image/png' when 'webp' then 'image/webp' end
+                  for share`,
+                [uid, JSON.stringify(paths)],
+              );
+              return rows.length === paths.length;
+            },
             get: (ref) => ref.get(connection),
             getAll: (...refs) => Promise.all(refs.map((ref) => ref.get(connection))),
             create: (ref, data) => writes.push(['create', ref, data]),

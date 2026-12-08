@@ -69,7 +69,7 @@ class CampusProfileHeader extends StatelessWidget {
   Widget _detail(IconData icon, String text) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Icon(icon, size: 18, color: campusTeal),
+      Icon(icon, size: 18, color: campusPrimary),
       const SizedBox(width: 10),
       Expanded(child: Text(text, style: const TextStyle(height: 1.5))),
     ],
@@ -96,7 +96,7 @@ class ProfileSection extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 20, color: campusTeal),
+              Icon(icon, size: 20, color: campusPrimary),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(

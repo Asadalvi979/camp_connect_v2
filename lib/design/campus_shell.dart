@@ -269,7 +269,13 @@ class CampusShell extends StatelessWidget {
                   onDestinationSelected: (i) => destinations[i].onTap(),
                   destinations: [
                     for (final d in destinations)
-                      NavigationDestination(icon: Icon(d.icon), label: d.label),
+                      NavigationDestination(
+                        icon: Icon(d.icon),
+                        label: c.maxWidth < 360 && d.label == 'Communities'
+                            ? 'Groups'
+                            : d.label,
+                        tooltip: d.label,
+                      ),
                   ],
                 ),
               ),

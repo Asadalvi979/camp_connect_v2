@@ -2,6 +2,8 @@
 
 CampConnect is a Flutter app for campus communities, mentorship, private messaging, shared resources and project teams. Supabase Auth handles sign-in and email verification. Postgres stores campus records, Realtime refreshes open screens and the `campus` Edge Function authorizes writes. The database schedules announcement publication and expiry with pg_cron.
 
+Community members can attach up to five JPG, PNG or WebP photos to a post, with a 5 MiB limit per photo. The composer previews them in publication order. The private `community-post-photos` bucket follows discussion access. Deploy migration `202612080001` and the `campus` function together when updating an existing installation.
+
 ## Run with the CampConnect project
 
 Flutter uses the hosted project `kcgpqvjckdcstddbyzft` by default. Run `flutter run -d chrome` or select your Android device. The client uses the project's publishable key. The campus schema, announcement job and `campus` Edge Function are deployed to this project.

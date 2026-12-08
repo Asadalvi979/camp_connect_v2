@@ -275,7 +275,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                         'conversation' =>
                                           Icons.chat_bubble_outline,
                                         _ => Icons.groups_outlined,
-                                      }, color: campusTeal),
+                                      }, color: campusPrimary),
                                     ),
                                     title: Text(
                                       doc['title'],
@@ -296,7 +296,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                         ? const Icon(Icons.chevron_right)
                                         : const Icon(
                                             Icons.circle,
-                                            color: campusTeal,
+                                            color: campusPrimary,
                                             size: 10,
                                           ),
                                   ),

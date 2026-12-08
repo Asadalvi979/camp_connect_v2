@@ -1,424 +1,662 @@
-import '../backend/campus_backend.dart';
-import 'ui_components.dart';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../backend/campus_backend.dart';
+import 'community_composer.dart';
+import 'community_editor.dart';
+import 'community_photos.dart';
+import 'ui_components.dart';
 
 class CommunityDiscussion extends StatefulWidget {
   const CommunityDiscussion({
     super.key,
     required this.communityId,
     required this.name,
-    required this.joined,
   });
-  final String communityId;
-  final String name;
-  final bool joined;
+  final String communityId, name;
   @override
   State<CommunityDiscussion> createState() => _CommunityDiscussionState();
 }
 
 class _CommunityDiscussionState extends State<CommunityDiscussion> {
-  bool busy = false;
-  String? error;
-  int pageSize = 25;
-  final db = campusStore;
   final uid = campusAuth.currentUser!.id;
+  String get path => 'communities/${widget.communityId}';
+  int limit = 25;
+  bool joining = false;
+  late final community = campusStore.doc(path).snapshots();
+  late var membership = watchMembership();
+  late var posts = watchPosts();
 
-  Future<bool> invoke(String name, Map<String, dynamic> data) async {
-    setState(() {
-      busy = true;
-      error = null;
-    });
+  Stream<CampusRecord> watchMembership() => campusStore
+      .doc('accounts/$uid/memberships/${widget.communityId}')
+      .snapshots();
+  Stream<CampusRows> watchPosts() => campusStore
+      .collection('$path/posts')
+      .where('status', isEqualTo: 'Published')
+      .orderBy('createdAt', descending: true)
+      .limit(limit)
+      .snapshots();
+
+  Future<void> join() async {
+    if (joining) return;
+    setState(() => joining = true);
     try {
-      await campusAction(name, {'communityId': widget.communityId, ...data});
-      return true;
-    } catch (exception) {
+      await campusAction('setCommunityMembership', {
+        'communityId': widget.communityId,
+        'join': true,
+      });
+      if (mounted) setState(() => membership = watchMembership());
+    } catch (e) {
       if (mounted) {
-        setState(
-          () => error = exception is CampusException
-              ? exception.message
-              : 'Please try again.',
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              e is CampusException
+                  ? e.message
+                  : 'Could not join the group. Try again.',
+            ),
+          ),
         );
       }
-      return false;
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) setState(() => joining = false);
     }
   }
 
-  Future<Map<String, String>?> compose(
-    String heading,
-    Map<String, String> initial,
-  ) async {
-    final controllers = initial.map(
-      (key, value) => MapEntry(key, TextEditingController(text: value)),
-    );
-    final form = GlobalKey<FormState>();
-    final result = await showDialog<Map<String, String>>(
+  Future<void> publish() async {
+    final operation = campusStore.collection('operations').doc().id;
+    final draft = CommunityPostDraft(widget.communityId, uid, operation);
+    final saved = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(heading),
-        scrollable: true,
-        content: SizedBox(
-          width: 440,
-          child: Form(
-            key: form,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final item in controllers.entries)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: TextFormField(
-                      controller: item.value,
-                      decoration: InputDecoration(labelText: item.key),
-                      maxLines: item.key == 'Content' ? 5 : 1,
-                      validator: (value) =>
-                          item.key == 'Content' && (value ?? '').trim().isEmpty
-                          ? 'Write something first.'
-                          : null,
-                    ),
-                  ),
-              ],
-            ),
+      barrierDismissible: false,
+      builder: (_) => CommunityComposer(
+        heading: 'New post',
+        title: '',
+        allowPrompts: true,
+        submitLabel: 'Publish',
+        allowPhotos: true,
+        onSubmit: draft.publish,
+      ),
+    );
+    unawaited(draft.discardUnused());
+    if (mounted && saved == true) setState(() => posts = watchPosts());
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: Text(widget.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+    ),
+    body: SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 820),
+          child: StreamBuilder<CampusRecord>(
+            stream: membership,
+            builder: (context, access) {
+              final joined =
+                  access.hasData && !access.hasError && access.data!.exists;
+              return StreamBuilder<CampusRows>(
+                stream: posts,
+                builder: (context, feed) {
+                  final docs = feed.data?.docs;
+                  return ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      StreamBuilder<CampusRecord>(
+                        stream: community,
+                        builder: (context, snapshot) {
+                          final data = snapshot.data?.data();
+                          if (snapshot.hasError ||
+                              (snapshot.hasData && data == null)) {
+                            return const CampusNotice(
+                              'Group details are unavailable.',
+                              tone: NoticeTone.warning,
+                            );
+                          }
+                          if (data == null) {
+                            return const LinearProgressIndicator();
+                          }
+                          final rules = (data['rules'] as String? ?? '').trim();
+                          return Card(
+                            semanticContainer: false,
+                            color: CampusColors.tint,
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      CommunityIdentity(data: data),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          [data['category'], data['department']]
+                                              .whereType<String>()
+                                              .where((s) => s.isNotEmpty)
+                                              .join(' · '),
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleSmall,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if ((data['description'] as String? ?? '')
+                                      .isNotEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 10),
+                                      child: Text(data['description']),
+                                    ),
+                                  if (rules.isNotEmpty)
+                                    ExpansionTile(
+                                      key: PageStorageKey(
+                                        'rules-${widget.communityId}',
+                                      ),
+                                      tilePadding: EdgeInsets.zero,
+                                      title: const Text('Group rules'),
+                                      children: [
+                                        Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: Padding(
+                                            padding: const EdgeInsets.only(
+                                              bottom: 8,
+                                            ),
+                                            child: Text(rules),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      OverflowBar(
+                        alignment: MainAxisAlignment.spaceBetween,
+                        spacing: 12,
+                        overflowSpacing: 6,
+                        children: [
+                          Semantics(
+                            header: true,
+                            container: true,
+                            child: Text(
+                              'Discussion',
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                          ),
+                          if (access.hasError)
+                            TextButton(
+                              onPressed: () => setState(
+                                () => membership = watchMembership(),
+                              ),
+                              child: const Text('Retry membership'),
+                            )
+                          else if (access.hasData &&
+                              access.connectionState != ConnectionState.waiting)
+                            FilledButton.icon(
+                              onPressed: joined
+                                  ? publish
+                                  : joining
+                                  ? null
+                                  : join,
+                              icon: Icon(
+                                joined
+                                    ? Icons.edit_outlined
+                                    : Icons.group_add_outlined,
+                                size: 18,
+                              ),
+                              label: Text(
+                                joined
+                                    ? 'New post'
+                                    : joining
+                                    ? 'Joining…'
+                                    : 'Join to participate',
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      if (feed.hasError)
+                        CampusNotice(
+                          'Posts could not be loaded.',
+                          tone: NoticeTone.warning,
+                          action: TextButton(
+                            onPressed: () =>
+                                setState(() => posts = watchPosts()),
+                            child: const Text('Retry'),
+                          ),
+                        )
+                      else if (docs == null)
+                        const CampusLoading(label: 'Loading discussions…')
+                      else if (docs.isEmpty)
+                        EmptyPanel(
+                          'No posts yet',
+                          joined
+                              ? 'Start a discussion with the first post.'
+                              : 'Join the group to start its first discussion.',
+                          icon: Icons.forum_outlined,
+                        )
+                      else ...[
+                        for (final doc in docs)
+                          _DiscussionPost(
+                            key: ValueKey(doc.id),
+                            post: doc,
+                            communityId: widget.communityId,
+                            uid: uid,
+                            joined: joined,
+                            onChanged: () =>
+                                setState(() => posts = watchPosts()),
+                          ),
+                        if (docs.length == limit)
+                          TextButton(
+                            onPressed: () => setState(() {
+                              limit += 25;
+                              posts = watchPosts();
+                            }),
+                            child: const Text('Load more posts'),
+                          ),
+                      ],
+                    ],
+                  );
+                },
+              );
+            },
           ),
         ),
+      ),
+    ),
+  );
+}
+
+class _DiscussionPost extends StatefulWidget {
+  const _DiscussionPost({
+    super.key,
+    required this.post,
+    required this.communityId,
+    required this.uid,
+    required this.joined,
+    required this.onChanged,
+  });
+  final CampusRow post;
+  final String communityId, uid;
+  final bool joined;
+  final VoidCallback onChanged;
+  @override
+  State<_DiscussionPost> createState() => _DiscussionPostState();
+}
+
+class _DiscussionPostState extends State<_DiscussionPost> {
+  bool expanded = false, working = false;
+  int replyLimit = 25;
+  String get base =>
+      'communities/${widget.communityId}/posts/${widget.post.id}';
+  late var reaction = watchReaction();
+  Stream<CampusRows>? replies;
+  Stream<CampusRecord> watchReaction() =>
+      campusStore.doc('$base/reactions/${widget.uid}').snapshots();
+  Stream<CampusRows> watchReplies() => campusStore
+      .collection('$base/comments')
+      .where('status', isEqualTo: 'Published')
+      .orderBy('createdAt', descending: true)
+      .limit(replyLimit)
+      .snapshots();
+  @override
+  void didUpdateWidget(_DiscussionPost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.joined && !oldWidget.joined) reaction = watchReaction();
+  }
+
+  Future<void> action(String name, Map<String, dynamic> fields) async {
+    await campusAction(name, {
+      'communityId': widget.communityId,
+      'postId': widget.post.id,
+      ...fields,
+    });
+  }
+
+  Future<void> run(Future<void> Function() operation) async {
+    if (working) return;
+    setState(() => working = true);
+    try {
+      await operation();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              e is CampusException
+                  ? e.message
+                  : 'Could not complete the action. Try again.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => working = false);
+    }
+  }
+
+  Future<void> compose({bool editPost = false, CampusRow? editReply}) async {
+    final operation = campusStore.collection('operations').doc().id;
+    final saved = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => CommunityComposer(
+        heading: editPost
+            ? 'Edit post'
+            : editReply == null
+            ? 'Reply to post'
+            : 'Edit reply',
+        title: editPost ? widget.post['title'] ?? '' : null,
+        body: editPost ? widget.post['content'] : editReply?['content'] ?? '',
+        submitLabel: editPost || editReply != null
+            ? 'Save changes'
+            : 'Send reply',
+        existingPhotos: editPost
+            ? postPhotoPaths(widget.post['photoPaths'])
+            : const [],
+        onSubmit: (title, content, _, _) => action(
+          editPost
+              ? 'editPost'
+              : editReply == null
+              ? 'addComment'
+              : 'editComment',
+          {
+            'content': content,
+            if (editPost) 'title': title,
+            if (editReply != null) 'commentId': editReply.id,
+            if (!editPost && editReply == null) 'operationId': operation,
+          },
+        ),
+      ),
+    );
+    if (!mounted || saved != true) return;
+    if (editPost) {
+      widget.onChanged();
+    } else {
+      setState(() {
+        expanded = true;
+        replies = watchReplies();
+      });
+    }
+  }
+
+  Future<void> menu(String choice, {CampusRow? reply}) async {
+    if (choice == 'edit') {
+      await compose(editPost: reply == null, editReply: reply);
+      return;
+    }
+    if (choice == 'report') {
+      final reason = await showDialog<String>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: const Text('Report post'),
+          children: [
+            for (final reason in [
+              'Spam or misleading content',
+              'Harassment or abuse',
+              'Inappropriate content',
+              'Other',
+            ])
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(context, reason),
+                child: Text(reason),
+              ),
+          ],
+        ),
+      );
+      if (reason == null || !mounted) return;
+      await run(() async {
+        await action('reportPost', {'reason': reason});
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(const SnackBar(content: Text('Report submitted.')));
+        }
+      });
+      return;
+    }
+    final item = reply == null ? 'post' : 'reply';
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Delete this $item?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () {
-              if (form.currentState!.validate()) {
-                Navigator.pop(
-                  context,
-                  controllers.map(
-                    (key, value) => MapEntry(key, value.text.trim()),
-                  ),
-                );
-              }
-            },
-            child: const Text('Save'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
           ),
         ],
       ),
     );
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    for (final controller in controllers.values) {
-      controller.dispose();
-    }
-    return result;
-  }
-
-  Future<void> publish() async {
-    final values = await compose('Create post', {'Title': '', 'Content': ''});
-    if (values == null || !mounted) return;
-    await invoke('publishPost', {
-      'title': values['Title'],
-      'content': values['Content'],
-      'operationId': db.collection('operations').doc().id,
+    if (confirm != true || !mounted) return;
+    await run(() async {
+      await action(reply == null ? 'editPost' : 'editComment', {
+        'remove': true,
+        'content': '',
+        if (reply != null) 'commentId': reply.id,
+      });
+      if (!mounted) return;
+      if (reply == null) {
+        widget.onChanged();
+      } else {
+        setState(() => replies = watchReplies());
+      }
     });
   }
 
-  Future<void> report(String postId) async {
-    final reason = await showDialog<String>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('Report post'),
-        children: [
-          for (final reason in [
-            'Spam or misleading content',
-            'Harassment or abuse',
-            'Inappropriate content',
-            'Other',
-          ])
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, reason),
-              child: Text(reason),
-            ),
-        ],
-      ),
-    );
-    if (reason != null && mounted) {
-      await invoke('reportPost', {'postId': postId, 'reason': reason});
-    }
-  }
-
-  Widget comments(String postId) => StreamBuilder<CampusRows>(
-    stream: db
-        .collection('communities/${widget.communityId}/posts/$postId/comments')
-        .where('status', isEqualTo: 'Published')
-        .orderBy('createdAt', descending: true)
-        .limit(50)
-        .snapshots(),
-    builder: (context, snapshot) {
-      if (snapshot.hasError) return const Text('Comments are unavailable.');
-      if (!snapshot.hasData) return const LinearProgressIndicator();
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final comment in snapshot.data!.docs.where(
-            (item) => item.data()['status'] == 'Published',
-          ))
-            ListTile(
-              title: Text(comment.data()['authorName']),
-              subtitle: Text(comment.data()['content']),
-              trailing: comment.data()['authorId'] == uid
-                  ? PopupMenuButton<String>(
-                      onSelected: (action) async {
-                        if (action == 'remove') {
-                          await invoke('editComment', {
-                            'postId': postId,
-                            'commentId': comment.id,
-                            'remove': true,
-                            'content': '',
-                          });
-                          return;
-                        }
-                        final values = await compose('Edit comment', {
-                          'Content': comment.data()['content'],
-                        });
-                        if (values != null && mounted) {
-                          await invoke('editComment', {
-                            'postId': postId,
-                            'commentId': comment.id,
-                            'content': values['Content'],
-                          });
-                        }
-                      },
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'edit', child: Text('Edit')),
-                        PopupMenuItem(value: 'remove', child: Text('Delete')),
-                      ],
-                    )
-                  : null,
-            ),
-          if (widget.joined)
-            TextButton.icon(
-              onPressed: busy
-                  ? null
-                  : () async {
-                      final values = await compose('Add comment', {
-                        'Content': '',
-                      });
-                      if (values != null && mounted) {
-                        await invoke('addComment', {
-                          'postId': postId,
-                          'content': values['Content'],
-                          'operationId': db.collection('operations').doc().id,
-                        });
-                      }
-                    },
-              icon: const Icon(Icons.chat_bubble_outline),
-              label: const Text('Add comment'),
-            ),
-        ],
-      );
-    },
+  Widget options(bool owner, {CampusRow? reply}) => PopupMenuButton<String>(
+    tooltip: reply == null ? 'Post options' : 'Reply options',
+    enabled: !working,
+    onSelected: (choice) => menu(choice, reply: reply),
+    itemBuilder: (_) => [
+      if (owner) const PopupMenuItem(value: 'edit', child: Text('Edit')),
+      if (owner) const PopupMenuItem(value: 'remove', child: Text('Delete')),
+      if (reply == null)
+        const PopupMenuItem(value: 'report', child: Text('Report post')),
+    ],
   );
 
-  Widget post(CampusRow document) {
-    final data = document.data();
-    if (data['status'] != 'Published') return const SizedBox.shrink();
-    final base = 'communities/${widget.communityId}/posts/${document.id}';
+  Widget thread() => Container(
+    margin: const EdgeInsets.only(top: 8),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: CampusColors.background,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.joined)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => compose(),
+              icon: const Icon(Icons.reply, size: 18),
+              label: const Text('Write a reply'),
+            ),
+          ),
+        StreamBuilder<CampusRows>(
+          stream: replies,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return TextButton(
+                onPressed: () => setState(() => replies = watchReplies()),
+                child: const Text('Retry replies'),
+              );
+            }
+            if (!snapshot.hasData) return const LinearProgressIndicator();
+            final docs = snapshot.data!.docs;
+            if (docs.isEmpty) {
+              return const Padding(
+                padding: EdgeInsets.all(8),
+                child: Text('No replies yet.'),
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final d in docs)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                d['authorName'] ?? 'Campus member',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            if (d['authorId'] == widget.uid)
+                              options(true, reply: d),
+                          ],
+                        ),
+                        Text(d['content'] ?? ''),
+                      ],
+                    ),
+                  ),
+                if (docs.length == replyLimit)
+                  TextButton(
+                    onPressed: () => setState(() {
+                      replyLimit += 25;
+                      replies = watchReplies();
+                    }),
+                    child: const Text('Load more replies'),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final data = widget.post.data();
+    final photos = postPhotoPaths(data['photoPaths']);
     return Card(
+      semanticContainer: false,
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                MemberAvatar(data['authorName']),
-                const SizedBox(width: 12),
+                MemberAvatar(data['authorName'] ?? 'Campus member'),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        data['authorName'],
+                        data['authorName'] ?? 'Campus member',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       Text(
                         campusTime(data['createdAt']),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: campusMuted,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
                   ),
                 ),
+                options(data['authorId'] == widget.uid),
               ],
             ),
-            if ((data['title'] as String).isNotEmpty)
+            if ((data['title'] as String? ?? '').isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.only(top: 12),
                 child: Text(
                   data['title'],
-                  style: Theme.of(context).textTheme.titleLarge,
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(data['content']),
-            ),
+            if (photos.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: StoredPostGallery(paths: photos),
+              ),
+            if ((data['content'] as String? ?? '').isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Text(
+                  data['content'] ?? '',
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+              ),
+            const Divider(),
             Wrap(
-              spacing: 10,
+              spacing: 6,
+              runSpacing: 2,
               children: [
                 if (widget.joined)
                   StreamBuilder<CampusRecord>(
-                    stream: db.doc('$base/reactions/$uid').snapshots(),
-                    builder: (context, snapshot) => TextButton.icon(
-                      onPressed: busy
-                          ? null
-                          : () => invoke('setPostReaction', {
-                              'postId': document.id,
-                              'helpful': !(snapshot.data?.exists ?? false),
-                            }),
-                      icon: Icon(
-                        snapshot.data?.exists == true
-                            ? Icons.favorite
-                            : Icons.favorite_border,
-                      ),
-                      label: const Text('Helpful'),
-                    ),
-                  ),
-                TextButton(
-                  onPressed: () => setState(
-                    () => expanded[document.id] =
-                        !(expanded[document.id] ?? false),
-                  ),
-                  child: const Text('Comments'),
-                ),
-                TextButton(
-                  onPressed: () => report(document.id),
-                  child: const Text('Report'),
-                ),
-                if (data['authorId'] == uid)
-                  PopupMenuButton<String>(
-                    onSelected: (action) async {
-                      if (action == 'remove') {
-                        await invoke('editPost', {
-                          'postId': document.id,
-                          'remove': true,
-                          'content': '',
-                        });
-                        return;
-                      }
-                      final values = await compose('Edit post', {
-                        'Title': data['title'],
-                        'Content': data['content'],
-                      });
-                      if (values != null && mounted) {
-                        await invoke('editPost', {
-                          'postId': document.id,
-                          'title': values['Title'],
-                          'content': values['Content'],
-                        });
-                      }
+                    stream: reaction,
+                    builder: (context, snapshot) {
+                      final selected = snapshot.data?.exists == true;
+                      return Semantics(
+                        container: true,
+                        selected: selected,
+                        child: TextButton.icon(
+                          onPressed:
+                              working ||
+                                  !snapshot.hasData ||
+                                  snapshot.hasError ||
+                                  snapshot.connectionState ==
+                                      ConnectionState.waiting
+                              ? null
+                              : () => run(() async {
+                                  await action('setPostReaction', {
+                                    'helpful': !selected,
+                                  });
+                                  if (mounted) {
+                                    setState(() => reaction = watchReaction());
+                                  }
+                                }),
+                          icon: Icon(
+                            selected ? Icons.favorite : Icons.favorite_border,
+                            size: 18,
+                          ),
+                          label: const Text('Helpful'),
+                        ),
+                      );
                     },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'edit', child: Text('Edit')),
-                      PopupMenuItem(value: 'remove', child: Text('Delete')),
-                    ],
                   ),
+                Semantics(
+                  container: true,
+                  expanded: expanded,
+                  child: TextButton.icon(
+                    onPressed: () => setState(() {
+                      expanded = !expanded;
+                      replies = expanded ? watchReplies() : null;
+                    }),
+                    icon: Icon(
+                      expanded ? Icons.expand_less : Icons.chat_bubble_outline,
+                      size: 18,
+                    ),
+                    label: const Text('Replies'),
+                  ),
+                ),
               ],
             ),
-            if (expanded[document.id] == true) comments(document.id),
+            if (expanded) thread(),
           ],
         ),
       ),
     );
   }
-
-  final Map<String, bool> expanded = {};
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.name)),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 800),
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            StreamBuilder<CampusRecord>(
-              stream: db.doc('communities/${widget.communityId}').snapshots(),
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return const CampusNotice(
-                    'Community rules could not be loaded. Check your connection.',
-                    tone: NoticeTone.error,
-                  );
-                }
-                final rules = snapshot.data?.data()?['rules'] as String? ?? '';
-                if (rules.trim().isEmpty) return const SizedBox.shrink();
-                return Card(
-                  child: ExpansionTile(
-                    leading: const Icon(Icons.rule_outlined),
-                    title: const Text('Community rules'),
-                    childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                    children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(rules, style: const TextStyle(height: 1.6)),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-            if (widget.joined)
-              FilledButton.icon(
-                onPressed: busy ? null : publish,
-                icon: const Icon(Icons.edit_outlined),
-                label: const Text('Share with the community'),
-              ),
-            if (!widget.joined)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('Join this community to post and comment.'),
-              ),
-            if (busy) const LinearProgressIndicator(),
-            if (error != null) CampusNotice(error!, tone: NoticeTone.error),
-            StreamBuilder<CampusRows>(
-              stream: db
-                  .collection('communities/${widget.communityId}/posts')
-                  .where('status', isEqualTo: 'Published')
-                  .orderBy('createdAt', descending: true)
-                  .limit(pageSize)
-                  .snapshots(),
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return const Text('Posts are unavailable.');
-                }
-                if (!snapshot.hasData) {
-                  return const CampusLoading();
-                }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (snapshot.data!.docs.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Text(
-                          'No discussions yet. Start one for your community.',
-                        ),
-                      ),
-                    for (final document in snapshot.data!.docs) post(document),
-                    if (snapshot.data!.docs.length == pageSize)
-                      TextButton(
-                        onPressed: () => setState(() => pageSize += 25),
-                        child: const Text('Load more'),
-                      ),
-                  ],
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
 }

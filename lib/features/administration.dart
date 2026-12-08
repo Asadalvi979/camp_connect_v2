@@ -549,7 +549,7 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
                             Icon(
                               Icons.campaign_outlined,
                               size: 48,
-                              color: campusTeal,
+                              color: campusPrimary,
                             ),
                             SizedBox(height: 16),
                             Text(
@@ -619,7 +619,7 @@ class AnnouncementCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.campaign_outlined, color: campusTeal),
+                const Icon(Icons.campaign_outlined, color: campusPrimary),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -631,7 +631,7 @@ class AnnouncementCard extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: campusTeal,
+                      color: campusPrimary,
                     ),
                   ),
                 ),
@@ -684,7 +684,7 @@ class AnnouncementCard extends StatelessWidget {
               Text(
                 admin ? 'Review announcement →' : 'Read announcement →',
                 style: const TextStyle(
-                  color: campusTeal,
+                  color: campusPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -787,7 +787,7 @@ class AnnouncementDetail extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(24, 24, 24, 64),
             children: [
-              const Icon(Icons.campaign_outlined, size: 44, color: campusTeal),
+              const Icon(Icons.campaign_outlined, size: 44, color: campusPrimary),
               const SizedBox(height: 20),
               Text(
                 d['title'],
@@ -804,7 +804,7 @@ class AnnouncementDetail extends StatelessWidget {
                   const Icon(
                     Icons.account_balance_outlined,
                     size: 18,
-                    color: campusTeal,
+                    color: campusPrimary,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -1409,7 +1409,7 @@ class AccountUpdates extends StatelessWidget {
                 child: ListTile(
                   leading: const Icon(
                     Icons.verified_user_outlined,
-                    color: campusTeal,
+                    color: campusPrimary,
                   ),
                   title: Text(d['title']),
                   subtitle: Text(campusTime(d['createdAt'])),

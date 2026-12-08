@@ -10,9 +10,6 @@ import 'package:flutter/services.dart';
 
 import 'backend/campus_backend.dart';
 
-const teal = CampusColors.teal;
-const navy = CampusColors.navy;
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (campusUrl.isEmpty || campusKey.isEmpty) {
@@ -640,7 +637,7 @@ class _AccountFlowState extends State<AccountFlow> {
             ),
             const SizedBox(height: 20),
             const Card(
-              color: Color(0xFFE7F3F0),
+              color: CampusColors.tint,
               child: Padding(
                 padding: EdgeInsets.all(16),
                 child: Text(

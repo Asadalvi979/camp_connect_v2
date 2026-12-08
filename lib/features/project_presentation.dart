@@ -61,13 +61,13 @@ class ProjectOverview extends StatelessWidget {
                 children: [
                   Icon(
                     projectCategoryIcon(data['category']),
-                    color: campusTeal,
+                    color: campusPrimary,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       '${data['category'] ?? 'General'} · ${data['projectType'] ?? 'Personal'}',
-                      style: const TextStyle(color: campusTeal),
+                      style: const TextStyle(color: campusPrimary),
                     ),
                   ),
                 ],

@@ -9,6 +9,12 @@ class HomeDataCache {
 
   Map<String, dynamic>? peek(String key) => _values[key];
 
+  void invalidate(String key) {
+    _values.remove(key);
+    _updated.remove(key);
+    _pending.remove(key);
+  }
+
   Future<Map<String, dynamic>> read(
     String key,
     Future<Map<String, dynamic>> Function() fetch, {
@@ -20,14 +26,17 @@ class HomeDataCache {
         _now().difference(_updated[key]!) < maxAge) {
       return Future.value(_values[key]);
     }
-    final request = Future<Map<String, dynamic>>.sync(fetch)
+    late final Future<Map<String, dynamic>> request;
+    request = Future<Map<String, dynamic>>.sync(fetch)
         .then((value) {
-          _values[key] = value;
-          _updated[key] = _now();
+          if (identical(_pending[key], request)) {
+            _values[key] = value;
+            _updated[key] = _now();
+          }
           return value;
         })
         .whenComplete(() {
-          _pending.remove(key);
+          if (identical(_pending[key], request)) _pending.remove(key);
         });
     _pending[key] = request;
     return request;

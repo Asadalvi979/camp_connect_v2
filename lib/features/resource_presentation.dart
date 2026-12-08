@@ -62,13 +62,13 @@ class ResourceOverview extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(resourceIcon(type), color: campusTeal),
+                  Icon(resourceIcon(type), color: campusPrimary),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       type,
                       style: const TextStyle(
-                        color: campusTeal,
+                        color: campusPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

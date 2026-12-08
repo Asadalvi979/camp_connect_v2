@@ -45,7 +45,7 @@ class MessageBubble extends StatelessWidget {
               content,
               style: TextStyle(
                 height: 1.5,
-                color: removed ? campusMuted : CampusColors.navy,
+                color: removed ? campusMuted : CampusColors.ink,
                 fontStyle: removed ? FontStyle.italic : FontStyle.normal,
               ),
             ),
@@ -65,14 +65,14 @@ class MessageBubble extends StatelessWidget {
                       Icon(
                         read ? Icons.done_all : Icons.check,
                         size: 15,
-                        color: read ? campusTeal : campusMuted,
+                        color: read ? campusPrimary : campusMuted,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         read ? 'Read' : 'Sent',
                         style: TextStyle(
                           fontSize: 11,
-                          color: read ? campusTeal : campusMuted,
+                          color: read ? campusPrimary : campusMuted,
                         ),
                       ),
                     ],
@@ -122,7 +122,7 @@ class MessageQuote extends StatelessWidget {
     padding: const EdgeInsets.all(10),
     decoration: const BoxDecoration(
       color: CampusColors.background,
-      border: Border(left: BorderSide(color: campusTeal, width: 3)),
+      border: Border(left: BorderSide(color: campusPrimary, width: 3)),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,7 +131,7 @@ class MessageQuote extends StatelessWidget {
           author,
           style: const TextStyle(
             fontWeight: FontWeight.w600,
-            color: campusTeal,
+            color: campusPrimary,
             fontSize: 12,
           ),
         ),

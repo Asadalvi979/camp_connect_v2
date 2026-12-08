@@ -63,6 +63,7 @@ export const actions = new Map(Object.entries({
   createCommunity,
   setCommunityMembership,
   publishPost,
+  publishPhotoPost: publishPost,
   editPost,
   addComment,
   editComment,

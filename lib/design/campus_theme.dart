@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 
-/// Original Figma variables, exported 2 December 2026.
+/// Shared colors for navigation, actions, reading surfaces and feedback.
 abstract final class CampusColors {
-  static const navy = Color(0xFF16324F);
-  static const teal = Color(0xFF0F766E);
-  static const background = Color(0xFFF5F7FA);
-  static const muted = Color(0xFF627184);
-  static const line = Color(0xFFDFE5EB);
-  static const tint = Color(0xFFE8F4F1);
+  static const ink = Color(0xFF241F35);
+  static const primary = Color(0xFF5038B6);
+  static const apricot = Color(0xFFFFD9BC);
+  static const onApricot = Color(0xFF653719);
+  static const positive = Color(0xFF226449);
+  static const positiveBackground = Color(0xFFE3F3E9);
+  static const background = Color(0xFFF8F7F3);
+  static const muted = Color(0xFF655F70);
+  static const line = Color(0xFFE2DFE7);
+  static const tint = Color(0xFFF0ECFF);
   static const danger = Color(0xFFB42318);
   static const dangerBackground = Color(0xFFFEF0EF);
   static const warning = Color(0xFF8A5700);
@@ -27,18 +31,22 @@ ThemeData campusTheme() {
     fontSize: size,
     fontWeight: weight,
     height: 1.45,
-    color: color ?? CampusColors.navy,
+    color: color ?? CampusColors.ink,
   );
   return ThemeData(
     useMaterial3: true,
     fontFamily: 'Inter',
     scaffoldBackgroundColor: CampusColors.background,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: CampusColors.teal,
-      primary: CampusColors.teal,
+      seedColor: CampusColors.primary,
+      primary: CampusColors.primary,
+      primaryContainer: CampusColors.tint,
+      onPrimaryContainer: CampusColors.primary,
+      secondaryContainer: CampusColors.apricot,
+      onSecondaryContainer: CampusColors.onApricot,
       onPrimary: Colors.white,
       surface: Colors.white,
-      onSurface: CampusColors.navy,
+      onSurface: CampusColors.ink,
       onSurfaceVariant: CampusColors.muted,
       outline: CampusColors.line,
       error: CampusColors.danger,
@@ -60,7 +68,7 @@ ThemeData campusTheme() {
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: Colors.white,
-      foregroundColor: CampusColors.navy,
+      foregroundColor: CampusColors.ink,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -86,7 +94,7 @@ ThemeData campusTheme() {
       border: border,
       enabledBorder: border,
       focusedBorder: border.copyWith(
-        borderSide: const BorderSide(color: CampusColors.teal, width: 2),
+        borderSide: const BorderSide(color: CampusColors.primary, width: 2),
       ),
       errorBorder: border.copyWith(
         borderSide: const BorderSide(color: CampusColors.danger),
@@ -132,8 +140,8 @@ ThemeData campusTheme() {
       thickness: 1,
     ),
     listTileTheme: const ListTileThemeData(
-      iconColor: CampusColors.teal,
-      selectedColor: CampusColors.teal,
+      iconColor: CampusColors.primary,
+      selectedColor: CampusColors.primary,
       selectedTileColor: CampusColors.tint,
       contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     ),
@@ -148,14 +156,14 @@ ThemeData campusTheme() {
     navigationRailTheme: const NavigationRailThemeData(
       backgroundColor: Colors.white,
       indicatorColor: CampusColors.tint,
-      selectedIconTheme: IconThemeData(color: CampusColors.teal),
+      selectedIconTheme: IconThemeData(color: CampusColors.primary),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: Colors.white,
       selectedColor: CampusColors.tint,
       side: BorderSide.none,
       shape: const StadiumBorder(),
-      labelStyle: type(12, FontWeight.w600, color: CampusColors.teal),
+      labelStyle: type(12, FontWeight.w600, color: CampusColors.primary),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
     ),
     dialogTheme: const DialogThemeData(
@@ -174,13 +182,13 @@ ThemeData campusTheme() {
       ),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: CampusColors.navy,
+      backgroundColor: CampusColors.ink,
       behavior: SnackBarBehavior.floating,
       shape: shape,
       contentTextStyle: type(14, FontWeight.w400, color: Colors.white),
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: CampusColors.teal,
+      color: CampusColors.primary,
     ),
   );
 }

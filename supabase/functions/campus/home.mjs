@@ -101,7 +101,8 @@ export async function getHomeOverview(r) {
             kind: 'community',
             id: c.id,
             title: c.data().name,
-            subtitle: v.content?.slice(0, 240) || '',
+            subtitle: v.content?.slice(0, 240) || v.title || (v.photoPaths?.length ?
+              (v.photoPaths.length === 1 ? 'Shared a photo' : `Shared ${v.photoPaths.length} photos`) : ''),
             authorName: v.authorName,
             createdAt: millis(v.createdAt),
           });

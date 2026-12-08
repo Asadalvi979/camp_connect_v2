@@ -6,6 +6,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Changing groups invalidates old overview requests and keeps suggestions cached', () async {
+    final cache = HomeDataCache();
+    await cache.read('recommendations', () async => {'item': 'mentor'});
+    final old = Completer<Map<String, dynamic>>();
+    final pending = cache.read('overview', () => old.future);
+    cache.invalidate('overview');
+    await cache.read('overview', () async => {'group': 'new'});
+    old.complete({'group': 'old'});
+    await pending;
+    expect(cache.peek('overview')?['group'], 'new');
+    expect(cache.peek('recommendations')?['item'], 'mentor');
+  });
   test(
     'Home cache coalesces calls, expires, refreshes and isolates sessions',
     () async {

@@ -1,7 +1,7 @@
 import postgres from 'npm:postgres@3.4.7';
 import { driverFor } from './postgres.mjs';
 import { actions } from './actions.mjs';
-import { CampusError, configureDatabase } from './database.mjs';
+import { CampusError, configureDatabase, db } from './database.mjs';
 
 const publishableKeys = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') || '{}');
 const authApiKey = publishableKeys.default || Deno.env.get('SUPABASE_ANON_KEY');
@@ -33,6 +33,28 @@ const statuses: Record<string, number> = {
   'aborted': 409,
   'resource-exhausted': 429,
 };
+
+// Reclaim removed albums and interrupted uploads through the Storage API, which
+// deletes the underlying bytes as well as the catalog row. An expired upload
+// becomes ineligible for publication a full day before it can be reclaimed.
+async function cleanUnusedPhotos() {
+  try {
+    const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ||
+      JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').default;
+    if (!key) return;
+    const prefixes = await db.unusedPostPhotos();
+    if (!prefixes.length) return;
+    const response = await fetch(Deno.env.get('SUPABASE_URL') + '/storage/v1/object/community-post-photos', {
+      method: 'DELETE',
+      headers: { apikey: key, ...(key.startsWith('sb_secret_') ? {} : { Authorization: 'Bearer ' + key }),
+        'Content-Type': 'application/json' },
+      body: JSON.stringify({ prefixes }),
+    });
+    if (!response.ok) console.warn('Post photo cleanup deferred', response.status);
+  } catch {
+    console.warn('Post photo cleanup deferred');
+  }
+}
 
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
@@ -72,6 +94,10 @@ Deno.serve(async (request) => {
       },
       data: payload.data,
     });
+    if (payload.action === 'publishPhotoPost' || payload.action === 'moderatePost' ||
+      (payload.action === 'editPost' && payload.data.remove === true)) {
+      EdgeRuntime.waitUntil(cleanUnusedPhotos());
+    }
     return reply(result);
   } catch (error) {
     if (error instanceof CampusError) {

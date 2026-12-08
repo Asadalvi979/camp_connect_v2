@@ -6,7 +6,7 @@ class AuthBrandPanel extends StatelessWidget {
   const AuthBrandPanel({super.key});
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: CampusColors.navy,
+    color: CampusColors.ink,
     child: LayoutBuilder(
       builder: (context, c) => SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 64, vertical: 56),
