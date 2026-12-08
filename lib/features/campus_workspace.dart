@@ -1,3 +1,4 @@
+import '../backend/campus_backend.dart';
 import '../design/campus_shell.dart';
 import 'people_directory.dart';
 import 'member_home.dart';
@@ -14,9 +15,6 @@ import 'community_editor.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 
 class CampusWorkspace extends StatefulWidget {
   const CampusWorkspace({
@@ -38,9 +36,9 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
   int pageSize = 50;
   bool busy = false;
   String? error;
-  late final db = FirebaseFirestore.instance;
-  late final auth = FirebaseAuth.instance;
-  late final memberUid = auth.currentUser?.uid;
+  late final db = campusStore;
+  late final auth = campusAuth;
+  late final memberUid = auth.currentUser?.id;
   List<String> get labels => widget.admin
       ? [
           'Overview',
@@ -76,12 +74,12 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
       error = null;
     });
     try {
-      await FirebaseFunctions.instance.httpsCallable(name).call(data);
+      await campusAction(name, data);
       return true;
     } catch (e) {
       if (mounted) {
         setState(
-          () => error = e is FirebaseException
+          () => error = e is CampusException
               ? e.message
               : 'Unable to complete the request. Please retry.',
         );
@@ -172,33 +170,31 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
     return result;
   }
 
-  Widget records(
-    Query<Map<String, dynamic>> query,
-    Widget Function(List<QueryDocumentSnapshot<Map<String, dynamic>>>) render,
-  ) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-    stream: query.snapshots(),
-    builder: (context, snapshot) {
-      if (snapshot.hasError) {
-        return const Text(
-          'Unable to load data. Check your connection and account access.',
-        );
-      }
-      if (!snapshot.hasData) {
-        return const CampusLoading();
-      }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          render(snapshot.data!.docs),
-          if (snapshot.data!.docs.length == pageSize)
-            TextButton(
-              onPressed: () => setState(() => pageSize += 50),
-              child: const Text('Load more'),
-            ),
-        ],
+  Widget records(CampusQuery query, Widget Function(List<CampusRow>) render) =>
+      StreamBuilder<CampusRows>(
+        stream: query.snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Text(
+              'Unable to load data. Check your connection and account access.',
+            );
+          }
+          if (!snapshot.hasData) {
+            return const CampusLoading();
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              render(snapshot.data!.docs),
+              if (snapshot.data!.docs.length == pageSize)
+                TextButton(
+                  onPressed: () => setState(() => pageSize += 50),
+                  child: const Text('Load more'),
+                ),
+            ],
+          );
+        },
       );
-    },
-  );
 
   Widget communityList({bool dashboard = false}) => records(
     db
@@ -279,7 +275,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                       Text(community.data()['description']),
 
                       if (!widget.admin)
-                        StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                        StreamBuilder<CampusRecord>(
                           stream: db
                               .doc(
                                 'accounts/$memberUid/memberships/${community.id}',
@@ -856,7 +852,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                 child: ListTile(
                   title: Text(log.data()['action']),
                   subtitle: Text(
-                    'Actor ${log.data()['actor']}\nTarget ${log.data()['target']}\n${(log.data()['timestamp'] as Timestamp?)?.toDate().toLocal() ?? ''}',
+                    'Actor ${log.data()['actor']}\nTarget ${log.data()['target']}\n${(log.data()['timestamp'] as DateTime?)?.toLocal() ?? ''}',
                   ),
                 ),
               ),
@@ -955,12 +951,12 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           MemberAvatar(
-                            user?.displayName ?? 'Campus Admin',
+                            user?.userMetadata?['name'] ?? 'Campus Admin',
                             radius: 32,
                           ),
                           const SizedBox(height: 20),
                           Text(
-                            user?.displayName ?? 'Campus Admin',
+                            user?.userMetadata?['name'] ?? 'Campus Admin',
                             style: Theme.of(profileContext)
                                 .textTheme
                                 .headlineSmall,
@@ -1002,7 +998,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
       return WebAdminNotice(onLogout: widget.onLogout);
     }
     if (!widget.admin && memberUid == null) return const SizedBox.shrink();
-    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+    return StreamBuilder<CampusRecord>(
       stream: widget.admin ? null : db.doc('accounts/$memberUid').snapshots(),
       builder: (context, snapshot) {
         final account = snapshot.data?.data();

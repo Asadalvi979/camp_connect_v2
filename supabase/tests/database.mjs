@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import { createHash, randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { PGlite } from '@electric-sql/pglite';
+import { actions } from '../functions/campus/actions.mjs';
+import { CampusError, configureDatabase, db, Timestamp } from '../functions/campus/database.mjs';
+
+export { assert, db, Timestamp };
+export const suffix = randomUUID().slice(0, 8);
+export const digest = (value) => createHash('sha256').update(value).digest('hex');
+export const sql = new PGlite();
+
+// Stand-ins for the Auth identity and Realtime transport that the SQL policies
+// call in a Supabase project. All feature data, triggers and RLS run in Postgres.
+await sql.exec(`
+  create role anon;
+  create role authenticated;
+  create schema auth;
+  create table auth.users(id uuid primary key, raw_app_meta_data jsonb);
+  create function auth.uid() returns uuid language sql stable as
+    $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+  create schema realtime;
+  create table realtime.messages(extension text);
+  create table realtime.events(topic text, payload jsonb);
+  create function realtime.topic() returns text language sql stable as
+    $$select current_setting('realtime.topic',true)$$;
+  create function realtime.send(jsonb,text,text,boolean) returns void language sql as
+    $$insert into realtime.events values ($3,$1)$$;
+`);
+await sql.exec(await readFile(new URL('../migrations/202612070001_campus.sql', import.meta.url), 'utf8'));
+const connection = (target) => ({ query: async (q, values) => (await target.query(q, values)).rows });
+configureDatabase({ ...connection(sql), transaction: (run) => sql.transaction((tx) => run(connection(tx))) });
+
+export async function identity(name, admin = false) {
+  const uid = randomUUID();
+  await sql.query('insert into auth.users values($1,$2::jsonb)', [uid, JSON.stringify({ admin })]);
+  return { uid, email: name + '@student.riphahsahiwal.edu.pk', emailConfirmed: true, token: { admin } };
+}
+export async function user(name, status = 'Active', admin = false) {
+  const person = await identity(name, admin);
+  await db.doc('accounts/' + person.uid).set({ name, status, category: 'Junior Student' });
+  return person;
+}
+export async function call(name, auth, data) {
+  try {
+    if (!auth) throw new CampusError('unauthenticated', 'Sign in first.');
+    return { result: await actions.get(name)({ auth, data }) };
+  } catch (e) {
+    if (!(e instanceof CampusError)) throw e;
+    return { error: { status: e.code.replaceAll('-', '_').toUpperCase(), message: e.message } };
+  }
+}
+export async function ok(name, auth, data) {
+  const response = await call(name, auth, data);
+  assert.ok(response.result, JSON.stringify(response));
+  return response.result;
+}
+export async function denied(name, auth, data, code) {
+  const response = await call(name, auth, data);
+  assert.equal(response.error?.status, code, JSON.stringify(response));
+}
+async function asMember(auth, run) {
+  return sql.transaction(async (tx) => {
+    await tx.exec('set local role authenticated');
+    await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [auth.uid]);
+    return run(tx);
+  });
+}
+export async function visible(auth, path) {
+  const ref = db.doc(path);
+  return asMember(auth, async (tx) =>
+    (await tx.query(
+      'select id from public.campus_records where collection=$1 and id=$2',
+      [ref.group, ref.id],
+    )).rows.length === 1);
+}
+export async function checkWriteDenied(auth, path) {
+  const ref = db.doc(path);
+  await assert.rejects(
+    asMember(auth, (tx) =>
+      tx.query(
+        "insert into public.campus_records values ($1,$2,'{}') on conflict(collection,id) do update set data=excluded.data",
+        [ref.group, ref.id],
+      )),
+    { code: '42501' },
+  );
+}

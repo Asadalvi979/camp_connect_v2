@@ -1,6 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import '../backend/campus_backend.dart';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -15,7 +14,7 @@ class ResourcesPage extends StatefulWidget {
 }
 
 class _ResourcesPageState extends State<ResourcesPage> {
-  final uid = FirebaseAuth.instance.currentUser!.uid;
+  final uid = campusAuth.currentUser!.id;
   final searchController = TextEditingController();
   String scope = 'Library',
       search = '',
@@ -40,11 +39,9 @@ class _ResourcesPageState extends State<ResourcesPage> {
       savedError = null;
     });
     try {
-      final result =
-          (await FirebaseFunctions.instance
-                  .httpsCallable('listSavedResources')
-                  .call({'cursor': reset ? null : cursor}))
-              .data;
+      final result = (await campusAction('listSavedResources', {
+        'cursor': reset ? null : cursor,
+      }));
       if (mounted) {
         setState(() {
           if (reset) saved.clear();
@@ -58,7 +55,7 @@ class _ResourcesPageState extends State<ResourcesPage> {
     } catch (e) {
       if (mounted) {
         setState(
-          () => savedError = e is FirebaseException
+          () => savedError = e is CampusException
               ? e.message
               : 'Could not load saved resources. Try again.',
         );
@@ -255,9 +252,10 @@ class _ResourcesPageState extends State<ResourcesPage> {
                               ? null
                               : () async {
                                   try {
-                                    await FirebaseFunctions.instance
-                                        .httpsCallable('setResourceSaved')
-                                        .call({'id': d['id'], 'saved': false});
+                                    await campusAction('setResourceSaved', {
+                                      'id': d['id'],
+                                      'saved': false,
+                                    });
                                     if (mounted) await loadSaved(reset: true);
                                   } catch (_) {
                                     if (mounted) {
@@ -379,13 +377,13 @@ class _ResourcesPageState extends State<ResourcesPage> {
         ),
         listing(saved, more: cursor != null),
       ] else
-        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        StreamBuilder<CampusRows>(
           stream:
               (scope == 'My uploads'
-                      ? FirebaseFirestore.instance
+                      ? campusStore
                             .collection('resources')
                             .where('authorId', isEqualTo: uid)
-                      : FirebaseFirestore.instance.collection('resources'))
+                      : campusStore.collection('resources'))
                   .where('status', isEqualTo: 'Published')
                   .orderBy('createdAt', descending: true)
                   .limit(limit)
@@ -422,7 +420,7 @@ class ResourceDetailPage extends StatefulWidget {
 class _ResourceDetailPageState extends State<ResourceDetailPage> {
   bool busy = false;
   String? error;
-  final uid = FirebaseAuth.instance.currentUser!.uid;
+  final uid = campusAuth.currentUser!.id;
   Future<bool> call(String name, Map<String, dynamic> data) async {
     if (busy) return false;
     setState(() {
@@ -430,12 +428,12 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
       error = null;
     });
     try {
-      await FirebaseFunctions.instance.httpsCallable(name).call(data);
+      await campusAction(name, data);
       return true;
     } catch (e) {
       if (mounted) {
         setState(
-          () => error = e is FirebaseException
+          () => error = e is CampusException
               ? e.message
               : 'Unable to complete this action. Try again.',
         );
@@ -453,10 +451,7 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
     });
     try {
       final data = Map<String, dynamic>.from(
-        (await FirebaseFunctions.instance
-                .httpsCallable('getResourceAuthor')
-                .call({'id': widget.id}))
-            .data,
+        (await campusAction('getResourceAuthor', {'id': widget.id})),
       );
       if (mounted) {
         await Navigator.push(
@@ -507,7 +502,7 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
     } catch (e) {
       if (mounted) {
         setState(
-          () => error = e is FirebaseException
+          () => error = e is CampusException
               ? e.message
               : 'Uploader profile unavailable.',
         );
@@ -537,8 +532,8 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 860),
-        child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance
+        child: StreamBuilder<CampusRecord>(
+          stream: campusStore
               .collection('resources')
               .doc(widget.id)
               .snapshots(),
@@ -618,8 +613,8 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
                       icon: const Icon(Icons.open_in_new, size: 18),
                       label: const Text('Open resource'),
                     ),
-                    StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-                      stream: FirebaseFirestore.instance
+                    StreamBuilder<CampusRecord>(
+                      stream: campusStore
                           .collection('accounts')
                           .doc(uid)
                           .collection('savedResources')
@@ -743,8 +738,7 @@ class ResourceEditor extends StatefulWidget {
 
 class _ResourceEditorState extends State<ResourceEditor> {
   final form = GlobalKey<FormState>();
-  late final id =
-      widget.id ?? FirebaseFirestore.instance.collection('resources').doc().id;
+  late final id = widget.id ?? campusStore.collection('resources').doc().id;
   late final controllers = {
     for (final key in [
       'title',
@@ -810,7 +804,7 @@ class _ResourceEditorState extends State<ResourceEditor> {
                   ...payload,
                   'authorName': widget.data?['authorName'] ?? 'You',
                   'authorCategory': widget.data?['authorCategory'],
-                  'createdAt': widget.data?['createdAt'] ?? Timestamp.now(),
+                  'createdAt': widget.data?['createdAt'] ?? DateTime.now(),
                 },
               ),
               const SizedBox(height: 16),
@@ -849,14 +843,12 @@ class _ResourceEditorState extends State<ResourceEditor> {
       error = null;
     });
     try {
-      await FirebaseFunctions.instance
-          .httpsCallable('saveResource')
-          .call(payload);
+      await campusAction('saveResource', payload);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
         setState(
-          () => error = e is FirebaseException
+          () => error = e is CampusException
               ? e.message
               : 'Could not save. Please retry.',
         );
@@ -1025,7 +1017,7 @@ class _ResourceReportState extends State<_ResourceReport> {
       error = null;
     });
     try {
-      await FirebaseFunctions.instance.httpsCallable('reportResource').call({
+      await campusAction('reportResource', {
         'id': widget.id,
         'reason':
             '$reason${details.text.trim().isEmpty ? '' : ': ${details.text.trim()}'}',
@@ -1035,7 +1027,7 @@ class _ResourceReportState extends State<_ResourceReport> {
       if (mounted) {
         setState(() {
           busy = false;
-          error = e is FirebaseException
+          error = e is CampusException
               ? e.message
               : 'Unable to send report. Please retry.';
         });

@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -15,9 +14,7 @@ const projectCategories = [
 ];
 const projectTypes = ['FYP', 'Semester', 'Personal'];
 bool projectDeadlinePassed(Map<String, dynamic> data) =>
-    (data['applicationDeadline'] as Timestamp?)?.toDate().isBefore(
-      DateTime.now(),
-    ) ??
+    (data['applicationDeadline'] as DateTime?)?.isBefore(DateTime.now()) ??
     false;
 IconData projectCategoryIcon(String? category) => switch (category) {
   'Mobile App' => Icons.phone_android,
@@ -45,7 +42,7 @@ class ProjectOverview extends StatelessWidget {
         .map((v) => v.trim())
         .where((v) => v.isNotEmpty)
         .toSet();
-    final deadline = (data['applicationDeadline'] as Timestamp?)?.toDate();
+    final deadline = (data['applicationDeadline'] as DateTime?);
     final count = (data['members'] as List?)?.length ?? 1;
     final slots = ((data['capacity'] as int? ?? 4) - count).clamp(0, 20);
     return Column(

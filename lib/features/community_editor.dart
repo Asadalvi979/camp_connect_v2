@@ -1,5 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
+import '../backend/campus_backend.dart';
+
 import 'package:flutter/material.dart';
 
 import 'ui_components.dart';
@@ -80,12 +80,9 @@ class _CommunityEditorState extends State<CommunityEditor> {
       busy = true;
       error = null;
     });
-    operationId ??= FirebaseFirestore.instance
-        .collection('communities')
-        .doc()
-        .id;
+    operationId ??= campusStore.collection('communities').doc().id;
     try {
-      await FirebaseFunctions.instance.httpsCallable('createCommunity').call({
+      await campusAction('createCommunity', {
         ...values,
         'operationId': operationId,
       });
@@ -93,8 +90,8 @@ class _CommunityEditorState extends State<CommunityEditor> {
     } catch (e) {
       if (mounted) {
         setState(
-          () => error = e is FirebaseException
-              ? e.message ?? 'Unable to create community. Please retry.'
+          () => error = e is CampusException
+              ? e.message
               : 'Unable to create community. Please retry.',
         );
       }

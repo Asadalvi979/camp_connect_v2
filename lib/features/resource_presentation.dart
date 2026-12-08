@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'ui_components.dart';
@@ -35,8 +34,8 @@ IconData resourceIcon(String type) => switch (type) {
   'Assignment Guide' => Icons.assignment_outlined,
   _ => Icons.description_outlined,
 };
-DateTime? resourceDate(dynamic value) => value is Timestamp
-    ? value.toDate()
+DateTime? resourceDate(dynamic value) => value is DateTime
+    ? value
     : value is num
     ? DateTime.fromMillisecondsSinceEpoch(value.toInt())
     : null;

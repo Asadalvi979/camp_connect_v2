@@ -1,11 +1,9 @@
+import '../backend/campus_backend.dart';
 import 'messaging.dart';
 import 'mentorship_sessions.dart';
 import 'profile_components.dart';
 import 'ui_components.dart';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 const mentorshipTopics = [
@@ -26,7 +24,7 @@ class Mentorship extends StatefulWidget {
 }
 
 class _MentorshipState extends State<Mentorship> {
-  final uid = FirebaseAuth.instance.currentUser!.uid;
+  final uid = campusAuth.currentUser!.id;
   final mentors = <Map<String, dynamic>>[];
   final searchController = TextEditingController();
   String? cursor, error;
@@ -61,13 +59,11 @@ class _MentorshipState extends State<Mentorship> {
       error = null;
     });
     try {
-      return (await FirebaseFunctions.instance.httpsCallable(name).call(data))
-          .data;
+      return (await campusAction(name, data));
     } catch (e) {
       if (mounted) {
         setState(
-          () =>
-              error = e is FirebaseException ? e.message : 'Please try again.',
+          () => error = e is CampusException ? e.message : 'Please try again.',
         );
       }
       return null;
@@ -155,9 +151,9 @@ class _MentorshipState extends State<Mentorship> {
     }
   }
 
-  Widget requests() => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+  Widget requests() => StreamBuilder<CampusRows>(
     // Keep the existing single-field query compatible with older records.
-    stream: FirebaseFirestore.instance
+    stream: campusStore
         .collection('mentorshipRequests')
         .where(incoming ? 'mentorId' : 'requesterId', isEqualTo: uid)
         .limit(requestLimit)
@@ -173,10 +169,10 @@ class _MentorshipState extends State<Mentorship> {
       final all = snapshot.data!.docs.toList()
         ..sort(
           (a, b) =>
-              ((b.data()['updatedAt'] as Timestamp?)?.millisecondsSinceEpoch ??
+              ((b.data()['updatedAt'] as DateTime?)?.millisecondsSinceEpoch ??
                       0)
                   .compareTo(
-                    (a.data()['updatedAt'] as Timestamp?)
+                    (a.data()['updatedAt'] as DateTime?)
                             ?.millisecondsSinceEpoch ??
                         0,
                   ),
@@ -809,7 +805,7 @@ class _MentorshipRequestFormState extends State<_MentorshipRequestForm> {
       error = null;
     });
     try {
-      await FirebaseFunctions.instance.httpsCallable('requestMentorship').call({
+      await campusAction('requestMentorship', {
         'mentorId': widget.mentor['id'],
         'topic': topic,
         'goal': goal.text.trim(),
@@ -820,7 +816,7 @@ class _MentorshipRequestFormState extends State<_MentorshipRequestForm> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          error = e is FirebaseException
+          error = e is CampusException
               ? e.message
               : 'Unable to send. Please try again.';
           busy = false;
@@ -969,22 +965,20 @@ class _MentorSettingsState extends State<_MentorSettings> {
       error = null;
     });
     try {
-      await FirebaseFunctions.instance
-          .httpsCallable('setMentorshipAvailability')
-          .call({
-            'available': available,
-            'capacity': capacity,
-            'help': help.text.trim(),
-            'timings': timings.text.trim(),
-            'languages': languages.text.trim(),
-            'mode': mode,
-          });
+      await campusAction('setMentorshipAvailability', {
+        'available': available,
+        'capacity': capacity,
+        'help': help.text.trim(),
+        'timings': timings.text.trim(),
+        'languages': languages.text.trim(),
+        'mode': mode,
+      });
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
         setState(() {
           busy = false;
-          error = e is FirebaseException
+          error = e is CampusException
               ? e.message
               : 'Unable to save. Please try again.';
         });

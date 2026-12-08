@@ -1,6 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import '../backend/campus_backend.dart';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -16,12 +15,12 @@ mixin AdminActions<T extends StatefulWidget> on State<T> {
       error = null;
     });
     try {
-      await FirebaseFunctions.instance.httpsCallable(name).call(data);
+      await campusAction(name, data);
       return true;
     } catch (e) {
       if (mounted) {
         setState(
-          () => error = e is FirebaseException
+          () => error = e is CampusException
               ? e.message
               : 'Unable to save. Check your connection and retry.',
         );
@@ -75,9 +74,7 @@ class _MembersAdminPageState extends State<MembersAdminPage> {
   int limit = 30;
   @override
   Widget build(BuildContext context) {
-    Query<Map<String, dynamic>> query = FirebaseFirestore.instance.collection(
-      'accounts',
-    );
+    CampusQuery query = campusStore.collection('accounts');
     if (status != 'All') query = query.where('status', isEqualTo: status);
     return Scaffold(
       appBar: widget.embedded
@@ -128,7 +125,7 @@ class _MembersAdminPageState extends State<MembersAdminPage> {
               ],
             ),
             const SizedBox(height: 12),
-            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            StreamBuilder<CampusRows>(
               stream: query.limit(limit).snapshots(),
               builder: (context, s) {
                 if (s.hasError) {
@@ -358,10 +355,7 @@ class _MemberAdminDetailState extends State<MemberAdminDetail>
         'status': next,
         'reason': reason,
         'version': d['statusVersion'] ?? 0,
-        'operationId': FirebaseFirestore.instance
-            .collection('auditLog')
-            .doc()
-            .id,
+        'operationId': campusStore.collection('auditLog').doc().id,
       });
       if (ok && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -379,10 +373,8 @@ class _MemberAdminDetailState extends State<MemberAdminDetail>
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Member details')),
     body: adminPageBody(
-      StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance
-            .doc('accounts/${widget.uid}')
-            .snapshots(),
+      StreamBuilder<CampusRecord>(
+        stream: campusStore.doc('accounts/${widget.uid}').snapshots(),
         builder: (context, s) {
           if (s.hasError || s.hasData && !s.data!.exists) {
             return const Center(child: Text('Member unavailable.'));
@@ -494,9 +486,7 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   int limit = 20;
   @override
   Widget build(BuildContext context) {
-    Query<Map<String, dynamic>> q = FirebaseFirestore.instance.collection(
-      'announcements',
-    );
+    CampusQuery q = campusStore.collection('announcements');
     q = widget.admin
         ? q.orderBy('updatedAt', descending: true)
         : q
@@ -537,7 +527,7 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
                 ),
               ),
             const SizedBox(height: 12),
-            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            StreamBuilder<CampusRows>(
               stream: q.limit(limit).snapshots(),
               builder: (context, s) {
                 if (s.hasError) {
@@ -732,8 +722,8 @@ class AnnouncementsPreview extends StatelessWidget {
           ),
         ],
       ),
-      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance
+      StreamBuilder<CampusRows>(
+        stream: campusStore
             .collection('announcements')
             .where('status', isEqualTo: 'Published')
             .where('audience', arrayContains: category)
@@ -777,8 +767,8 @@ class AnnouncementDetail extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Campus announcement')),
     body: adminPageBody(
-      StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance.doc('announcements/$id').snapshots(),
+      StreamBuilder<CampusRecord>(
+        stream: campusStore.doc('announcements/$id').snapshots(),
         builder: (context, s) {
           if (s.hasError || s.hasData && !s.data!.exists) {
             return const Center(
@@ -906,10 +896,8 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
   );
   String get issuedBy =>
       issuerChoice == 'Other' ? issuerOther.text.trim() : issuerChoice;
-  late DateTime? scheduledAt = (widget.data?['scheduledAt'] as Timestamp?)
-      ?.toDate();
-  late DateTime? expiresAt = (widget.data?['expiresAt'] as Timestamp?)
-      ?.toDate();
+  late DateTime? scheduledAt = (widget.data?['scheduledAt'] as DateTime?);
+  late DateTime? expiresAt = (widget.data?['expiresAt'] as DateTime?);
   String dateLabel(DateTime? value) => value == null
       ? 'Not set'
       : '${value.day}/${value.month}/${value.year} · ${TimeOfDay.fromDateTime(value).format(context)}';
@@ -946,9 +934,7 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
     });
   }
 
-  late final id =
-      widget.id ??
-      FirebaseFirestore.instance.collection('announcements').doc().id;
+  late final id = widget.id ?? campusStore.collection('announcements').doc().id;
   late final audience = Set<String>.from(
     widget.data?['audience'] ?? ['Junior Student', 'Senior Student', 'Alumni'],
   );
@@ -1034,7 +1020,7 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
       operation = null;
       operationStatus = status;
     }
-    operation ??= FirebaseFirestore.instance.collection('auditLog').doc().id;
+    operation ??= campusStore.collection('auditLog').doc().id;
     if (await call('saveAnnouncement', {
           'id': id,
           'title': title.text.trim(),
@@ -1345,13 +1331,13 @@ class AccountStatusScreen extends StatelessWidget {
   const AccountStatusScreen({super.key});
   @override
   Widget build(BuildContext context) {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = campusAuth.currentUser?.id;
     if (uid == null) return const SizedBox.shrink();
     return Scaffold(
       appBar: AppBar(title: const Text('Account status')),
       body: adminPageBody(
-        StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance.doc('accounts/$uid').snapshots(),
+        StreamBuilder<CampusRecord>(
+          stream: campusStore.doc('accounts/$uid').snapshots(),
           builder: (context, s) {
             if (s.hasError || s.hasData && !s.data!.exists) {
               return const Center(
@@ -1394,10 +1380,10 @@ class AccountUpdates extends StatelessWidget {
   const AccountUpdates({super.key});
   @override
   Widget build(BuildContext context) {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = campusAuth.currentUser?.id;
     if (uid == null) return const SizedBox.shrink();
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
+    return StreamBuilder<CampusRows>(
+      stream: campusStore
           .collection('accounts/$uid/notifications')
           .where('type', isEqualTo: 'account')
           .orderBy('createdAt', descending: true)
@@ -1444,84 +1430,77 @@ class AdminOverviewMetrics extends StatefulWidget {
 
 class _AdminOverviewMetricsState extends State<AdminOverviewMetrics> {
   late final counts = Future.wait([
-    FirebaseFirestore.instance
+    campusStore
         .collection('accounts')
         .where('status', isEqualTo: 'Pending Admin Review')
-        .count()
-        .get(),
-    FirebaseFirestore.instance
+        .count(),
+    campusStore
         .collection('reports')
         .where('status', isEqualTo: 'Open')
-        .count()
-        .get(),
-    FirebaseFirestore.instance
+        .count(),
+    campusStore
         .collection('accounts')
         .where('status', isEqualTo: 'Active')
-        .count()
-        .get(),
-    FirebaseFirestore.instance
+        .count(),
+    campusStore
         .collection('communities')
         .where('status', isEqualTo: 'Active')
-        .count()
-        .get(),
+        .count(),
   ]);
   @override
-  Widget build(BuildContext context) =>
-      FutureBuilder<List<AggregateQuerySnapshot>>(
-        future: counts,
-        builder: (context, s) => LayoutBuilder(
-          builder: (context, c) {
-            final columns = c.maxWidth >= 850
-                ? 4
-                : c.maxWidth >= 440
-                ? 2
-                : 1;
-            return Wrap(
-              spacing: 16,
-              runSpacing: 4,
-              children: [
-                for (var i = 0; i < 4; i++)
-                  SizedBox(
-                    width: (c.maxWidth - (columns - 1) * 16) / columns,
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              [
-                                'Awaiting review',
-                                'Open reports',
-                                'Active members',
-                                'Active communities',
-                              ][i],
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              s.hasError
-                                  ? 'Unavailable'
-                                  : s.hasData
-                                  ? '${s.data![i].count ?? 0}'
-                                  : '—',
-                              style: Theme.of(context).textTheme.headlineMedium,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              s.hasError
-                                  ? 'Reopen to retry'
-                                  : 'Campus overview',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
+  Widget build(BuildContext context) => FutureBuilder<List<int>>(
+    future: counts,
+    builder: (context, s) => LayoutBuilder(
+      builder: (context, c) {
+        final columns = c.maxWidth >= 850
+            ? 4
+            : c.maxWidth >= 440
+            ? 2
+            : 1;
+        return Wrap(
+          spacing: 16,
+          runSpacing: 4,
+          children: [
+            for (var i = 0; i < 4; i++)
+              SizedBox(
+                width: (c.maxWidth - (columns - 1) * 16) / columns,
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          [
+                            'Awaiting review',
+                            'Open reports',
+                            'Active members',
+                            'Active communities',
+                          ][i],
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
-                      ),
+                        const SizedBox(height: 12),
+                        Text(
+                          s.hasError
+                              ? 'Unavailable'
+                              : s.hasData
+                              ? '${s.data![i]}'
+                              : '—',
+                          style: Theme.of(context).textTheme.headlineMedium,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          s.hasError ? 'Reopen to retry' : 'Campus overview',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
                     ),
                   ),
-              ],
-            );
-          },
-        ),
-      );
+                ),
+              ),
+          ],
+        );
+      },
+    ),
+  );
 }

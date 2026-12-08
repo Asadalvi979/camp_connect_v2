@@ -1,8 +1,6 @@
+import '../backend/campus_backend.dart';
 import 'ui_components.dart';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 class CommunityDiscussion extends StatefulWidget {
@@ -23,8 +21,8 @@ class _CommunityDiscussionState extends State<CommunityDiscussion> {
   bool busy = false;
   String? error;
   int pageSize = 25;
-  final db = FirebaseFirestore.instance;
-  final uid = FirebaseAuth.instance.currentUser!.uid;
+  final db = campusStore;
+  final uid = campusAuth.currentUser!.id;
 
   Future<bool> invoke(String name, Map<String, dynamic> data) async {
     setState(() {
@@ -32,15 +30,12 @@ class _CommunityDiscussionState extends State<CommunityDiscussion> {
       error = null;
     });
     try {
-      await FirebaseFunctions.instance.httpsCallable(name).call({
-        'communityId': widget.communityId,
-        ...data,
-      });
+      await campusAction(name, {'communityId': widget.communityId, ...data});
       return true;
     } catch (exception) {
       if (mounted) {
         setState(
-          () => error = exception is FirebaseException
+          () => error = exception is CampusException
               ? exception.message
               : 'Please try again.',
         );
@@ -150,9 +145,7 @@ class _CommunityDiscussionState extends State<CommunityDiscussion> {
     }
   }
 
-  Widget comments(
-    String postId,
-  ) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+  Widget comments(String postId) => StreamBuilder<CampusRows>(
     stream: db
         .collection('communities/${widget.communityId}/posts/$postId/comments')
         .where('status', isEqualTo: 'Published')
@@ -225,7 +218,7 @@ class _CommunityDiscussionState extends State<CommunityDiscussion> {
     },
   );
 
-  Widget post(QueryDocumentSnapshot<Map<String, dynamic>> document) {
+  Widget post(CampusRow document) {
     final data = document.data();
     if (data['status'] != 'Published') return const SizedBox.shrink();
     final base = 'communities/${widget.communityId}/posts/${document.id}';
@@ -275,7 +268,7 @@ class _CommunityDiscussionState extends State<CommunityDiscussion> {
               spacing: 10,
               children: [
                 if (widget.joined)
-                  StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                  StreamBuilder<CampusRecord>(
                     stream: db.doc('$base/reactions/$uid').snapshots(),
                     builder: (context, snapshot) => TextButton.icon(
                       onPressed: busy
@@ -350,7 +343,7 @@ class _CommunityDiscussionState extends State<CommunityDiscussion> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+            StreamBuilder<CampusRecord>(
               stream: db.doc('communities/${widget.communityId}').snapshots(),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
@@ -389,7 +382,7 @@ class _CommunityDiscussionState extends State<CommunityDiscussion> {
               ),
             if (busy) const LinearProgressIndicator(),
             if (error != null) CampusNotice(error!, tone: NoticeTone.error),
-            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            StreamBuilder<CampusRows>(
               stream: db
                   .collection('communities/${widget.communityId}/posts')
                   .where('status', isEqualTo: 'Published')

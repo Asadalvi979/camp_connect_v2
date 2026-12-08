@@ -47,9 +47,9 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
-# Firebase emulator and Functions dependencies
-functions/node_modules/
-.firebase/
-firebase-debug.log
-firestore-debug.log
-ui-debug.log
+# Local backend dependencies and CLI state
+**/node_modules/
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env
+/CampConnect-demo-logins.txt

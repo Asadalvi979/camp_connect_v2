@@ -1,5 +1,6 @@
+import '../backend/campus_backend.dart';
+
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 import 'messaging.dart';
 import 'profile_components.dart';
@@ -38,7 +39,7 @@ class _PeopleDirectoryState extends State<PeopleDirectory> {
         if (reset) members.clear();
         for (final raw in data['members']) {
           final member = Map<String, dynamic>.from(raw);
-          if (member['id'] != FirebaseAuth.instance.currentUser!.uid &&
+          if (member['id'] != campusAuth.currentUser!.id &&
               !members.any((m) => m['id'] == member['id'])) {
             members.add(member);
           }

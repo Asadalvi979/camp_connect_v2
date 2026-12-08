@@ -1,6 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import '../backend/campus_backend.dart';
+
 import 'package:flutter/material.dart';
 
 import 'ui_components.dart';
@@ -12,15 +11,15 @@ mixin ProjectActions<T extends StatefulWidget> on State<T> {
     if (!mounted || busy) return false;
     setState(() => busy = true);
     try {
-      await FirebaseFunctions.instance.httpsCallable(function).call(data);
+      await campusAction(function, data);
       return true;
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              e is FirebaseException
-                  ? e.message ?? 'Please retry.'
+              e is CampusException
+                  ? e.message
                   : 'Request failed. Please retry.',
             ),
           ),
@@ -150,10 +149,11 @@ class _ProjectsPageState extends State<ProjectsPage> {
               selected: filter == value,
               onSelected: (_) => setState(() => filter = value),
             ),
+          const SizedBox(height: 12),
         ],
       ),
-      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance
+      StreamBuilder<CampusRows>(
+        stream: campusStore
             .collection('projects')
             .where('visibility', isEqualTo: 'Published')
             .orderBy('createdAt', descending: true)
@@ -168,7 +168,7 @@ class _ProjectsPageState extends State<ProjectsPage> {
           if (!snapshot.hasData) {
             return const CampusLoading();
           }
-          final uid = FirebaseAuth.instance.currentUser!.uid;
+          final uid = campusAuth.currentUser!.id;
           final all = snapshot.data!.docs;
           final docs = all.where((doc) {
             final d = doc.data();
@@ -249,8 +249,7 @@ class ProjectEditor extends StatefulWidget {
 
 class _ProjectEditorState extends State<ProjectEditor> with ProjectActions {
   final form = GlobalKey<FormState>();
-  late final id =
-      widget.id ?? FirebaseFirestore.instance.collection('projects').doc().id;
+  late final id = widget.id ?? campusStore.collection('projects').doc().id;
   late final controllers = {
     for (final key in ['title', 'description', 'skills', 'roles'])
       key: TextEditingController(text: widget.data?[key] ?? ''),
@@ -260,7 +259,7 @@ class _ProjectEditorState extends State<ProjectEditor> with ProjectActions {
   late String category = widget.data?['category'] ?? 'General';
   late String projectType = widget.data?['projectType'] ?? 'Personal';
   late DateTime? applicationDeadline =
-      (widget.data?['applicationDeadline'] as Timestamp?)?.toDate();
+      (widget.data?['applicationDeadline'] as DateTime?);
   late final links = {
     for (final key in ['githubUrl', 'figmaUrl', 'demoUrl'])
       key: TextEditingController(text: widget.data?[key] ?? ''),
@@ -319,9 +318,7 @@ class _ProjectEditorState extends State<ProjectEditor> with ProjectActions {
               ProjectOverview(
                 data: {
                   ...payload,
-                  'applicationDeadline': applicationDeadline == null
-                      ? null
-                      : Timestamp.fromDate(applicationDeadline!),
+                  'applicationDeadline': applicationDeadline,
                   'ownerName': widget.data?['ownerName'] ?? 'You',
                   'ownerCategory': widget.data?['ownerCategory'],
                   'members': widget.data?['members'] ?? ['owner'],
@@ -550,10 +547,8 @@ class _ProjectDetailState extends State<ProjectDetail> with ProjectActions {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Project details')),
-    body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
-          .doc('projects/${widget.id}')
-          .snapshots(),
+    body: StreamBuilder<CampusRecord>(
+      stream: campusStore.doc('projects/${widget.id}').snapshots(),
       builder: (context, snapshot) {
         if (snapshot.hasError || snapshot.hasData && !snapshot.data!.exists) {
           return const Center(child: Text('Project unavailable or removed.'));
@@ -561,8 +556,7 @@ class _ProjectDetailState extends State<ProjectDetail> with ProjectActions {
         if (!snapshot.hasData) {
           return const CampusLoading();
         }
-        final d = snapshot.data!.data()!,
-            uid = FirebaseAuth.instance.currentUser!.uid;
+        final d = snapshot.data!.data()!, uid = campusAuth.currentUser!.id;
         final owner = d['ownerId'] == uid,
             members = List<String>.from(d['members']),
             names = Map<String, dynamic>.from(d['memberNames']);
@@ -655,8 +649,8 @@ class _ProjectDetailState extends State<ProjectDetail> with ProjectActions {
                   ],
                 ),
                 if (!team)
-                  StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                    stream: FirebaseFirestore.instance
+                  StreamBuilder<CampusRows>(
+                    stream: campusStore
                         .collection('projectApplications')
                         .where('applicantId', isEqualTo: uid)
                         .where('projectId', isEqualTo: widget.id)
@@ -760,8 +754,8 @@ class _ProjectDetailState extends State<ProjectDetail> with ProjectActions {
                     'Applications',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
-                  StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                    stream: FirebaseFirestore.instance
+                  StreamBuilder<CampusRows>(
+                    stream: campusStore
                         .collection('projectApplications')
                         .where('projectId', isEqualTo: widget.id)
                         .where('ownerId', isEqualTo: uid)
@@ -870,13 +864,10 @@ class _MyProjectApplicationsState extends State<MyProjectApplications>
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 850),
-        child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance
+        child: StreamBuilder<CampusRows>(
+          stream: campusStore
               .collection('projectApplications')
-              .where(
-                'applicantId',
-                isEqualTo: FirebaseAuth.instance.currentUser!.uid,
-              )
+              .where('applicantId', isEqualTo: campusAuth.currentUser!.id)
               .limit(limit)
               .snapshots(),
           builder: (context, s) {
@@ -973,16 +964,14 @@ class _ProjectDiscussionState extends State<ProjectDiscussion>
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 900),
-        child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance
-              .doc('projects/${widget.id}')
-              .snapshots(),
+        child: StreamBuilder<CampusRecord>(
+          stream: campusStore.doc('projects/${widget.id}').snapshots(),
           builder: (context, p) {
             if (p.hasError ||
                 p.hasData &&
                     (!p.data!.exists ||
                         !(p.data!.data()!['members'] as List).contains(
-                          FirebaseAuth.instance.currentUser!.uid,
+                          campusAuth.currentUser!.id,
                         ))) {
               return const Center(
                 child: Text(
@@ -1003,8 +992,8 @@ class _ProjectDiscussionState extends State<ProjectDiscussion>
                   ),
                 ),
                 Expanded(
-                  child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                    stream: FirebaseFirestore.instance
+                  child: StreamBuilder<CampusRows>(
+                    stream: campusStore
                         .collection('projects/${widget.id}/messages')
                         .orderBy('createdAt', descending: true)
                         .limit(limit)
@@ -1088,7 +1077,7 @@ class _ProjectDiscussionState extends State<ProjectDiscussion>
                                   ? null
                                   : () async {
                                       if (input.text.trim().isEmpty) return;
-                                      operationId ??= FirebaseFirestore.instance
+                                      operationId ??= campusStore
                                           .collection('projects')
                                           .doc()
                                           .id;

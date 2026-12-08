@@ -1,8 +1,7 @@
+import '../backend/campus_backend.dart';
+
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -23,7 +22,7 @@ class MentorshipSessionsPage extends StatefulWidget {
 }
 
 class _MentorshipSessionsPageState extends State<MentorshipSessionsPage> {
-  final uid = FirebaseAuth.instance.currentUser!.uid;
+  final uid = campusAuth.currentUser!.id;
   Timer? clock;
   @override
   void initState() {
@@ -42,10 +41,9 @@ class _MentorshipSessionsPageState extends State<MentorshipSessionsPage> {
   bool busy = false;
   String? error;
   String filter = 'Upcoming';
-  DocumentReference<Map<String, dynamic>> get ref => FirebaseFirestore.instance
-      .collection('mentorshipRequests')
-      .doc(widget.mentorshipId);
-  Future<void> edit([DocumentSnapshot<Map<String, dynamic>>? doc]) async {
+  CampusRef get ref =>
+      campusStore.collection('mentorshipRequests').doc(widget.mentorshipId);
+  Future<void> edit([CampusRecord? doc]) async {
     await showDialog<bool>(
       context: context,
       builder: (_) => _SessionEditor(
@@ -56,10 +54,7 @@ class _MentorshipSessionsPageState extends State<MentorshipSessionsPage> {
     );
   }
 
-  Future<void> respond(
-    DocumentSnapshot<Map<String, dynamic>> doc,
-    String action,
-  ) async {
+  Future<void> respond(CampusRecord doc, String action) async {
     final notes = TextEditingController();
     final confirmed = await showDialog<bool>(
       context: context,
@@ -88,7 +83,7 @@ class _MentorshipSessionsPageState extends State<MentorshipSessionsPage> {
                   action == 'confirm'
                       ? sessionTime(
                           context,
-                          (doc.data()!['startsAt'] as Timestamp).toDate(),
+                          (doc.data()!['startsAt'] as DateTime),
                         )
                       : 'The other participant will be notified.',
                 ),
@@ -114,19 +109,17 @@ class _MentorshipSessionsPageState extends State<MentorshipSessionsPage> {
       error = null;
     });
     try {
-      await FirebaseFunctions.instance
-          .httpsCallable('respondMentorshipSession')
-          .call({
-            'mentorshipId': widget.mentorshipId,
-            'id': doc.id,
-            'version': doc.data()!['version'],
-            'action': action,
-            'notes': noteText,
-          });
+      await campusAction('respondMentorshipSession', {
+        'mentorshipId': widget.mentorshipId,
+        'id': doc.id,
+        'version': doc.data()!['version'],
+        'action': action,
+        'notes': noteText,
+      });
     } catch (e) {
       if (mounted) {
         setState(
-          () => error = e is FirebaseException
+          () => error = e is CampusException
               ? e.message
               : 'Unable to update the session. Please try again.',
         );
@@ -142,7 +135,7 @@ class _MentorshipSessionsPageState extends State<MentorshipSessionsPage> {
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 960),
-        child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        child: StreamBuilder<CampusRecord>(
           stream: ref.snapshots(),
           builder: (context, parent) {
             if (parent.hasError) {
@@ -194,7 +187,7 @@ class _MentorshipSessionsPageState extends State<MentorshipSessionsPage> {
                   ),
                 if (busy) const LinearProgressIndicator(),
                 if (error != null) CampusNotice(error!, tone: NoticeTone.error),
-                StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                StreamBuilder<CampusRows>(
                   stream: ref
                       .collection('sessions')
                       .orderBy('startsAt', descending: true)
@@ -221,8 +214,8 @@ class _MentorshipSessionsPageState extends State<MentorshipSessionsPage> {
                         .toList();
                     if (filter == 'Upcoming') {
                       docs.sort(
-                        (a, b) => (a['startsAt'] as Timestamp).compareTo(
-                          b['startsAt'] as Timestamp,
+                        (a, b) => (a['startsAt'] as DateTime).compareTo(
+                          b['startsAt'] as DateTime,
                         ),
                       );
                     }
@@ -243,7 +236,7 @@ class _MentorshipSessionsPageState extends State<MentorshipSessionsPage> {
                           Builder(
                             builder: (context) {
                               final d = doc.data(),
-                                  start = (d['startsAt'] as Timestamp).toDate();
+                                  start = (d['startsAt'] as DateTime);
                               final unresolved = [
                                 'Proposed',
                                 'Confirmed',
@@ -470,7 +463,7 @@ class _SessionEditorState extends State<_SessionEditor> {
     text: widget.data?['meetingUrl'] ?? '',
   );
   late DateTime start =
-      (widget.data?['startsAt'] as Timestamp?)?.toDate() ??
+      (widget.data?['startsAt'] as DateTime?) ??
       DateTime.now().add(const Duration(days: 1));
   late int duration = widget.data?['durationMinutes'] ?? 30;
   late String mode = widget.data?['mode'] ?? 'Online';
@@ -528,26 +521,24 @@ class _SessionEditorState extends State<_SessionEditor> {
       error = null;
     });
     try {
-      await FirebaseFunctions.instance
-          .httpsCallable('proposeMentorshipSession')
-          .call({
-            'mentorshipId': widget.mentorshipId,
-            'id': widget.id,
-            'version': widget.data?['version'] ?? 0,
-            'title': title.text.trim(),
-            'goals': goals.text.trim(),
-            'startsAt': start.toUtc().toIso8601String(),
-            'durationMinutes': duration,
-            'mode': mode,
-            'location': location.text.trim(),
-            'meetingUrl': link.text.trim(),
-          });
+      await campusAction('proposeMentorshipSession', {
+        'mentorshipId': widget.mentorshipId,
+        'id': widget.id,
+        'version': widget.data?['version'] ?? 0,
+        'title': title.text.trim(),
+        'goals': goals.text.trim(),
+        'startsAt': start.toUtc().toIso8601String(),
+        'durationMinutes': duration,
+        'mode': mode,
+        'location': location.text.trim(),
+        'meetingUrl': link.text.trim(),
+      });
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
         setState(() {
           busy = false;
-          error = e is FirebaseException
+          error = e is CampusException
               ? e.message
               : 'Unable to propose a session. Please try again.';
         });

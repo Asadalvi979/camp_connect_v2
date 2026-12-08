@@ -1,25 +1,23 @@
+import '../backend/campus_backend.dart';
 import 'administration.dart';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'messaging.dart';
 import 'projects.dart';
 import 'ui_components.dart';
 
-CollectionReference<Map<String, dynamic>> notificationCollection(String uid) =>
-    FirebaseFirestore.instance.collection('accounts/$uid/notifications');
+CampusQuery notificationCollection(String uid) =>
+    campusStore.collection('accounts/$uid/notifications');
 
 class NotificationsBell extends StatelessWidget {
   const NotificationsBell({super.key});
   @override
   Widget build(BuildContext context) {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = campusAuth.currentUser?.id;
     if (uid == null) return const SizedBox.shrink();
-    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance.doc('accounts/$uid').snapshots(),
+    return StreamBuilder<CampusRecord>(
+      stream: campusStore.doc('accounts/$uid').snapshots(),
       builder: (context, account) {
         if (account.hasData && account.data!.data()?['status'] != 'Active') {
           return IconButton(
@@ -31,7 +29,7 @@ class NotificationsBell extends StatelessWidget {
             ),
           );
         }
-        return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        return StreamBuilder<CampusRows>(
           stream: notificationCollection(uid)
               .where('read', isEqualTo: false)
               .limit(100)
@@ -83,9 +81,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
       // A fixed snapshot of IDs means notifications arriving during this operation
       // remain unread. Requests are bounded even after loading many pages.
       for (int i = 0; i < ids.length; i += 100) {
-        await FirebaseFunctions.instance
-            .httpsCallable('markNotificationsRead')
-            .call({'ids': ids.sublist(i, (i + 100).clamp(0, ids.length))});
+        await campusAction('markNotificationsRead', {
+          'ids': ids.sublist(i, (i + 100).clamp(0, ids.length)),
+        });
       }
       return true;
     } catch (e) {
@@ -93,8 +91,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              e is FirebaseException
-                  ? e.message ?? 'Could not mark notifications. Retry.'
+              e is CampusException
+                  ? e.message
                   : 'Could not mark notifications. Retry.',
             ),
           ),
@@ -106,7 +104,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     }
   }
 
-  Future<void> open(QueryDocumentSnapshot<Map<String, dynamic>> doc) async {
+  Future<void> open(CampusRow doc) async {
     if (busy) return;
     if (doc['read'] != true && !await markRead([doc.id])) return;
     if (!mounted) return;
@@ -133,13 +131,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = campusAuth.currentUser?.id;
     if (uid == null) {
       return const Scaffold(
         body: Center(child: Text('Sign in to view notifications.')),
       );
     }
-    Query<Map<String, dynamic>> query = notificationCollection(uid);
+    CampusQuery query = notificationCollection(uid);
     if (unreadOnly) query = query.where('read', isEqualTo: false);
     return Scaffold(
       appBar: AppBar(title: const Text('Notifications')),
@@ -196,7 +194,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
               ),
               if (busy) const LinearProgressIndicator(),
               Expanded(
-                child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                child: StreamBuilder<CampusRows>(
                   stream: query
                       .orderBy('createdAt', descending: true)
                       .limit(limit)
@@ -357,7 +355,7 @@ class _MentorshipNotificationDetailState
   Future<void> respond(String action) async {
     setState(() => busy = true);
     try {
-      await FirebaseFunctions.instance.httpsCallable('respondMentorship').call({
+      await campusAction('respondMentorship', {
         'id': widget.id,
         'action': action,
       });
@@ -366,8 +364,8 @@ class _MentorshipNotificationDetailState
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              e is FirebaseException
-                  ? e.message ?? 'Please retry.'
+              e is CampusException
+                  ? e.message
                   : 'Request failed. Please retry.',
             ),
           ),
@@ -381,10 +379,8 @@ class _MentorshipNotificationDetailState
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Mentorship request')),
-    body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
-          .doc('mentorshipRequests/${widget.id}')
-          .snapshots(),
+    body: StreamBuilder<CampusRecord>(
+      stream: campusStore.doc('mentorshipRequests/${widget.id}').snapshots(),
       builder: (context, snapshot) {
         if (snapshot.hasError || snapshot.hasData && !snapshot.data!.exists) {
           return const Center(
@@ -395,7 +391,7 @@ class _MentorshipNotificationDetailState
           return const CampusLoading();
         }
         final d = snapshot.data!.data()!,
-            incoming = d['mentorId'] == FirebaseAuth.instance.currentUser?.uid;
+            incoming = d['mentorId'] == campusAuth.currentUser?.id;
         return Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 700),

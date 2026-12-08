@@ -1,0 +1,440 @@
+import test from 'node:test';
+import { createHash } from 'node:crypto';
+import {
+  assert,
+  call,
+  checkWriteDenied,
+  db,
+  denied,
+  identity,
+  ok,
+  suffix,
+  Timestamp,
+  visible,
+} from './database.mjs';
+
+test('registration, approval and cross-feature access', async () => {
+  const [student, wrongDomain, duplicate, alumni, signedAdmin] = await Promise.all([
+    identity('student'),
+    identity('wrong'),
+    identity('duplicate'),
+    identity('alumni'),
+    identity('admin', true),
+  ]);
+  wrongDomain.email = 'wrong@example.com';
+  const input = { name: 'Student Test', cmsId: 'F24-BSSE-4321', category: 'Student', semester: 4 };
+  await denied('registerAccount', wrongDomain, input, 'INVALID_ARGUMENT');
+  await denied('registerAccount', { ...student, emailConfirmed: false }, input, 'FAILED_PRECONDITION');
+  assert.equal((await ok('registerAccount', student, input)).status, 'Active');
+  assert.equal((await ok('registerAccount', student, input)).status, 'Active');
+  await denied('registerAccount', duplicate, input, 'ALREADY_EXISTS');
+  alumni.email = 'alumni@example.com';
+  assert.equal(
+    (await ok('registerAccount', alumni, {
+      ...input,
+      cmsId: 'F20-BSSE-4321',
+      category: 'Alumni',
+      degree: 'BSSE',
+      graduationYear: '2024',
+    })).status,
+    'Pending Admin Review',
+  );
+  await denied('reviewAlumni', student, { uid: alumni.uid, decision: 'approve' }, 'PERMISSION_DENIED');
+  assert.equal(
+    (await ok('reviewAlumni', signedAdmin, { uid: alumni.uid, decision: 'approve' })).status,
+    'Active',
+  );
+  const profile = {
+    name: 'Updated Student',
+    department: 'Software Engineering',
+    bio: 'Building campus apps',
+    skills: 'Flutter',
+    company: '',
+    jobTitle: '',
+    status: 'Active',
+    semester: 8,
+  };
+  assert.equal((await call('saveProfile', student, profile)).result.saved, true);
+  assert.equal((await db.doc(`accounts/${student.uid}`).get()).data().semester, 4);
+  assert.equal(
+    (await call('createCommunity', student, { name: 'Denied', description: 'Denied', operationId: suffix }))
+      .error.status,
+    'PERMISSION_DENIED',
+  );
+  const communityInput = {
+    name: `Flutter Developers ${suffix}`,
+    description: 'Learn and build together.',
+    operationId: suffix,
+  };
+  const community = (await call('createCommunity', signedAdmin, communityInput)).result.id;
+  assert.equal((await call('createCommunity', signedAdmin, communityInput)).result.id, community);
+  assert.equal(
+    (await call('setCommunityMembership', student, { communityId: community, join: true })).result.saved,
+    true,
+  );
+  assert.ok((await db.doc(`accounts/${student.uid}/memberships/${community}`).get()).exists);
+  await call('setCommunityMembership', student, { communityId: community, join: false });
+  assert.equal((await db.doc(`accounts/${student.uid}/memberships/${community}`).get()).exists, false);
+  // An admin reopens a rejected application by requesting information.
+  await db.doc(`accounts/${alumni.uid}`).update({ status: 'Rejected' });
+  assert.equal(
+    (await call('resubmitAlumni', alumni, { degree: 'BSSE', graduationYear: '2024' })).error.status,
+    'FAILED_PRECONDITION',
+  );
+  assert.equal(
+    (await call('reviewAlumni', signedAdmin, {
+      uid: alumni.uid,
+      decision: 'information',
+      reason: 'Confirm graduation year',
+    })).result.status,
+    'Needs Information',
+  );
+  assert.equal((await call('saveProfile', alumni, profile)).error.status, 'PERMISSION_DENIED');
+  assert.equal(
+    (await call('setCommunityMembership', alumni, { communityId: community, join: true })).error.status,
+    'PERMISSION_DENIED',
+  );
+  assert.equal(
+    (await call('resubmitAlumni', alumni, { degree: 'BSSE', graduationYear: '2023' })).result.submitted,
+    true,
+  );
+  assert.equal((await db.doc(`accounts/${alumni.uid}`).get()).data().status, 'Pending Admin Review');
+  assert.equal(
+    (await call('reviewAlumni', signedAdmin, { uid: alumni.uid, decision: 'approve', reason: 'Verified' }))
+      .result.status,
+    'Active',
+  );
+  const postInput = {
+    communityId: community,
+    title: 'Study circle',
+    content: 'Bring your Flutter questions.',
+    operationId: `post-${suffix}`,
+  };
+  assert.equal((await call('publishPost', alumni, postInput)).error.status, 'PERMISSION_DENIED');
+  await call('setCommunityMembership', student, { communityId: community, join: true });
+  const postId = (await call('publishPost', student, postInput)).result.postId;
+  assert.equal((await call('publishPost', student, postInput)).result.postId, postId);
+  assert.equal(
+    (await call('editPost', alumni, {
+      communityId: community,
+      postId,
+      title: 'Tampered',
+      content: 'Tampered',
+    })).error.status,
+    'PERMISSION_DENIED',
+  );
+  assert.equal(
+    (await call('addComment', student, {
+      communityId: community,
+      postId,
+      content: 'Count me in.',
+      operationId: `comment-${suffix}`,
+    })).result.commentId.length,
+    64,
+  );
+  assert.equal(
+    (await call('setPostReaction', student, { communityId: community, postId, helpful: true })).result.saved,
+    true,
+  );
+  assert.equal(
+    (await call('reportPost', alumni, { communityId: community, postId, reason: 'Spam' })).result.submitted,
+    true,
+  );
+  const reportId = createHash('sha256').update(`${alumni.uid}:${community}:${postId}`).digest('hex');
+  assert.equal(
+    (await call('moderatePost', student, { reportId, decision: 'remove' })).error.status,
+    'PERMISSION_DENIED',
+  );
+  assert.equal(
+    (await call('moderatePost', signedAdmin, { reportId, decision: 'remove' })).result.reviewed,
+    true,
+  );
+  assert.equal((await db.doc(`communities/${community}/posts/${postId}`).get()).data().status, 'Removed');
+  // Deleted content must be inaccessible even by its exact document URL.
+  const readDocument = (path) => visible(student, path);
+  assert.equal(await readDocument(`communities/${community}/posts/${postId}`), false);
+  const ownPost =
+    (await call('publishPost', student, { ...postInput, operationId: `delete-${suffix}` })).result.postId;
+  const ownPath = `communities/${community}/posts/${ownPost}`;
+  assert.equal(await readDocument(ownPath), true);
+  const ownComment = (await call('addComment', student, {
+    communityId: community,
+    postId: ownPost,
+    content: 'Temporary',
+    operationId: `delete-comment-${suffix}`,
+  })).result.commentId;
+  assert.equal(
+    (await call('editComment', student, {
+      communityId: community,
+      postId: ownPost,
+      commentId: ownComment,
+      remove: true,
+      content: '',
+    })).result.saved,
+    true,
+  );
+  assert.equal(await readDocument(`${ownPath}/comments/${ownComment}`), false);
+  // This matches the UI delete payload, which intentionally has no title.
+  assert.equal(
+    (await call('editPost', student, { communityId: community, postId: ownPost, remove: true, content: '' }))
+      .result.saved,
+    true,
+  );
+  assert.equal(await readDocument(ownPath), false);
+  assert.equal(await visible(student, 'accounts/' + alumni.uid), false);
+  const directory = (await call('listMentors', student, {})).result;
+  assert.ok(directory.mentors.some((m) => m.id === alumni.uid));
+  assert.ok(directory.mentors.every((m) => !('email' in m) && !('cmsId' in m)));
+  assert.equal(
+    (await call('requestMentorship', student, { mentorId: student.uid, message: 'Self' })).error.status,
+    'INVALID_ARGUMENT',
+  );
+  const mentorshipInput = { mentorId: alumni.uid, message: 'Please guide me on Flutter.' };
+  const mentorshipId = (await call('requestMentorship', student, mentorshipInput)).result.id;
+  assert.equal((await call('requestMentorship', student, mentorshipInput)).error.status, 'ALREADY_EXISTS');
+  assert.equal(
+    (await call('respondMentorship', student, { id: mentorshipId, action: 'accept' })).error.status,
+    'PERMISSION_DENIED',
+  );
+  const readMentorship = (person) => visible(person, 'mentorshipRequests/' + mentorshipId);
+  assert.equal(await readMentorship(student), true);
+  assert.equal(await readMentorship(alumni), true);
+  await db.doc(`accounts/${duplicate.uid}`).set({
+    status: 'Active',
+    category: 'Junior Student',
+    name: 'Unrelated',
+  });
+  assert.equal(await readMentorship(duplicate), false);
+  assert.equal(
+    (await call('respondMentorship', student, { id: mentorshipId, action: 'cancel' })).result.saved,
+    true,
+  );
+  await call('requestMentorship', student, mentorshipInput);
+  assert.equal(
+    (await call('respondMentorship', alumni, { id: mentorshipId, action: 'reject' })).result.saved,
+    true,
+  );
+  assert.equal(
+    (await call('requestMentorship', student, mentorshipInput)).error.status,
+    'FAILED_PRECONDITION',
+  );
+  await db.doc(`mentorshipRequests/${mentorshipId}`).update({
+    updatedAt: Timestamp.fromMillis(Date.now() - 8 * 86400000),
+  });
+  await call('requestMentorship', student, mentorshipInput);
+  assert.equal(
+    (await call('respondMentorship', alumni, { id: mentorshipId, action: 'accept' })).result.saved,
+    true,
+  );
+  assert.equal(
+    (await db.doc(`mentorshipRequests/${mentorshipId}`).get()).data().conversationAuthorized,
+    true,
+  );
+  assert.equal(
+    (await call('respondMentorship', student, { id: mentorshipId, action: 'cancel' })).error.status,
+    'FAILED_PRECONDITION',
+  );
+  await call('setMentorshipAvailability', alumni, { available: false });
+  assert.equal(
+    (await call('requestMentorship', duplicate, mentorshipInput)).error.status,
+    'FAILED_PRECONDITION',
+  );
+  assert.equal(
+    (await call('setMentorshipAvailability', student, { available: true })).error.status,
+    'PERMISSION_DENIED',
+  );
+  // Senior students are eligible mentors under the approved expanded scope.
+  await db.doc(`accounts/${duplicate.uid}`).update({ category: 'Senior Student' });
+  assert.equal((await call('setMentorshipAvailability', duplicate, { available: true })).result.saved, true);
+  for (let i = 0; i < 5; i++) {
+    await db.doc(`mentorshipRequests/limit-${suffix}-${i}`).set({
+      requesterId: student.uid,
+      mentorId: `other-${i}`,
+      status: 'Pending',
+    });
+  }
+  assert.equal(
+    (await call('requestMentorship', student, { mentorId: duplicate.uid, message: 'Guidance' })).error.status,
+    'RESOURCE_EXHAUSTED',
+  );
+  for (let i = 0; i < 5; i++) {
+    await db.runTransaction(async (tx) => tx.delete(db.doc(`mentorshipRequests/limit-${suffix}-${i}`)));
+  }
+  const seniorRequest =
+    (await call('requestMentorship', student, { mentorId: duplicate.uid, message: 'Guidance' })).result.id;
+  assert.equal(
+    (await call('respondMentorship', duplicate, { id: seniorRequest, action: 'accept' })).result.saved,
+    true,
+  );
+  await checkWriteDenied(student, `mentorshipRequests/${seniorRequest}`);
+  const mentoringChat = (await call('openConversation', student, { peerId: alumni.uid })).result.id;
+  assert.equal((await db.doc(`conversations/${mentoringChat}`).get()).data().status, 'Accepted');
+  const peer = await identity(`chat-${suffix}@example.com`);
+  await db.doc(`accounts/${peer.uid}`).set({
+    name: 'Chat Peer',
+    category: 'Junior Student',
+    status: 'Active',
+  });
+  const chat =
+    (await call('openConversation', student, { peerId: peer.uid, intro: 'Can we discuss a campus project?' }))
+      .result.id;
+  const payload = { id: chat, content: 'Hello from campus', operationId: `message-${suffix}` };
+  assert.equal((await call('sendMessage', student, payload)).error.status, 'PERMISSION_DENIED');
+  assert.equal(
+    (await call('respondMessageRequest', student, { id: chat, decision: 'accept' })).error.status,
+    'PERMISSION_DENIED',
+  );
+  assert.equal(
+    (await call('respondMessageRequest', peer, { id: chat, decision: 'accept' })).result.saved,
+    true,
+  );
+  const sent = (await call('sendMessage', student, payload)).result.messageId;
+  assert.equal((await call('sendMessage', student, payload)).result.messageId, sent);
+  assert.equal((await db.doc(`conversations/${chat}`).get()).data().incomingTotals[peer.uid], 1);
+  await call('sendMessage', student, { ...payload, operationId: `second-${suffix}` });
+  await call('markConversationRead', peer, { id: chat, seen: 1 });
+  const counters = (await db.doc(`conversations/${chat}`).get()).data();
+  assert.equal(counters.incomingTotals[peer.uid] - counters.readTotals[peer.uid], 1);
+  assert.equal(await visible(peer, `conversations/${chat}/messages/${sent}`), true);
+  assert.equal(await visible(alumni, `conversations/${chat}`), false);
+  assert.equal(await visible(alumni, `conversations/${chat}/messages/${sent}`), false);
+  assert.equal((await call('sendMessage', alumni, payload)).error.status, 'PERMISSION_DENIED');
+  await call('setConversationBlock', peer, { id: chat, blocked: true });
+  await call('setConversationBlock', student, { id: chat, blocked: false });
+  assert.equal(
+    (await call('sendMessage', student, { ...payload, operationId: 'blocked' })).error.status,
+    'PERMISSION_DENIED',
+  );
+  assert.equal(
+    (await call('sendMessage', peer, { ...payload, operationId: 'blocked-peer' })).error.status,
+    'PERMISSION_DENIED',
+  );
+  assert.equal(
+    (await call('openConversation', student, { peerId: peer.uid, intro: 'Bypass block' })).error.status,
+    'PERMISSION_DENIED',
+  );
+  await call('setConversationBlock', peer, { id: chat, blocked: false });
+  assert.ok((await call('sendMessage', peer, { ...payload, operationId: 'reply' })).result.messageId);
+  await call('reportMessage', peer, { id: chat, messageId: sent, reason: 'Spam' });
+  const messageReport = createHash('sha256').update(`message:${peer.uid}:${chat}:${sent}`).digest('hex');
+  assert.equal(
+    (await call('moderateMessage', student, { reportId: messageReport, decision: 'remove' })).error.status,
+    'PERMISSION_DENIED',
+  );
+  assert.equal(
+    (await call('moderateMessage', signedAdmin, { reportId: messageReport, decision: 'remove' })).result
+      .reviewed,
+    true,
+  );
+  assert.equal((await db.doc(`conversations/${chat}/messages/${sent}`).get()).data().removed, true);
+  const rejectedChat =
+    (await call('openConversation', peer, { peerId: alumni.uid, intro: 'Hello' })).result.id;
+  await call('respondMessageRequest', alumni, { id: rejectedChat, decision: 'reject' });
+  assert.equal(
+    (await call('sendMessage', peer, {
+      id: rejectedChat,
+      content: 'Bypass rejection',
+      operationId: 'rejected',
+    })).error.status,
+    'PERMISSION_DENIED',
+  );
+  await checkWriteDenied(peer, `conversations/${rejectedChat}`);
+  const resourceId = `resource-${suffix}`;
+  const resource = {
+    id: resourceId,
+    title: 'Programming notes',
+    description: 'Week one notes',
+    course: 'BSSE',
+    semester: 2,
+    url: 'https://drive.google.com/file/d/abcdefghijk123/view?usp=sharing&resourcekey=0-key',
+  };
+  for (
+    const url of [
+      'javascript:alert(1)',
+      'https://drive.google.com.evil.test/file/d/abcdefghijk123/view',
+      'https://drive.google.com/drive/folders/abcdefghijk123',
+      'https://user:password@drive.google.com/file/d/abcdefghijk123/view',
+    ]
+  ) {
+    assert.equal(
+      (await call('saveResource', student, { ...resource, url })).error.status,
+      'INVALID_ARGUMENT',
+    );
+  }
+  assert.equal(
+    (await call('saveResource', student, { ...resource, semester: 9 })).error.status,
+    'INVALID_ARGUMENT',
+  );
+  assert.equal((await call('saveResource', wrongDomain, resource)).error.status, 'PERMISSION_DENIED');
+  assert.equal((await call('saveResource', student, resource)).result.id, resourceId);
+  assert.equal(
+    (await db.doc(`resources/${resourceId}`).get()).data().url,
+    'https://drive.google.com/file/d/abcdefghijk123/view?resourcekey=0-key',
+  );
+  assert.equal(
+    (await call('saveResource', peer, { ...resource, title: 'Unauthorized edit' })).error.status,
+    'PERMISSION_DENIED',
+  );
+  assert.equal((await call('removeResource', peer, { id: resourceId })).error.status, 'PERMISSION_DENIED');
+  assert.equal(
+    (await call('saveResource', student, { ...resource, title: 'Updated notes' })).result.id,
+    resourceId,
+  );
+  assert.equal(await visible(peer, `resources/${resourceId}`), true);
+  assert.equal(await visible(wrongDomain, `resources/${resourceId}`), false);
+  await checkWriteDenied(student, `resources/${resourceId}`);
+  assert.equal(
+    (await call('reportResource', peer, { id: resourceId, reason: 'Broken link' })).result.submitted,
+    true,
+  );
+  await call('reportResource', peer, { id: resourceId, reason: 'Duplicate' });
+  const resourceReport = createHash('sha256').update(`resource:${peer.uid}:${resourceId}`).digest('hex');
+  assert.equal((await db.doc(`reports/${resourceReport}`).get()).data().reason, 'Broken link');
+  assert.equal(
+    (await call('moderateResource', student, { reportId: resourceReport, decision: 'remove' })).error.status,
+    'PERMISSION_DENIED',
+  );
+  assert.equal(
+    (await call('moderateResource', signedAdmin, { reportId: resourceReport, decision: 'remove' })).result
+      .reviewed,
+    true,
+  );
+  assert.equal(await visible(peer, `resources/${resourceId}`), false);
+  assert.equal((await call('saveResource', student, resource)).error.status, 'PERMISSION_DENIED');
+  assert.equal(
+    (await call('moderateResource', signedAdmin, { reportId: resourceReport, decision: 'dismiss' })).error
+      .status,
+    'FAILED_PRECONDITION',
+  );
+  const otherResource = {
+    ...resource,
+    id: `other-${suffix}`,
+    url: 'https://drive.google.com/open?id=abcdefghijk123',
+  };
+  await call('saveResource', student, otherResource);
+  await call('reportResource', peer, { id: otherResource.id, reason: 'Check this' });
+  const dismissReport = createHash('sha256').update(`resource:${peer.uid}:${otherResource.id}`).digest('hex');
+  assert.equal(
+    (await call('moderateResource', signedAdmin, { reportId: dismissReport, decision: 'dismiss' })).result
+      .reviewed,
+    true,
+  );
+  assert.equal(await visible(peer, `resources/${otherResource.id}`), true);
+  assert.equal((await call('removeResource', student, { id: otherResource.id })).result.removed, true);
+  assert.equal(await visible(peer, `resources/${otherResource.id}`), false);
+  assert.equal(
+    (await call('getConversationContact', student, { id: chat })).result.category,
+    'Junior Student',
+  );
+  assert.equal(
+    (await call('getConversationContact', alumni, { id: chat })).error.status,
+    'PERMISSION_DENIED',
+  );
+  assert.deepEqual(Object.keys((await call('getConversationContact', student, { id: chat })).result), [
+    'name',
+    'category',
+    'department',
+    'bio',
+    'skills',
+  ]);
+});

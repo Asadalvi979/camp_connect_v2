@@ -1,5 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
+import '../backend/campus_backend.dart';
+
 import 'package:flutter/material.dart';
 
 import 'administration.dart';
@@ -68,10 +68,7 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
       final value = await widget.cache.read(
         'overview',
         () async => Map<String, dynamic>.from(
-          (await FirebaseFunctions.instance
-                  .httpsCallable('getHomeOverview')
-                  .call())
-              .data,
+          (await campusAction('getHomeOverview', {})),
         ),
         force: force,
       );
@@ -538,8 +535,8 @@ class _HomeAnnouncements extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance
+        StreamBuilder<CampusRows>(
+          stream: campusStore
               .collection('announcements')
               .where('status', isEqualTo: 'Published')
               .where('audience', arrayContains: category)
@@ -556,20 +553,19 @@ class _HomeAnnouncements extends StatelessWidget {
             if (!s.hasData) return const LinearProgressIndicator();
             final docs =
                 s.data!.docs.where((d) {
-                  final expiry = d.data()['expiresAt'] as Timestamp?;
-                  return expiry == null ||
-                      expiry.toDate().isAfter(DateTime.now());
+                  final expiry = d.data()['expiresAt'] as DateTime?;
+                  return expiry == null || expiry.isAfter(DateTime.now());
                 }).toList()..sort((a, b) {
                   final rank =
                       (b.data()['priority'] == 'Urgent' ? 1 : 0) -
                       (a.data()['priority'] == 'Urgent' ? 1 : 0);
                   return rank != 0
                       ? rank
-                      : ((b.data()['publishedAt'] as Timestamp?)
+                      : ((b.data()['publishedAt'] as DateTime?)
                                     ?.millisecondsSinceEpoch ??
                                 0)
                             .compareTo(
-                              (a.data()['publishedAt'] as Timestamp?)
+                              (a.data()['publishedAt'] as DateTime?)
                                       ?.millisecondsSinceEpoch ??
                                   0,
                             );

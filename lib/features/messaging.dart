@@ -1,6 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import '../backend/campus_backend.dart';
+
 import 'package:flutter/material.dart';
 
 import 'ui_components.dart';
@@ -8,7 +7,7 @@ import 'message_components.dart';
 import 'profile_components.dart';
 
 Future<dynamic> messageCall(String name, Map<String, dynamic> data) async =>
-    (await FirebaseFunctions.instance.httpsCallable(name).call(data)).data;
+    (await campusAction(name, data));
 Future<void> openMemberChat(
   BuildContext context,
   String peerId, {
@@ -29,9 +28,7 @@ Future<void> openMemberChat(
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            e is FirebaseException
-                ? e.message ?? 'Please retry.'
-                : 'Unable to open conversation.',
+            e is CampusException ? e.message : 'Unable to open conversation.',
           ),
         ),
       );
@@ -97,18 +94,16 @@ class MessagesWorkspace extends StatefulWidget {
 }
 
 class _MessagesWorkspaceState extends State<MessagesWorkspace> {
-  final uid = FirebaseAuth.instance.currentUser!.uid;
+  final uid = campusAuth.currentUser!.id;
   String filter = 'All', search = '';
   int limit = 30;
-  late Stream<QuerySnapshot<Map<String, dynamic>>> conversations =
-      conversationQuery();
-  Stream<QuerySnapshot<Map<String, dynamic>>> conversationQuery() =>
-      FirebaseFirestore.instance
-          .collection('conversations')
-          .where('participants', arrayContains: uid)
-          .orderBy('updatedAt', descending: true)
-          .limit(limit)
-          .snapshots();
+  late Stream<CampusRows> conversations = conversationQuery();
+  Stream<CampusRows> conversationQuery() => campusStore
+      .collection('conversations')
+      .where('participants', arrayContains: uid)
+      .orderBy('updatedAt', descending: true)
+      .limit(limit)
+      .snapshots();
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -145,7 +140,7 @@ class _MessagesWorkspaceState extends State<MessagesWorkspace> {
         ],
       ),
       const SizedBox(height: 16),
-      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      StreamBuilder<CampusRows>(
         stream: conversations,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
@@ -327,7 +322,7 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
             if (error != null) TextButton(onPressed: load, child: Text(error!)),
             for (final member in members.where(
               (m) =>
-                  m['id'] != FirebaseAuth.instance.currentUser!.uid &&
+                  m['id'] != campusAuth.currentUser!.id &&
                   '${m['name']} ${m['department']}'.toLowerCase().contains(
                     search.toLowerCase(),
                   ),
@@ -374,7 +369,7 @@ class ConversationScreen extends StatefulWidget {
 
 class _ConversationScreenState extends State<ConversationScreen>
     with WidgetsBindingObserver {
-  final uid = FirebaseAuth.instance.currentUser!.uid;
+  final uid = campusAuth.currentUser!.id;
   final composer = TextEditingController();
   String? error, operationId, pendingText, replyTo, pendingReply, failureCode;
   final scroll = ScrollController();
@@ -382,17 +377,15 @@ class _ConversationScreenState extends State<ConversationScreen>
   int? initialRead;
   int latestSequence = 0;
   late final contact = messageCall('getConversationContact', {'id': widget.id});
-  late final conversationStream = FirebaseFirestore.instance
+  late final conversationStream = campusStore
       .doc('conversations/${widget.id}')
       .snapshots();
-  late Stream<QuerySnapshot<Map<String, dynamic>>> messageStream =
-      messageQuery();
-  Stream<QuerySnapshot<Map<String, dynamic>>> messageQuery() =>
-      FirebaseFirestore.instance
-          .collection('conversations/${widget.id}/messages')
-          .orderBy('sequence', descending: true)
-          .limit(limit)
-          .snapshots();
+  late Stream<CampusRows> messageStream = messageQuery();
+  Stream<CampusRows> messageQuery() => campusStore
+      .collection('conversations/${widget.id}/messages')
+      .orderBy('sequence', descending: true)
+      .limit(limit)
+      .snapshots();
 
   @override
   void initState() {
@@ -415,10 +408,7 @@ class _ConversationScreenState extends State<ConversationScreen>
     if (busy) return;
     final content = pendingText ?? composer.text.trim();
     if (content.isEmpty) return;
-    operationId ??= FirebaseFirestore.instance
-        .collection('operations')
-        .doc()
-        .id;
+    operationId ??= campusStore.collection('operations').doc().id;
     pendingText = content;
     pendingReply ??= replyTo;
     if (await call('sendMessage', {
@@ -529,11 +519,10 @@ class _ConversationScreenState extends State<ConversationScreen>
       await messageCall(name, {'id': widget.id, ...fields});
       return true;
     } catch (e) {
-      failureCode = e is FirebaseException ? e.code : null;
+      failureCode = e is CampusException ? e.code : null;
       if (mounted) {
         setState(
-          () =>
-              error = e is FirebaseException ? e.message : 'Please try again.',
+          () => error = e is CampusException ? e.message : 'Please try again.',
         );
       }
       return false;
@@ -607,7 +596,7 @@ class _ConversationScreenState extends State<ConversationScreen>
     String peer,
     String name,
     bool blocked,
-  ) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+  ) => StreamBuilder<CampusRows>(
     stream: messageStream,
     builder: (context, snapshot) {
       if (snapshot.hasError) {
@@ -679,10 +668,9 @@ class _ConversationScreenState extends State<ConversationScreen>
                 final doc = docs[index],
                     d = doc.data(),
                     mine = d['senderId'] == uid;
-                final date = (d['createdAt'] as Timestamp).toDate();
+                final date = (d['createdAt'] as DateTime);
                 final older = index + 1 < docs.length
-                    ? (docs[index + 1].data()['createdAt'] as Timestamp)
-                          .toDate()
+                    ? (docs[index + 1].data()['createdAt'] as DateTime)
                     : null;
                 final newDay =
                     older == null ||
@@ -787,9 +775,7 @@ class _ConversationScreenState extends State<ConversationScreen>
     ),
   );
   @override
-  Widget build(
-    BuildContext context,
-  ) => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+  Widget build(BuildContext context) => StreamBuilder<CampusRecord>(
     stream: conversationStream,
     builder: (context, snapshot) {
       if (snapshot.hasError || !snapshot.hasData || !snapshot.data!.exists) {
@@ -1053,9 +1039,8 @@ class LiveMessageQuote extends StatefulWidget {
 }
 
 class _LiveMessageQuoteState extends State<LiveMessageQuote> {
-  late Stream<DocumentSnapshot<Map<String, dynamic>>> source = query();
-  Stream<DocumentSnapshot<Map<String, dynamic>>> query() => FirebaseFirestore
-      .instance
+  late Stream<CampusRecord> source = query();
+  Stream<CampusRecord> query() => campusStore
       .doc(
         'conversations/${widget.conversationId}/messages/${widget.messageId}',
       )
@@ -1070,25 +1055,24 @@ class _LiveMessageQuoteState extends State<LiveMessageQuote> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: source,
-        builder: (_, snapshot) {
-          final message = snapshot.data?.data();
-          return MessageQuote(
-            author: message == null
-                ? 'Reply'
-                : message['senderId'] == widget.uid
-                ? 'You'
-                : widget.peerName,
-            content: snapshot.hasError
-                ? 'Original message unavailable'
-                : !snapshot.hasData
-                ? 'Loading original message…'
-                : message == null || message['removed'] == true
-                ? 'Original message unavailable'
-                : message['content'],
-          );
-        },
+  Widget build(BuildContext context) => StreamBuilder<CampusRecord>(
+    stream: source,
+    builder: (_, snapshot) {
+      final message = snapshot.data?.data();
+      return MessageQuote(
+        author: message == null
+            ? 'Reply'
+            : message['senderId'] == widget.uid
+            ? 'You'
+            : widget.peerName,
+        content: snapshot.hasError
+            ? 'Original message unavailable'
+            : !snapshot.hasData
+            ? 'Loading original message…'
+            : message == null || message['removed'] == true
+            ? 'Original message unavailable'
+            : message['content'],
       );
+    },
+  );
 }

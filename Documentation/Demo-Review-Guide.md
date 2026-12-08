@@ -1,29 +1,6 @@
 # Demo accounts and review data
 
-These fictional accounts work only in the local `demo-campconnect` Firebase
-emulators. They are preverified test fixtures; the `.test` emails do not change
-the real registration domain policy, and the seed does not send email.
-
-## Start and seed
-
-From the project root, with dependencies installed:
-
-```bash
-npm --prefix functions ci
-npx firebase-tools@15.37.0 emulators:start --project demo-campconnect --only auth,firestore,functions
-```
-
-Keep that terminal running. In another terminal:
-
-```bash
-npm --prefix functions run seed:demo
-flutter run -d chrome --dart-define=EMULATOR_HOST=127.0.0.1
-```
-
-The seed command sets its own local emulator host defaults. If inherited host
-variables point elsewhere, it refuses to run rather than changing the target.
-For the Android emulator, run the app with `EMULATOR_HOST=10.0.2.2`; run the seed
-command on the computer hosting Firebase, not inside Android.
+Start the local Supabase stack and serve the campus Edge Function using the [project setup](../README.md#run-locally). Seed the running database with `npm run demo --prefix supabase`. Each address below belongs to a fictional, email-confirmed local account.
 
 ## Login accounts
 
@@ -61,39 +38,6 @@ a demo password, the seed does not reset it; use your changed password.
    harmless sample report; reactivate Zain under Manage members; edit/publish the
    draft campus workshop announcement. Sign in as those members to see outcomes.
 
-## Re-running and preserving data
+## Preserving your demo
 
-`seed:demo` uses stable fixture IDs and a progress manifest. A completed rerun
-preserves edits, approvals, read flags, passwords and other review decisions;
-it does not reset or delete existing data. Pre-existing non-demo account/email,
-CMS, community-name or fixture-ID collisions stop the initial seed. Failed runs
-can resume after the cause is fixed. An abruptly interrupted process holds its
-seed lease for up to five minutes. Do not delete the seed manifest manually.
-
-Firebase emulator data is normally temporary. To keep this review dataset,
-export it **while the emulators are running**:
-
-```bash
-npx firebase-tools@15.37.0 emulators:export .firebase/demo-review --project demo-campconnect
-```
-
-On later starts use:
-
-```bash
-npx firebase-tools@15.37.0 emulators:start --project demo-campconnect --only auth,firestore,functions --import=.firebase/demo-review --export-on-exit=.firebase/demo-review
-```
-
-Import Auth and Firestore together. A Firestore-only import can contain the seed
-manifest without the login accounts. `.firebase/` is ignored by Git. To begin a
-fresh disposable review dataset, stop the emulators and start without `--import`,
-then run the seed command; this does not erase an exported dataset on disk.
-
-## Implementation
-
-Only local Auth, Firestore and callable Functions endpoints are used, with a
-fixed demo project ID. Auth/profile/identity fixtures are created by the trusted
-local script; collaborative content and admin actions use the app's actual
-callables, producing real counters, application states, notifications and audit
-records. Resources are the explicit fixture-only exception for missing file
-links; normal resource creation still requires a valid Drive URL. No hosted demo
-or production deployment is performed by this command.
+Running the seed again preserves existing changes. Use `supabase stop` to stop the local stack and `supabase start` to resume it. Running `supabase db reset` explicitly discards local campus data. After a reset, run the demo command again for fresh fixtures.

@@ -148,7 +148,7 @@ class EmptyPanel extends StatelessWidget {
 
 String campusTime(dynamic timestamp) {
   if (timestamp == null) return '';
-  final d = timestamp.toDate().toLocal() as DateTime;
+  final d = (timestamp as DateTime).toLocal();
   return '${d.day}/${d.month} · ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 }
 

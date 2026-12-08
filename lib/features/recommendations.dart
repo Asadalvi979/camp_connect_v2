@@ -1,4 +1,5 @@
-import 'package:cloud_functions/cloud_functions.dart';
+import '../backend/campus_backend.dart';
+
 import 'package:flutter/material.dart';
 
 import 'community_discussion.dart';
@@ -13,12 +14,8 @@ Future<Map<String, dynamic>> fetchRecommendations(
   bool force = false,
 }) => cache.read(
   'recommendations',
-  () async => Map<String, dynamic>.from(
-    (await FirebaseFunctions.instance
-            .httpsCallable('getRecommendations')
-            .call())
-        .data,
-  ),
+  () async =>
+      Map<String, dynamic>.from((await campusAction('getRecommendations', {}))),
   force: force,
 );
 
@@ -64,9 +61,11 @@ class _RecommendationsFeedState extends State<RecommendationsFeed> {
     if (busy) return;
     setState(() => busy = true);
     try {
-      await FirebaseFunctions.instance
-          .httpsCallable('setRecommendationFeedback')
-          .call({'kind': item['kind'], 'id': item['id'], 'action': action});
+      await campusAction('setRecommendationFeedback', {
+        'kind': item['kind'],
+        'id': item['id'],
+        'action': action,
+      });
       if (mounted) {
         setState(() => busy = false);
         await load();
@@ -335,20 +334,18 @@ class _InterestEditorState extends State<_InterestEditor> {
     });
     try {
       if (reset) {
-        await FirebaseFunctions.instance
-            .httpsCallable('setRecommendationFeedback')
-            .call({'action': 'reset'});
+        await campusAction('setRecommendationFeedback', {'action': 'reset'});
       } else {
-        await FirebaseFunctions.instance
-            .httpsCallable('saveRecommendationInterests')
-            .call({'interests': selected});
+        await campusAction('saveRecommendationInterests', {
+          'interests': selected,
+        });
       }
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
         setState(() {
           busy = false;
-          error = e is FirebaseFunctionsException
+          error = e is CampusException
               ? e.message
               : 'Could not save. Please retry.';
         });

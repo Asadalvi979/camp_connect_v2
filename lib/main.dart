@@ -7,32 +7,32 @@ import 'features/campus_workspace.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
+
+import 'backend/campus_backend.dart';
 
 const teal = CampusColors.teal;
 const navy = CampusColors.navy;
-const configuredEmulatorHost = String.fromEnvironment(
-  'EMULATOR_HOST',
-  defaultValue: '127.0.0.1',
-);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: const FirebaseOptions(
-      apiKey: 'demo-campconnect-api-key',
-      appId: '1:123456789:web:campconnect',
-      messagingSenderId: '123456789',
-      projectId: 'demo-campconnect',
-    ),
-  );
-  const host = configuredEmulatorHost;
-  await FirebaseAuth.instance.useAuthEmulator(host, 9099);
-  FirebaseFirestore.instance.useFirestoreEmulator(host, 8088);
-  FirebaseFunctions.instance.useFunctionsEmulator(host, 5001);
+  if (campusUrl.isEmpty || campusKey.isEmpty) {
+    runApp(
+      const MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'CampConnect setup required. Configure SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY as described in the README.',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return;
+  }
+  await initializeCampus();
   runApp(const MyApp());
 }
 
@@ -43,14 +43,6 @@ class MyApp extends StatelessWidget {
     title: 'CampConnect',
     debugShowCheckedModeBanner: false,
     theme: campusTheme(),
-    // This entry point uses Firebase emulators. Their web SDK adds a fixed
-    // warning outside Flutter; reserve space once for every route and dialog.
-    builder: (context, child) => Padding(
-      padding: EdgeInsets.only(
-        bottom: kIsWeb ? (MediaQuery.sizeOf(context).width < 600 ? 40 : 24) : 0,
-      ),
-      child: child,
-    ),
     home: const AccountFlow(),
   );
 }
@@ -98,11 +90,11 @@ class _AccountFlowState extends State<AccountFlow> {
   @override
   void initState() {
     super.initState();
-    if (Firebase.apps.isNotEmpty) {
+    if (campusInitialized) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         perform(() async {
-          final user = await FirebaseAuth.instance.authStateChanges().first;
+          final user = campusAuth.currentUser;
           if (user != null) {
             email.text = user.email ?? '';
             await refreshAccount();
@@ -142,16 +134,10 @@ class _AccountFlowState extends State<AccountFlow> {
     });
     try {
       await action();
-    } on FirebaseException catch (error) {
-      if (mounted) {
-        setState(
-          () => feedback =
-              error.code == 'network-request-failed' ||
-                  (error.message ?? '').contains('network AuthError')
-              ? 'Firebase Auth connection failed. Configured emulator: $configuredEmulatorHost:9099. Keep the emulators running. For Chrome on the same computer, use EMULATOR_HOST=127.0.0.1.'
-              : error.message ?? 'Unable to connect. Please try again.',
-        );
-      }
+    } on CampusException catch (error) {
+      if (mounted) setState(() => feedback = error.message);
+    } on AuthException catch (error) {
+      if (mounted) setState(() => feedback = error.message);
     } catch (_) {
       if (mounted) {
         setState(
@@ -164,19 +150,50 @@ class _AccountFlowState extends State<AccountFlow> {
     }
   }
 
-  Future<void> refreshAccount() async {
-    final user = FirebaseAuth.instance.currentUser!;
-    final token = await user.getIdTokenResult(true);
+  bool recoveryVerified = false;
+
+  Future<void> logout() async {
+    if (campusAuth.currentSession != null) await campusAuth.signOut();
     if (!mounted) return;
-    isAdmin = token.claims?['admin'] == true;
+    for (final controller in [
+      email,
+      password,
+      code,
+      name,
+      cms,
+      cmsNumber,
+      degree,
+      year,
+    ]) {
+      controller.clear();
+    }
+    account = null;
+    isAdmin = false;
+    showPassword = false;
+    terms = false;
+    recoveryVerified = false;
+    selectedCourse = null;
+    selectedSession = null;
+    category = 'Student';
+    semester = 1;
+    go('login');
+  }
+
+  Future<void> refreshAccount() async {
+    final user = campusAuth.currentUser!;
+    isAdmin = user.appMetadata['admin'] == true;
     if (isAdmin) {
       go('campus');
       return;
     }
-    final uid = user.uid;
-    final snapshot = await FirebaseFirestore.instance
-        .doc('accounts/$uid')
-        .get(const GetOptions(source: Source.server));
+    final ref = campusStore.doc('accounts/${user.id}');
+    var snapshot = await ref.get();
+    final saved = user.userMetadata?['registration'];
+    if (!snapshot.exists && saved is Map) {
+      if (mounted) go('register');
+      await campusAction('registerAccount', Map<String, dynamic>.from(saved));
+      snapshot = await ref.get();
+    }
     if (!mounted) return;
     setState(() {
       account = snapshot.data();
@@ -214,30 +231,35 @@ class _AccountFlowState extends State<AccountFlow> {
       return;
     }
     await perform(() async {
-      final auth = FirebaseAuth.instance;
-      if (auth.currentUser != null &&
-          auth.currentUser!.email?.toLowerCase() !=
-              email.text.trim().toLowerCase()) {
-        throw FirebaseAuthException(
-          code: 'email-mismatch',
-          message: 'Log out and register again to use another email address.',
-        );
-      }
-      if (auth.currentUser == null) {
-        await auth.createUserWithEmailAndPassword(
-          email: email.text.trim(),
-          password: password.text,
-        );
-      }
-      await FirebaseFunctions.instance.httpsCallable('registerAccount').call({
+      final address = email.text.trim();
+      final fields = {
         'name': name.text.trim(),
         'cmsId': completeCmsId,
         'category': category,
         'semester': semester,
         'degree': degree.text.trim(),
         'graduationYear': year.text.trim(),
-      });
-      if (mounted) go('otp');
+      };
+      if (campusAuth.currentUser == null) {
+        final result = await campusAuth.signUp(
+          email: address,
+          password: password.text,
+          data: {'registration': fields},
+        );
+        if (result.session == null) {
+          if (mounted) go('otp');
+          return;
+        }
+      }
+      if (campusAuth.currentUser!.email?.toLowerCase() !=
+          address.toLowerCase()) {
+        throw const CampusException(
+          'email-mismatch',
+          'Sign out before registering another email.',
+        );
+      }
+      await campusAction('registerAccount', fields);
+      await refreshAccount();
     });
   }
 
@@ -326,7 +348,11 @@ class _AccountFlowState extends State<AccountFlow> {
               initialValue: selectedSession,
               decoration: const InputDecoration(labelText: 'Session'),
               items: [
-                for (var year = DateTime.now().year + 1; year >= 2022; year--)
+                for (
+                  var year = DateTime.now().year + 1;
+                  year >= (category == 'Alumni' ? 1950 : 2022);
+                  year--
+                )
                   for (final term in ['F', 'S'])
                     DropdownMenuItem(
                       value: '$term${(year % 100).toString().padLeft(2, '0')}',
@@ -440,12 +466,7 @@ class _AccountFlowState extends State<AccountFlow> {
             ),
             action('Continue', register),
             TextButton(
-              onPressed: busy
-                  ? null
-                  : () => perform(() async {
-                      await FirebaseAuth.instance.signOut();
-                      if (mounted) go('login');
-                    }),
+              onPressed: busy ? null : () => perform(logout),
               child: const Text('Back to login'),
             ),
           ],
@@ -467,16 +488,86 @@ class _AccountFlowState extends State<AccountFlow> {
             action('Verify email', () {
               if (form.currentState!.validate()) {
                 perform(() async {
-                  await FirebaseFunctions.instance
-                      .httpsCallable('verifyEmailCode')
-                      .call({'code': code.text.trim()});
+                  await campusAuth.verifyOTP(
+                    email: email.text.trim(),
+                    token: code.text.trim(),
+                    type: OtpType.signup,
+                  );
+                  code.clear();
                   await refreshAccount();
                 });
               }
             }),
             TextButton(
-              onPressed: busy ? null : () => go('register'),
-              child: const Text('Resend code / edit details'),
+              onPressed: busy
+                  ? null
+                  : () => perform(() async {
+                      await campusAuth.resend(
+                        type: OtpType.signup,
+                        email: email.text.trim(),
+                      );
+                      if (mounted) {
+                        setState(() {
+                          feedbackSuccess = true;
+                          feedback =
+                              'A new verification code has been requested.';
+                        });
+                      }
+                    }),
+              child: const Text('Resend code'),
+            ),
+            TextButton(
+              onPressed: busy ? null : () => perform(logout),
+              child: const Text('Back to login'),
+            ),
+          ],
+        );
+      case 'recover':
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            field(
+              'Recovery code',
+              code,
+              keyboard: TextInputType.number,
+              check: (value) => RegExp(r'^\d{6}$').hasMatch(value)
+                  ? null
+                  : 'Enter the six-digit recovery code.',
+            ),
+            field(
+              'New password',
+              password,
+              secret: true,
+              check: (value) =>
+                  value.length >= 8 ? null : 'Use at least 8 characters.',
+            ),
+            action('Update password', () {
+              if (!form.currentState!.validate()) return;
+              perform(() async {
+                if (!recoveryVerified) {
+                  await campusAuth.verifyOTP(
+                    email: email.text.trim(),
+                    token: code.text.trim(),
+                    type: OtpType.recovery,
+                  );
+                  recoveryVerified = true;
+                }
+                await campusAuth.updateUser(
+                  UserAttributes(password: password.text),
+                );
+                await logout();
+                if (mounted) {
+                  setState(() {
+                    feedbackSuccess = true;
+                    feedback =
+                        'Password updated. Sign in with your new password.';
+                  });
+                }
+              });
+            }),
+            TextButton(
+              onPressed: busy ? null : () => perform(logout),
+              child: const Text('Back to login'),
             ),
           ],
         );
@@ -485,20 +576,21 @@ class _AccountFlowState extends State<AccountFlow> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
-              'Enter your account email. We will send a secure password reset link.',
+              'Enter your account email. We will send a recovery code.',
             ),
             const SizedBox(height: 24),
             field('Email address', email, keyboard: TextInputType.emailAddress),
-            action('Send reset link', () {
+            action('Send recovery code', () {
               if (form.currentState!.validate()) {
                 perform(() async {
-                  await FirebaseAuth.instance.sendPasswordResetEmail(
-                    email: email.text.trim(),
-                  );
+                  await campusAuth.resetPasswordForEmail(email.text.trim());
+                  code.clear();
+                  password.clear();
+                  if (mounted) go('recover');
                   if (mounted) {
                     setState(() {
                       feedbackSuccess = true;
-                      feedback = 'If this email has an account, a reset link has been requested.';
+                      feedback = 'If this email has an account, a recovery code has been requested.';
                     });
                   }
                 });
@@ -528,10 +620,16 @@ class _AccountFlowState extends State<AccountFlow> {
             action('Log in', () {
               if (form.currentState!.validate()) {
                 perform(() async {
-                  await FirebaseAuth.instance.signInWithEmailAndPassword(
-                    email: email.text.trim(),
-                    password: password.text,
-                  );
+                  try {
+                    await campusAuth.signInWithPassword(
+                      email: email.text.trim(),
+                      password: password.text,
+                    );
+                  } on AuthException catch (e) {
+                    if (e.code != 'email_not_confirmed') rethrow;
+                    if (mounted) go('otp');
+                    return;
+                  }
                   await refreshAccount();
                 });
               }
@@ -559,23 +657,12 @@ class _AccountFlowState extends State<AccountFlow> {
   Widget build(BuildContext context) {
     if (page == 'campus') {
       if (isAdmin && !kIsWeb) {
-        return WebAdminNotice(
-          onLogout: () => perform(() async {
-            await FirebaseAuth.instance.signOut();
-            if (mounted) go('login');
-          }),
-        );
+        return WebAdminNotice(onLogout: () => perform(logout));
       }
       return CampusWorkspace(
-        key: ValueKey(FirebaseAuth.instance.currentUser?.uid),
+        key: ValueKey(campusAuth.currentUser?.id),
         admin: isAdmin,
-        onLogout: () async {
-          await FirebaseAuth.instance.signOut();
-          if (mounted) {
-            password.clear();
-            go('login');
-          }
-        },
+        onLogout: () => perform(logout),
       );
     }
     final title = {
@@ -583,6 +670,7 @@ class _AccountFlowState extends State<AccountFlow> {
       'register': 'Join your campus',
       'otp': 'Check your inbox',
       'reset': 'Forgot your password?',
+      'recover': 'Reset your password',
       'status': account?['status'] == 'Active'
           ? 'Your campus account'
           : 'Your review is underway',
