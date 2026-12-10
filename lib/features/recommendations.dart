@@ -107,10 +107,11 @@ class _RecommendationsFeedState extends State<RecommendationsFeed> {
         communityId: item['id'],
         name: item['title'],
       ),
-      _ => MentorProfilePage(
+      'mentor' => MentorProfilePage(
         mentor: Map<String, dynamic>.from(item['mentor']),
         canRequest: true,
       ),
+      _ => throw StateError('Unsupported recommendation'),
     };
     await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
     if (!mounted) return;
@@ -121,7 +122,19 @@ class _RecommendationsFeedState extends State<RecommendationsFeed> {
   @override
   Widget build(BuildContext context) {
     final items = (data?['items'] as List? ?? [])
+        .whereType<Map>()
         .map((v) => Map<String, dynamic>.from(v))
+        .where(
+          (v) =>
+              v['id'] is String &&
+              (v['id'] as String).trim().isNotEmpty &&
+              v['title'] is String &&
+              switch (v['kind']) {
+                'resource' || 'project' || 'community' => true,
+                'mentor' => v['mentor'] is Map && v['mentor']['id'] == v['id'],
+                _ => false,
+              },
+        )
         .toList();
     return Padding(
       padding: const EdgeInsets.only(bottom: 28),
@@ -248,7 +261,7 @@ class _RecommendationsFeedState extends State<RecommendationsFeed> {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            item['reason'],
+                            item['reason'] ?? '',
                             style: const TextStyle(
                               color: campusPrimary,
                               fontSize: 12,

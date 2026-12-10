@@ -11,15 +11,18 @@ class CampusProfileHeader extends StatelessWidget {
     required this.department,
     this.jobTitle = '',
     this.company = '',
+    this.education = '',
+    this.verified = false,
   });
-  final String name, role, department, jobTitle, company;
+  final String name, role, department, jobTitle, company, education;
+  final bool verified;
 
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(24),
     decoration: BoxDecoration(
-      color: CampusColors.tint,
+      color: campusPrimary,
       borderRadius: BorderRadius.circular(12),
       border: Border.all(color: CampusColors.line),
     ),
@@ -31,7 +34,7 @@ class CampusProfileHeader extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 36,
-              backgroundColor: Colors.white,
+              backgroundColor: CampusColors.apricot,
               child: MemberAvatar(name, radius: 30),
             ),
             const SizedBox(width: 16),
@@ -42,10 +45,17 @@ class CampusProfileHeader extends StatelessWidget {
                   Text(
                     name,
                     style: Theme.of(context).textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                        ?.copyWith(color: Colors.white),
                   ),
                   const SizedBox(height: 10),
-                  StatusPill(role),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      StatusPill(role),
+                      if (verified) const StatusPill('Verified member'),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -54,6 +64,10 @@ class CampusProfileHeader extends StatelessWidget {
         if (department.trim().isNotEmpty) ...[
           const SizedBox(height: 20),
           _detail(Icons.school_outlined, department),
+        ],
+        if (education.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          _detail(Icons.history_edu_outlined, education),
         ],
         if (jobTitle.trim().isNotEmpty || company.trim().isNotEmpty) ...[
           const SizedBox(height: 10),
@@ -69,9 +83,14 @@ class CampusProfileHeader extends StatelessWidget {
   Widget _detail(IconData icon, String text) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Icon(icon, size: 18, color: campusPrimary),
+      Icon(icon, size: 18, color: CampusColors.apricot),
       const SizedBox(width: 10),
-      Expanded(child: Text(text, style: const TextStyle(height: 1.5))),
+      Expanded(
+        child: Text(
+          text,
+          style: const TextStyle(color: Colors.white, height: 1.5),
+        ),
+      ),
     ],
   );
 }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import 'campus_links.dart';
 import 'ui_components.dart';
 
 const projectCategories = [
@@ -42,6 +42,15 @@ class ProjectOverview extends StatelessWidget {
         .map((v) => v.trim())
         .where((v) => v.isNotEmpty)
         .toSet();
+    final links = <String, Uri>{
+      for (final entry in const {
+        'githubUrl': 'GitHub',
+        'figmaUrl': 'Figma',
+        'demoUrl': 'Live demo',
+      }.entries)
+        if (campusHttpsLink(data[entry.key]) case final Uri uri)
+          entry.value: uri,
+    };
     final deadline = (data['applicationDeadline'] as DateTime?);
     final count = (data['members'] as List?)?.length ?? 1;
     final slots = ((data['capacity'] as int? ?? 4) - count).clamp(0, 20);
@@ -51,7 +60,7 @@ class ProjectOverview extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: CampusColors.tint,
+            color: compact ? CampusColors.tint : campusPrimary,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Column(
@@ -61,13 +70,15 @@ class ProjectOverview extends StatelessWidget {
                 children: [
                   Icon(
                     projectCategoryIcon(data['category']),
-                    color: campusPrimary,
+                    color: compact ? campusPrimary : CampusColors.apricot,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       '${data['category'] ?? 'General'} · ${data['projectType'] ?? 'Personal'}',
-                      style: const TextStyle(color: campusPrimary),
+                      style: TextStyle(
+                        color: compact ? campusPrimary : CampusColors.apricot,
+                      ),
                     ),
                   ),
                 ],
@@ -77,7 +88,8 @@ class ProjectOverview extends StatelessWidget {
                 data['title'],
                 style: compact
                     ? Theme.of(context).textTheme.titleLarge
-                    : Theme.of(context).textTheme.headlineSmall,
+                    : Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(color: Colors.white),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -95,13 +107,15 @@ class ProjectOverview extends StatelessWidget {
               const SizedBox(height: 14),
               Text(
                 'By ${data['ownerName'] ?? 'You'}${data['ownerCategory'] == null ? '' : ' · ${data['ownerCategory']}'}',
-                style: const TextStyle(color: campusMuted),
+                style: TextStyle(color: compact ? campusMuted : Colors.white70),
               ),
               if (deadline != null) ...[
                 const SizedBox(height: 8),
                 Text(
                   'Apply by ${deadline.day}/${deadline.month}/${deadline.year} · ${TimeOfDay.fromDateTime(deadline).format(context)}',
-                  style: const TextStyle(color: campusMuted),
+                  style: TextStyle(
+                    color: compact ? campusMuted : Colors.white70,
+                  ),
                 ),
               ],
             ],
@@ -139,11 +153,7 @@ class ProjectOverview extends StatelessWidget {
           Text('Open roles', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           Text(data['roles'], style: const TextStyle(height: 1.6)),
-          if ([
-            'githubUrl',
-            'figmaUrl',
-            'demoUrl',
-          ].any((k) => (data[k] ?? '').toString().isNotEmpty)) ...[
+          if (links.isNotEmpty) ...[
             const Divider(height: 36),
             Text(
               'Project links',
@@ -154,40 +164,18 @@ class ProjectOverview extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final entry in {
-                  'githubUrl': 'GitHub',
-                  'figmaUrl': 'Figma',
-                  'demoUrl': 'Live demo',
-                }.entries)
-                  if ((data[entry.key] ?? '').toString().isNotEmpty)
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.open_in_new, size: 18),
-                      label: Text(entry.value),
-                      onPressed: preview
-                          ? null
-                          : () async {
-                              try {
-                                final uri = Uri.parse(data[entry.key]);
-                                if (uri.scheme != 'https' ||
-                                    !await launchUrl(
-                                      uri,
-                                      mode: LaunchMode.externalApplication,
-                                    )) {
-                                  throw Exception();
-                                }
-                              } catch (_) {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Unable to open this project link.',
-                                      ),
-                                    ),
-                                  );
-                                }
-                              }
-                            },
-                    ),
+                for (final entry in links.entries)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.open_in_new, size: 18),
+                    label: Text(entry.key),
+                    onPressed: preview
+                        ? null
+                        : () => openCampusLink(
+                            context,
+                            entry.value,
+                            failureMessage: 'Unable to open this project link.',
+                          ),
+                  ),
               ],
             ),
           ],

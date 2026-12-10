@@ -152,33 +152,32 @@ class _Changes {
 
 final _changes = _Changes();
 
-Stream<T> _watch<T>(String collection, Future<T> Function() fetch) {
-  late final StreamController<T> controller;
-  StreamSubscription<String?>? subscription;
-  Timer? timer, debounce;
-  bool running = false, pending = false, closed = false;
-  Future<void> refresh() async {
-    if (running) {
-      pending = true;
-      return;
-    }
-    running = true;
-    do {
-      pending = false;
-      try {
-        final value = await fetch();
-        if (!closed) controller.add(value);
-      } catch (error, stack) {
-        if (!closed) controller.addError(error, stack);
+// A cached snapshots() stream may be listened to again when a list item
+// returns to the viewport. Each subscription owns its reads and cleanup.
+Stream<T> _watch<T>(String collection, Future<T> Function() fetch) =>
+    Stream<T>.multi((controller) {
+      Timer? debounce;
+      bool running = false, pending = false, closed = false;
+      Future<void> refresh() async {
+        if (running) {
+          pending = true;
+          return;
+        }
+        running = true;
+        do {
+          pending = false;
+          try {
+            final value = await fetch();
+            if (!closed) controller.add(value);
+          } catch (error, stack) {
+            if (!closed) controller.addError(error, stack);
+          }
+        } while (pending && !closed);
+        running = false;
       }
-    } while (pending && !closed);
-    running = false;
-  }
 
-  controller = StreamController<T>(
-    onListen: () {
       _changes.attach();
-      subscription = _changes.events.stream.listen((group) {
+      final subscription = _changes.events.stream.listen((group) {
         // A parent or account change can revoke access to child records.
         if (group != null &&
             group != 'accounts' &&
@@ -189,19 +188,19 @@ Stream<T> _watch<T>(String collection, Future<T> Function() fetch) {
         debounce?.cancel();
         debounce = Timer(const Duration(milliseconds: 80), refresh);
       });
-      timer = Timer.periodic(const Duration(seconds: 60), (_) => refresh());
+      final timer = Timer.periodic(
+        const Duration(seconds: 60),
+        (_) => refresh(),
+      );
+      controller.onCancel = () {
+        closed = true;
+        timer.cancel();
+        debounce?.cancel();
+        _changes.detach();
+        return subscription.cancel();
+      };
       unawaited(refresh());
-    },
-    onCancel: () {
-      closed = true;
-      timer?.cancel();
-      debounce?.cancel();
-      subscription?.cancel();
-      _changes.detach();
-    },
-  );
-  return controller.stream;
-}
+    });
 
 class CampusRef {
   const CampusRef(this.group, this.id);

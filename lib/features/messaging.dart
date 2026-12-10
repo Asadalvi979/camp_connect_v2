@@ -28,7 +28,13 @@ Future<void> openMemberChat(
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            e is CampusException ? e.message : 'Unable to open conversation.',
+            e is CampusException &&
+                    e.code == 'invalid-argument' &&
+                    intro.trim().isEmpty
+                ? 'Add an introduction to send your first request.'
+                : e is CampusException
+                ? e.message
+                : 'Unable to open conversation.',
           ),
         ),
       );
@@ -87,8 +93,14 @@ class _ConversationContactRoleState extends State<ConversationContactRole> {
 }
 
 class MessagesWorkspace extends StatefulWidget {
-  const MessagesWorkspace({super.key, this.onOpen, this.showRequests = false});
+  const MessagesWorkspace({
+    super.key,
+    this.onOpen,
+    this.showRequests = false,
+    this.selectedId,
+  });
   final bool showRequests;
+  final String? selectedId;
   final ValueChanged<String>? onOpen;
   @override
   State<MessagesWorkspace> createState() => _MessagesWorkspaceState();
@@ -96,128 +108,184 @@ class MessagesWorkspace extends StatefulWidget {
 
 class _MessagesWorkspaceState extends State<MessagesWorkspace> {
   final uid = campusAuth.currentUser!.id;
+  final search = TextEditingController();
   late String filter = widget.showRequests ? 'Requests' : 'All';
-  String search = '';
+  static const filters = ['All', 'Unread', 'Requests', 'Blocked'];
   int limit = 30;
   late Stream<CampusRows> conversations = conversationQuery();
+
   Stream<CampusRows> conversationQuery() => campusStore
       .collection('conversations')
       .where('participants', arrayContains: uid)
       .orderBy('updatedAt', descending: true)
       .limit(limit)
       .snapshots();
+
+  void refresh() => setState(() => conversations = conversationQuery());
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  Future<void> open(String? id) async {
+    if (id != null && widget.onOpen != null) {
+      widget.onOpen!(id);
+      return;
+    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            id == null ? const NewMessageScreen() : ConversationScreen(id: id),
+      ),
+    );
+    if (mounted) refresh();
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      SectionHeading(
-        'Your conversations',
-        subtitle: 'A little guidance starts with a conversation.',
-        action: IconButton.filledTonal(
-          tooltip: 'New message',
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const NewMessageScreen()),
-          ),
-          icon: const Icon(Icons.edit_square),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: OverflowBar(
+          alignment: MainAxisAlignment.spaceBetween,
+          spacing: 8,
+          overflowSpacing: 8,
+          children: [
+            Text('Inbox', style: Theme.of(context).textTheme.headlineMedium),
+            FilledButton.icon(
+              onPressed: () => open(null),
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: const Text('New message'),
+            ),
+          ],
         ),
       ),
       TextField(
-        decoration: const InputDecoration(
-          prefixIcon: Icon(Icons.search),
-          hintText: 'Search loaded conversations',
+        controller: search,
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search),
+          hintText: 'Search conversations',
+          suffixIcon: search.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Clear search',
+                  icon: const Icon(Icons.close),
+                  onPressed: () => setState(search.clear),
+                ),
         ),
-        onChanged: (v) => setState(() => search = v),
+        onChanged: (_) => setState(() {}),
       ),
-      const SizedBox(height: 14),
-      Wrap(
-        spacing: 8,
-        children: [
-          for (final f in ['All', 'Unread', 'Requests', 'Blocked'])
-            ChoiceChip(
-              label: Text(f),
-              selected: f == filter,
-              onSelected: (_) => setState(() => filter = f),
-            ),
-        ],
-      ),
-      const SizedBox(height: 16),
+      const SizedBox(height: 12),
       StreamBuilder<CampusRows>(
         stream: conversations,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const EmptyPanel(
-              'Unable to load messages',
-              'Check your connection and try again.',
+            return CampusNotice(
+              'Conversations could not be loaded.',
+              tone: NoticeTone.warning,
+              action: TextButton(
+                onPressed: refresh,
+                child: const Text('Retry'),
+              ),
             );
           }
           if (!snapshot.hasData) {
             return const CampusLoading(label: 'Loading conversations…');
           }
-          final docs = snapshot.data!.docs.where((doc) {
-            final d = doc.data(),
-                peer = (d['participants'] as List).firstWhere((v) => v != uid);
-            final unread =
-                (d['incomingTotals'][uid] ?? 0) - (d['readTotals'][uid] ?? 0);
-            final blocked = (d['blockedBy'] as Map).values.any(
-              (v) => v == true,
-            );
-            return '${d['names'][peer]} ${d['lastMessage'] ?? ''}'
-                    .toLowerCase()
-                    .contains(search.toLowerCase()) &&
-                (filter == 'All' ||
-                    filter == 'Unread' && unread > 0 ||
-                    filter == 'Requests' && d['status'] == 'Pending' ||
-                    filter == 'Blocked' && blocked);
-          }).toList();
+          final rows = snapshot.data!.docs
+              .map((d) => _InboxConversation(d, uid))
+              .toList();
+          final counts = {
+            for (final f in filters) f: rows.where((r) => r.matches(f)).length,
+          };
+          final term = search.text.trim().toLowerCase();
+          final shown = rows
+              .where((r) => r.matches(filter) && r.matchesSearch(term))
+              .toList();
+          final hasMore = rows.length == limit;
+          final empty = switch (filter) {
+            'Requests' => (
+              'No message requests',
+              'Incoming and sent requests appear here until reviewed.',
+            ),
+            'Unread' => (
+              'All caught up',
+              'Conversations with unread messages appear here.',
+            ),
+            'Blocked' => (
+              'No blocked conversations',
+              'Blocked conversations appear here.',
+            ),
+            _ => (
+              'Your inbox is empty',
+              'Choose New message to contact a campus member.',
+            ),
+          };
           return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (docs.isEmpty)
-                const EmptyPanel(
-                  'No conversations here yet',
-                  'Start a message request or connect with an accepted mentor.',
-                ),
-              for (final doc in docs)
-                Builder(
-                  builder: (context) {
-                    final d = doc.data(),
-                        peer = (d['participants'] as List).firstWhere(
-                          (v) => v != uid,
-                        ),
-                        name = d['names'][peer] as String;
-                    final unread =
-                        (d['incomingTotals'][uid] ?? 0) -
-                        (d['readTotals'][uid] ?? 0);
-                    return ConversationTile(
-                      name: name,
-                      role: ConversationContactRole(
-                        key: ValueKey(doc.id),
-                        id: doc.id,
-                        badge: true,
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  for (final f in filters)
+                    ChoiceChip(
+                      label: Text('$f (${counts[f]})'),
+                      selected: f == filter,
+                      showCheckmark: false,
+                      selectedColor: campusPrimary,
+                      labelStyle: TextStyle(
+                        color: f == filter ? Colors.white : CampusColors.ink,
+                        fontWeight: FontWeight.w600,
                       ),
-                      preview: d['status'] == 'Accepted'
-                          ? (d['lastMessage'] == ''
-                                ? 'Say hello to your campus connection'
-                                : d['lastMessage'])
-                          : '${d['status']} · ${d['requesterId'] == uid ? 'Sent request' : 'Received request'}',
-                      time: campusTime(d['updatedAt']),
-                      unread: unread,
-                      onTap: () {
-                        if (widget.onOpen != null) {
-                          widget.onOpen!(doc.id);
-                        } else {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => ConversationScreen(id: doc.id),
-                            ),
-                          );
-                        }
-                      },
-                    );
-                  },
+                      onSelected: (_) => setState(() => filter = f),
+                    ),
+                ],
+              ),
+              if (hasMore)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    'Search and counts cover the ${rows.length} loaded conversations.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ),
-              if (snapshot.data!.docs.length == limit)
+              const SizedBox(height: 12),
+              if (shown.isEmpty)
+                EmptyPanel(
+                  term.isEmpty ? empty.$1 : 'No matching conversations',
+                  term.isEmpty
+                      ? empty.$2
+                      : 'Try another name or clear your search.',
+                  icon: Icons.forum_outlined,
+                )
+              else
+                Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      for (final r in shown) ...[
+                        if (r != shown.first)
+                          const Divider(height: 1, indent: 16, endIndent: 16),
+                        ConversationTile(
+                          key: ValueKey(r.doc.id),
+                          name: r.name,
+                          role: ConversationContactRole(id: r.doc.id),
+                          preview: r.preview,
+                          time: campusTime(r.doc['updatedAt']),
+                          unread: r.unread,
+                          selected: widget.selectedId == r.doc.id,
+                          onTap: () => open(r.doc.id),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              if (hasMore)
                 TextButton(
                   onPressed: () => setState(() {
                     limit += 30;
@@ -233,6 +301,37 @@ class _MessagesWorkspaceState extends State<MessagesWorkspace> {
   );
 }
 
+class _InboxConversation {
+  _InboxConversation(this.doc, this.uid);
+  final CampusRow doc;
+  final String uid;
+  late final peer = (doc['participants'] as List).firstWhere((id) => id != uid);
+  late final String name = doc['names'][peer] ?? 'Campus member';
+  late final int unread =
+      ((doc['incomingTotals']?[uid] as int? ?? 0) -
+              (doc['readTotals']?[uid] as int? ?? 0))
+          .clamp(0, 0x7fffffff);
+  late final blocked = (doc['blockedBy'] as Map?)?.containsValue(true) == true;
+  bool matches(String filter) => switch (filter) {
+    'Unread' => unread > 0,
+    'Requests' => doc['status'] == 'Pending',
+    'Blocked' => blocked,
+    _ => true,
+  };
+  String get preview {
+    if (blocked) return 'Messaging blocked';
+    if (doc['status'] == 'Pending') {
+      return doc['requesterId'] == uid ? 'Request sent' : 'Incoming request';
+    }
+    if (doc['status'] == 'Rejected') return 'Request declined';
+    final last = doc['lastMessage'] as String? ?? '';
+    return last.isEmpty ? 'No messages yet' : last;
+  }
+
+  bool matchesSearch(String term) =>
+      '$name ${doc['lastMessage'] ?? ''}'.toLowerCase().contains(term);
+}
+
 class NewMessageScreen extends StatefulWidget {
   const NewMessageScreen({super.key, this.peer});
   final Map<String, dynamic>? peer;
@@ -244,7 +343,8 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
   final members = <Map<String, dynamic>>[];
   final intro = TextEditingController();
   String? cursor, error;
-  String search = '';
+  final search = TextEditingController();
+  Map<String, dynamic>? recipient;
   bool busy = false;
   @override
   void initState() {
@@ -252,12 +352,13 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
     if (widget.peer == null) {
       load();
     } else {
-      members.add(widget.peer!);
+      recipient = widget.peer;
     }
   }
 
   @override
   void dispose() {
+    search.dispose();
     intro.dispose();
     super.dispose();
   }
@@ -291,75 +392,148 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('New message')),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760),
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            const SectionHeading(
-              'Connect with your campus',
-              subtitle: 'Introduce yourself. A conversation opens when your request is accepted, or when you share an accepted mentorship.',
-            ),
-            TextField(
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Search loaded members',
-              ),
-              onChanged: (v) => setState(() => search = v),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: intro,
-              maxLength: 500,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Introduce yourself',
-                hintText: 'What would you like to talk about?',
-              ),
-            ),
-            if (busy) const LinearProgressIndicator(),
-            if (error != null) TextButton(onPressed: load, child: Text(error!)),
-            for (final member in members.where(
-              (m) =>
-                  m['id'] != campusAuth.currentUser!.id &&
-                  '${m['name']} ${m['department']}'.toLowerCase().contains(
-                    search.toLowerCase(),
+  Widget build(BuildContext context) {
+    final person = recipient;
+    final term = search.text.trim().toLowerCase();
+    final results = members.where(
+      (m) =>
+          m['id'] != campusAuth.currentUser!.id &&
+          '${m['name']} ${m['department']}'.toLowerCase().contains(term),
+    );
+    return Scaffold(
+      appBar: AppBar(title: const Text('New message')),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                if (person == null) ...[
+                  const SectionHeading('Choose a recipient'),
+                  TextField(
+                    controller: search,
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search),
+                      hintText: 'Search members by name or department',
+                      suffixIcon: search.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Clear search',
+                              icon: const Icon(Icons.close),
+                              onPressed: () => setState(search.clear),
+                            ),
+                    ),
+                    onChanged: (_) => setState(() {}),
                   ),
-            ))
-              Card(
-                child: ListTile(
-                  leading: MemberAvatar(member['name']),
-                  title: Text(member['name']),
-                  subtitle: Text(
-                    '${member['category']} · ${member['department']}',
+                  const SizedBox(height: 12),
+                  if (results.isNotEmpty)
+                    Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          for (final m in results)
+                            ListTile(
+                              leading: MemberAvatar(m['name']),
+                              title: Text(m['name']),
+                              subtitle: Text(
+                                [m['category'], m['department']]
+                                    .whereType<String>()
+                                    .where((s) => s.isNotEmpty)
+                                    .join(' · '),
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () => setState(() => recipient = m),
+                            ),
+                        ],
+                      ),
+                    ),
+                  if (!busy && error == null && results.isEmpty)
+                    EmptyPanel(
+                      term.isEmpty
+                          ? 'No members available'
+                          : 'No matching members',
+                      term.isEmpty
+                          ? 'Check back for campus members.'
+                          : 'Try a different name or department.',
+                      icon: Icons.person_search_outlined,
+                    ),
+                  if (busy) const LinearProgressIndicator(),
+                  if (error != null)
+                    CampusNotice(
+                      error!,
+                      tone: NoticeTone.warning,
+                      action: TextButton(
+                        onPressed: load,
+                        child: const Text('Retry'),
+                      ),
+                    ),
+                  if (cursor != null)
+                    TextButton(
+                      onPressed: busy ? null : load,
+                      child: const Text('Load more members'),
+                    ),
+                ] else ...[
+                  Card(
+                    color: CampusColors.tint,
+                    child: ListTile(
+                      leading: MemberAvatar(person['name']),
+                      title: Text(person['name']),
+                      subtitle: Text(person['category'] ?? 'Campus member'),
+                      trailing: widget.peer == null
+                          ? IconButton(
+                              tooltip: 'Change recipient',
+                              icon: const Icon(Icons.swap_horiz),
+                              onPressed: busy
+                                  ? null
+                                  : () => setState(() => recipient = null),
+                            )
+                          : null,
+                    ),
                   ),
-                  trailing: const Icon(Icons.chat_bubble_outline),
-                  onTap: busy
-                      ? null
-                      : () async {
-                          setState(() => busy = true);
-                          await openMemberChat(
-                            context,
-                            member['id'],
-                            intro: intro.text.trim(),
-                          );
-                          if (mounted) setState(() => busy = false);
-                        },
-                ),
-              ),
-            if (cursor != null)
-              TextButton(
-                onPressed: busy ? null : load,
-                child: const Text('Load more members'),
-              ),
-          ],
+                  TextField(
+                    controller: intro,
+                    minLines: 3,
+                    maxLines: 5,
+                    maxLength: 500,
+                    enabled: !busy,
+                    decoration: const InputDecoration(
+                      labelText: 'Introduction',
+                      alignLabelWithHint: true,
+                      hintText: 'What would you like to talk about?',
+                    ),
+                  ),
+                  Text(
+                    'Add an introduction for a first request. Existing chats open directly.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 16),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton.icon(
+                      icon: const Icon(Icons.chat_bubble_outline),
+                      onPressed: busy
+                          ? null
+                          : () async {
+                              setState(() => busy = true);
+                              await openMemberChat(
+                                context,
+                                person['id'],
+                                intro: intro.text.trim(),
+                              );
+                              if (mounted) setState(() => busy = false);
+                            },
+                      label: Text(busy ? 'Opening…' : 'Open or request chat'),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class ConversationScreen extends StatefulWidget {
@@ -379,9 +553,9 @@ class _ConversationScreenState extends State<ConversationScreen>
   int? initialRead;
   int latestSequence = 0;
   late final contact = messageCall('getConversationContact', {'id': widget.id});
-  late final conversationStream = campusStore
-      .doc('conversations/${widget.id}')
-      .snapshots();
+  late var conversationStream = watchConversation();
+  Stream<CampusRecord> watchConversation() =>
+      campusStore.doc('conversations/${widget.id}').snapshots();
   late Stream<CampusRows> messageStream = messageQuery();
   Stream<CampusRows> messageQuery() => campusStore
       .collection('conversations/${widget.id}/messages')
@@ -512,6 +686,7 @@ class _ConversationScreenState extends State<ConversationScreen>
   }
 
   Future<bool> call(String name, Map<String, dynamic> fields) async {
+    if (busy) return false;
     setState(() {
       busy = true;
       error = null;
@@ -519,6 +694,12 @@ class _ConversationScreenState extends State<ConversationScreen>
     });
     try {
       await messageCall(name, {'id': widget.id, ...fields});
+      if (mounted) {
+        setState(() {
+          conversationStream = watchConversation();
+          if (name == 'sendMessage') messageStream = messageQuery();
+        });
+      }
       return true;
     } catch (e) {
       failureCode = e is CampusException ? e.code : null;
@@ -602,9 +783,13 @@ class _ConversationScreenState extends State<ConversationScreen>
     stream: messageStream,
     builder: (context, snapshot) {
       if (snapshot.hasError) {
-        return const EmptyPanel(
-          'Messages unavailable',
-          'Check your connection and try again.',
+        return CampusNotice(
+          'Messages could not be loaded.',
+          tone: NoticeTone.warning,
+          action: TextButton(
+            onPressed: () => setState(() => messageStream = messageQuery()),
+            child: const Text('Retry'),
+          ),
         );
       }
       if (!snapshot.hasData) {
@@ -616,10 +801,15 @@ class _ConversationScreenState extends State<ConversationScreen>
         markRead(incoming.first.data()['recipientSequence']);
       }
       if (docs.isEmpty) {
-        return const Center(
-          child: EmptyPanel(
-            'Your conversation starts here',
-            'Say hello and share what you would like to discuss.',
+        return Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(12),
+            child: Text(
+              blocked
+                  ? 'No message history'
+                  : 'Send the first message to $name.',
+              textAlign: TextAlign.center,
+            ),
           ),
         );
       }
@@ -757,6 +947,7 @@ class _ConversationScreenState extends State<ConversationScreen>
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(20),
                 child: MessagesWorkspace(
+                  selectedId: widget.id,
                   onOpen: (id) {
                     if (id != widget.id) {
                       Navigator.pushReplacement(
@@ -785,11 +976,23 @@ class _ConversationScreenState extends State<ConversationScreen>
           appBar: AppBar(title: const Text('Conversation')),
           body: conversationLayout(
             Center(
-              child: Text(
-                snapshot.hasError
-                    ? 'Conversation unavailable.'
-                    : 'Loading conversation…',
-              ),
+              child: snapshot.hasError
+                  ? CampusNotice(
+                      'Conversation could not be loaded.',
+                      tone: NoticeTone.warning,
+                      action: TextButton(
+                        onPressed: () => setState(
+                          () => conversationStream = watchConversation(),
+                        ),
+                        child: const Text('Retry'),
+                      ),
+                    )
+                  : snapshot.hasData
+                  ? const EmptyPanel(
+                      'Conversation unavailable',
+                      'This conversation is no longer available to you.',
+                    )
+                  : const CircularProgressIndicator(),
             ),
           ),
         );
@@ -801,7 +1004,11 @@ class _ConversationScreenState extends State<ConversationScreen>
       final ownBlock = data['blockedBy'][uid] == true,
           blocked = (data['blockedBy'] as Map).values.any((v) => v == true);
       return Scaffold(
+        resizeToAvoidBottomInset: true,
         appBar: AppBar(
+          toolbarHeight: MediaQuery.textScalerOf(context).scale(16) > 24
+              ? 84
+              : 64,
           title: Row(
             children: [
               MemberAvatar(name, radius: 18),
@@ -810,8 +1017,21 @@ class _ConversationScreenState extends State<ConversationScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name, overflow: TextOverflow.ellipsis),
-                    ConversationContactRole(id: widget.id),
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    FutureBuilder<dynamic>(
+                      future: contact,
+                      builder: (_, s) => Text(
+                        s.data?['category'] ?? 'Campus member',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -824,6 +1044,8 @@ class _ConversationScreenState extends State<ConversationScreen>
               icon: const Icon(Icons.person_outline),
             ),
             PopupMenuButton<String>(
+              enabled: !busy,
+              tooltip: 'Conversation options',
               onSelected: (_) =>
                   call('setConversationBlock', {'blocked': !ownBlock}),
               itemBuilder: (_) => [
@@ -838,7 +1060,7 @@ class _ConversationScreenState extends State<ConversationScreen>
         body: conversationLayout(
           Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1000),
+              constraints: const BoxConstraints(maxWidth: 880),
               child: Column(
                 children: [
                   if (busy) const LinearProgressIndicator(),
@@ -851,13 +1073,21 @@ class _ConversationScreenState extends State<ConversationScreen>
                       ),
                     ),
                   if (blocked)
-                    MaterialBanner(
-                      content: Text(
-                        ownBlock
-                            ? 'You blocked this member. Unblock from the menu to resume.'
-                            : 'Messaging is unavailable for this conversation.',
-                      ),
-                      actions: const [SizedBox.shrink()],
+                    CampusNotice(
+                      ownBlock
+                          ? 'You blocked this member.'
+                          : 'Messaging is unavailable for this conversation.',
+                      tone: NoticeTone.warning,
+                      action: ownBlock
+                          ? TextButton(
+                              onPressed: busy
+                                  ? null
+                                  : () => call('setConversationBlock', {
+                                      'blocked': false,
+                                    }),
+                              child: const Text('Unblock'),
+                            )
+                          : null,
                     ),
                   if (data['status'] != 'Accepted')
                     Expanded(
@@ -865,56 +1095,75 @@ class _ConversationScreenState extends State<ConversationScreen>
                         padding: const EdgeInsets.all(24),
                         children: [
                           SectionHeading(
-                            'Message request',
-                            subtitle: data['requesterId'] == uid
-                                ? 'Your request is ${data['status'].toString().toLowerCase()}.'
-                                : data['status'] == 'Rejected'
-                                ? 'This request was declined.'
-                                : 'Review their profile and introduction before accepting.',
+                            data['status'] == 'Rejected'
+                                ? 'Request declined'
+                                : data['requesterId'] == uid
+                                ? 'Request sent'
+                                : 'Message request',
+                            subtitle: data['status'] == 'Rejected'
+                                ? 'Messaging is closed for this request.'
+                                : data['requesterId'] == uid
+                                ? 'Waiting for $name to respond.'
+                                : '$name would like to start a conversation.',
                           ),
-                          contactPreview(),
-                          const SizedBox(height: 16),
-                          Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Text(
-                                data['intro'],
-                                style: const TextStyle(height: 1.6),
+                          if ((data['intro'] as String? ?? '').isNotEmpty)
+                            Card(
+                              color: CampusColors.tint,
+                              child: Padding(
+                                padding: const EdgeInsets.all(18),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Introduction',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelLarge,
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      data['intro'],
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyLarge,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
                           if (data['recipientId'] == uid &&
                               data['status'] == 'Pending' &&
                               !blocked)
-                            Row(
+                            Wrap(
+                              spacing: 10,
+                              runSpacing: 6,
                               children: [
-                                Expanded(
-                                  child: OutlinedButton(
-                                    onPressed: busy
-                                        ? null
-                                        : () => call('respondMessageRequest', {
-                                            'decision': 'reject',
-                                          }),
-                                    child: const Text('Decline'),
-                                  ),
+                                FilledButton.icon(
+                                  onPressed: busy
+                                      ? null
+                                      : () => call('respondMessageRequest', {
+                                          'decision': 'accept',
+                                        }),
+                                  icon: const Icon(Icons.check, size: 18),
+                                  label: const Text('Accept'),
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: FilledButton(
-                                    onPressed: busy
-                                        ? null
-                                        : () => call('respondMessageRequest', {
-                                            'decision': 'accept',
-                                          }),
-                                    child: const Text('Accept'),
-                                  ),
+                                OutlinedButton(
+                                  onPressed: busy
+                                      ? null
+                                      : () => call('respondMessageRequest', {
+                                          'decision': 'reject',
+                                        }),
+                                  child: const Text('Decline'),
                                 ),
                               ],
                             ),
-                          const SizedBox(height: 20),
-                          const Text(
-                            'You are in control. Messages can be sent after acceptance. You can block someone at any time.',
-                            style: TextStyle(color: campusMuted),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: showContact,
+                              icon: const Icon(Icons.person_outline),
+                              label: const Text('View profile'),
+                            ),
                           ),
                         ],
                       ),
@@ -971,51 +1220,12 @@ class _ConversationScreenState extends State<ConversationScreen>
                       ),
                     ),
                   if (data['status'] == 'Accepted' && !blocked)
-                    SafeArea(
-                      top: false,
-                      minimum: const EdgeInsets.only(bottom: 8),
-                      child: Container(
-                        color: Colors.white,
-                        padding: const EdgeInsets.all(14),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: composer,
-                                readOnly: busy || pendingText != null,
-                                minLines: 1,
-                                maxLines: 4,
-                                maxLength: 3000,
-                                decoration: const InputDecoration(
-                                  hintText: 'Write a message…',
-                                  counterText: '',
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            IconButton.filled(
-                              tooltip: pendingText != null && !busy
-                                  ? 'Retry message'
-                                  : 'Send message',
-                              onPressed: busy ? null : send,
-                              icon: busy && pendingText != null
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : Icon(
-                                      pendingText != null
-                                          ? Icons.refresh
-                                          : Icons.send_outlined,
-                                    ),
-                            ),
-                          ],
-                        ),
-                      ),
+                    ChatComposer(
+                      controller: composer,
+                      busy: busy,
+                      pending: pendingText != null,
+                      keyboardOpen: MediaQuery.viewInsetsOf(context).bottom > 0,
+                      onSend: send,
                     ),
                 ],
               ),

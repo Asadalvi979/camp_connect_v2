@@ -2,6 +2,7 @@ import '../backend/campus_backend.dart';
 
 import 'package:flutter/material.dart';
 
+import 'campus_links.dart';
 import 'ui_components.dart';
 import 'project_presentation.dart';
 
@@ -480,11 +481,7 @@ class _ProjectEditorState extends State<ProjectEditor> with ProjectActions {
                         ),
                         validator: (value) {
                           if ((value ?? '').trim().isEmpty) return null;
-                          final uri = Uri.tryParse(value!.trim());
-                          return uri != null &&
-                                  uri.scheme == 'https' &&
-                                  uri.host.isNotEmpty &&
-                                  uri.userInfo.isEmpty
+                          return campusHttpsLink(value) != null
                               ? null
                               : 'Enter a valid HTTPS link.';
                         },

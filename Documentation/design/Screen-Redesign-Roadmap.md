@@ -1,6 +1,6 @@
 # CampConnect ki baqi screens ka redesign plan
 
-Student Home, shared theme aur Phase 1 ki Communities directory aur discussions tayyar hain. Agla phase Messages aur Notifications hai. [Home ki pehle aur baad ki guide](../../output/pdf/CampConnect-UX-Guide.pdf)
+Student Home, Communities, Messages aur Notifications ka redesign tayyar hai. Agla phase Explore aur profiles hai. [Home ki pehle aur baad ki guide](../../output/pdf/CampConnect-UX-Guide.pdf)
 
 ## Kaam ki tarteeb
 
@@ -20,9 +20,17 @@ Checkbox tab mark karein jab screen ka bunyadi kaam demo account se chal jaye au
 
 ### Phase 2 · Messages aur Notifications
 
-- [ ] **Inbox aur chat.** All, Unread, Requests aur Blocked ke counts aur selected filter ko samajhna aasaan banayein. New message, request accept ya decline, conversation, reply aur send ki screens isi tarteeb mein badlein. Keyboard khulne par latest message aur Send button dikhte rahein.
-- [ ] **Notifications.** Alert ki pehli line bataye ke kya hua, doosri kis shakhs ya item se mutalliq hai. Read aur unread, list khaali hone aur purana item ab dastiyab na hone ki halat cover karein.
-- [ ] **Jaanch.** Home ka **Review request** seedha Requests khole. Demo recipient request accept kare aur reply bheje. Bell se doosra alert kholne par sahi detail khule aur read count update ho. Blocked conversation ke controls bhi check karein.
+- [x] **Inbox aur chat.** All, Unread, Requests aur Blocked par loaded conversations ke counts dikhte hain. Search clear ki ja sakti hai. New message mein recipient chun kar introduction likhein. Incoming request mein introduction ke neeche Accept aur Decline hain. Accepted chat mein message ke menu se Reply chunein. Desktop par inbox aur khuli chat saath nazar aate hain.
+- [x] **Notifications.** Har alert mein waqia, mutalliq shakhs ya item, waqt aur Read ya Unread likha hai. Alert khol kar ya check button daba kar use read mark karein. Unread list khaali hone aur purana item dastiyab na hone par screen wajah batati hai.
+- [x] **Jaanch.** Local demo accounts se Home → Review request, accept aur decline, quoted reply bhejna, nayi request aur blocked member ko unblock karna verify hua. Bell ka doosra alert sahi chat mein khula aur wapas aane par unread count kam hua. Chrome mein 320, 390, 768 aur 1440 px par screens check huin. Flutter widget test mein 320 px, 180% text aur keyboard khula hone par latest message aur Send dono dastiyab rahe.
+
+| Screen | Phone par pehle aur ab | Desktop par pehle aur ab |
+| --- | --- | --- |
+| Inbox | [Pehle](../../output/phase-2/before-mobile-inbox.png) · [Ab](../../output/phase-2/after-mobile-inbox.png) | [Pehle](../../output/phase-2/before-desktop-inbox.png) · [Ab](../../output/phase-2/after-desktop-inbox.png) |
+| Chat | [Pehle](../../output/phase-2/before-mobile-chat.png) · [Ab](../../output/phase-2/after-mobile-chat.png) | [Pehle](../../output/phase-2/before-desktop-chat.png) · [Ab](../../output/phase-2/after-desktop-chat.png) |
+| Notifications | [Pehle](../../output/phase-2/before-mobile-notifications.png) · [Ab](../../output/phase-2/after-mobile-notifications.png) | [Pehle](../../output/phase-2/before-desktop-notifications.png) · [Ab](../../output/phase-2/after-desktop-notifications.png) |
+
+Desktop par [incoming request](../../output/phase-2/after-desktop-request.png) aur [bheja hua quoted reply](../../output/phase-2/after-desktop-reply.png) bhi dekhein.
 
 ### Phase 3 · Explore aur profiles
 

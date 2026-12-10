@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'campus_links.dart';
 import 'ui_components.dart';
 
 const resourceTypes = [
@@ -11,12 +12,8 @@ const resourceTypes = [
   'Other',
 ];
 bool validDriveResource(String value) {
-  final uri = Uri.tryParse(value.trim());
-  if (uri == null ||
-      uri.scheme != 'https' ||
-      uri.host != 'drive.google.com' ||
-      uri.hasPort ||
-      uri.userInfo.isNotEmpty) {
+  final uri = campusHttpsLink(value);
+  if (uri == null || uri.host != 'drive.google.com' || uri.hasPort) {
     return false;
   }
   final match = RegExp(r'^/file/d/([\w-]+)(?:/view|/preview)?/?$')
@@ -54,7 +51,7 @@ class ResourceOverview extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: CampusColors.tint,
+            color: compact ? CampusColors.tint : campusPrimary,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Column(
@@ -62,13 +59,16 @@ class ResourceOverview extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(resourceIcon(type), color: campusPrimary),
+                  Icon(
+                    resourceIcon(type),
+                    color: compact ? campusPrimary : CampusColors.apricot,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       type,
-                      style: const TextStyle(
-                        color: campusPrimary,
+                      style: TextStyle(
+                        color: compact ? campusPrimary : CampusColors.apricot,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -80,7 +80,8 @@ class ResourceOverview extends StatelessWidget {
                 data['title'] ?? '',
                 style: compact
                     ? Theme.of(context).textTheme.titleLarge
-                    : Theme.of(context).textTheme.headlineSmall,
+                    : Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(color: Colors.white),
               ),
               const SizedBox(height: 12),
               Wrap(

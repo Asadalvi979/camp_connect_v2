@@ -4,8 +4,11 @@ import 'package:flutter/material.dart';
 
 import 'administration.dart';
 import 'home_data_cache.dart';
+import 'home_feature_card.dart';
+import '../design/member_home_style.dart';
 import 'community_discussion.dart';
 import 'mentorship_sessions.dart';
+import 'mentorship.dart';
 import 'projects.dart';
 import 'resources.dart';
 import 'ui_components.dart';
@@ -24,10 +27,10 @@ class MemberHome extends StatefulWidget {
   final ValueChanged<String> onDiscover;
   final VoidCallback onMessages, onCommunities;
   @override
-  State<MemberHome> createState() => _MemberHomeState();
+  MemberHomeState createState() => MemberHomeState();
 }
 
-class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
+class MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
   Map<String, dynamic>? data;
   bool loading = false;
   String? error;
@@ -35,6 +38,39 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
   String workTab = 'Projects';
   String query = '';
   final search = TextEditingController();
+  final _anchors = {
+    for (final section in HomeSection.values) section: GlobalKey(),
+  };
+
+  void goToSection(HomeSection section) {
+    void reveal() {
+      if (!mounted) return;
+      final target = _anchors[section]?.currentContext;
+      if (target != null) {
+        Scrollable.ensureVisible(
+          target,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        );
+      }
+    }
+
+    if (!searching) {
+      reveal();
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      searching = false;
+      search.clear();
+      query = '';
+    });
+    // Search replaces the dashboard; wait for its sections to be laid out again.
+    WidgetsBinding.instance.addPostFrameCallback((_) => reveal());
+  }
+
   @override
   void initState() {
     super.initState();
@@ -107,10 +143,11 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
         widget.onMessages();
         return;
       case 'mentorship':
-        widget.onDiscover('Mentorship');
+        await openMyMentorships(context, widget.account, incoming: true);
+        if (mounted) await load();
         return;
     }
-    if (page != null) {
+    if (page != null && mounted) {
       await Navigator.push(context, MaterialPageRoute(builder: (_) => page!));
       if (mounted) await load();
     }
@@ -141,104 +178,148 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
       if ((item['subtitle'] ?? '').toString().isNotEmpty) item['subtitle'],
       if (item['kind'] == 'session') ...[?item['status'], ?item['mode']],
     ].join(' · ');
+    final hasPostText =
+        activity && (item['subtitle'] as String? ?? '').isNotEmpty;
     return _HomeLine(
-      title: item['title'] ?? '',
-      detail: contextText,
-      previewLines: activity ? 3 : null,
+      title: hasPostText ? item['subtitle'] : item['title'] ?? '',
+      detail: hasPostText
+          ? [item['title'], ?item['authorName']].join(' · ')
+          : contextText,
+      detailFirst: hasPostText,
       leading: activity
           ? MemberAvatar(
               (item['authorName'] ?? item['title'] ?? '').toString(),
-              radius: 17,
+              radius: 18,
+              backgroundColor: HomeStyle.tint,
+              foregroundColor: HomeStyle.navy,
             )
-          : Icon(icon(item['kind']), size: 21, color: CampusColors.primary),
+          : Icon(icon(item['kind']), size: 21, color: HomeStyle.navy),
       onTap: () => open(item),
     );
   }
 
-  Widget priority(Map<String, dynamic>? item, {required bool isAction}) {
-    final heading = isAction
-        ? 'Needs your attention'
-        : item == null
-        ? 'Get started'
-        : 'Next session';
-    final detail = item == null
-        ? ''
-        : [
-            if (item['startsAt'] != null) when(item),
-            if ((item['subtitle'] ?? '').toString().isNotEmpty)
-              item['subtitle'],
-            if (item['kind'] == 'session') ...[?item['status'], ?item['mode']],
-          ].where((s) => s.toString().isNotEmpty).join(' · ');
-    final button = switch (item?['kind']) {
-      'project' => 'Open project',
-      'mentorship' => 'View mentorship',
-      'messages' => 'Review request',
-      'session' => 'View session',
-      _ => 'Browse communities',
-    };
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: CampusColors.primary,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(22),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  isAction
-                      ? Icons.inbox_outlined
-                      : item == null
-                      ? Icons.groups_outlined
-                      : Icons.event_outlined,
-                  color: CampusColors.apricot,
-                  size: 20,
-                ),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Text(
-                    heading,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
+  Widget feature(Map<String, dynamic>? session) {
+    if (session == null) {
+      return HomeFeatureCard(
+        label: 'Campus communities',
+        title: 'Explore your communities',
+        detail: '',
+        action: 'Browse communities',
+        onPressed: widget.onCommunities,
+      );
+    }
+    final start = session['startsAt'];
+    final date = start is num
+        ? DateTime.fromMillisecondsSinceEpoch(start.toInt())
+        : null;
+    return HomeFeatureCard(
+      label: 'Upcoming mentorship',
+      title: session['title'] as String? ?? 'Mentorship session',
+      detail: [
+        ?session['subtitle'],
+        if (date != null) _shortSessionTime(date),
+        if (session['status'] == 'Proposed') 'Proposed',
+      ].join(' · '),
+      date: date,
+      action: 'Session details',
+      onPressed: () => open(session),
+    );
+  }
+
+  String _shortSessionTime(DateTime date) {
+    final today = DateTime.now();
+    final tomorrow = DateTime(today.year, today.month, today.day + 1);
+    final day = DateUtils.isSameDay(date, today)
+        ? 'Today'
+        : DateUtils.isSameDay(date, tomorrow)
+        ? 'Tomorrow'
+        : MaterialLocalizations.of(context).formatMediumDate(date);
+    return '$day, ${TimeOfDay.fromDateTime(date).format(context)}';
+  }
+
+  Widget requests(
+    List<Map<String, dynamic>> actions,
+    List<String> unavailable,
+  ) {
+    final first = actions.firstOrNull;
+    final messagesOnly =
+        actions.isNotEmpty &&
+        actions.every((item) => item['kind'] == 'messages');
+    return _HomeGroup(
+      title: messagesOnly ? 'Message requests' : 'Pending requests',
+      children: [
+        if (first == null)
+          Text(
+            unavailable.any(['messages', 'projects', 'mentorship'].contains)
+                ? 'Some requests are unavailable.'
+                : 'No pending requests.',
+            style: const TextStyle(color: HomeStyle.muted),
+          )
+        else ...[
+          Row(
+            children: [
+              if (first['kind'] == 'messages' || first['kind'] == 'mentorship')
+                MemberAvatar(
+                  first['subtitle'] ?? 'Campus member',
+                  radius: 20,
+                  backgroundColor: const Color(0xfffae8c4),
+                  foregroundColor: const Color(0xff684818),
+                )
+              else
+                Icon(icon(first['kind']), color: HomeStyle.navy),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      first['subtitle'] ?? 'Campus member',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: HomeStyle.ink,
+                      ),
                     ),
-                  ),
+                    Text(
+                      first['title'] ?? 'Pending request',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: HomeStyle.muted,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              item?['title'] ?? 'Explore campus communities',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                height: 1.15,
-              ),
-            ),
-            if (detail.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(
-                detail,
-                style: const TextStyle(color: Colors.white, height: 1.4),
               ),
             ],
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: () =>
-                  item == null ? widget.onCommunities() : open(item),
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: CampusColors.primary,
+                backgroundColor: HomeStyle.navy,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(0, 44),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(5),
+                ),
               ),
-              label: Text(button),
-              icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+              onPressed: () => open(first),
+              child: Text(switch (first['kind']) {
+                'project' => 'Open project',
+                'mentorship' => 'View mentorship',
+                'session' => 'View session',
+                _ => 'Review request',
+              }),
             ),
-          ],
-        ),
-      ),
+          ),
+          if (actions.length > 1)
+            ExpansionTile(
+              key: const PageStorageKey('home-other-requests'),
+              title: Text('Other requests (${actions.length - 1})'),
+              children: actions.skip(1).map(line).toList(),
+            ),
+        ],
+      ],
     );
   }
 
@@ -259,8 +340,8 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
         ?controls,
         if (items.isEmpty && empty != null)
           Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(empty, style: const TextStyle(color: campusMuted)),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(empty, style: const TextStyle(color: HomeStyle.muted)),
           ),
         for (final item in items.take(limit)) line(item),
         if (items.length > limit)
@@ -273,128 +354,85 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
     );
   }
 
-  Widget schedule(List<Map<String, dynamic>> items) {
-    final first = items.first;
-    final date = DateTime.fromMillisecondsSinceEpoch(
-      (first['startsAt'] as num).toInt(),
-    );
-    return _HomeGroup(
-      title: 'Upcoming sessions',
-      children: [
-        _HomeLine(
-          title: first['title'] ?? 'Mentorship session',
-          detail: [
-            when(first),
-            [?first['subtitle'], ?first['status'], ?first['mode']].join(' · '),
-          ].join('\n'),
-          leading: Container(
-            width: 46,
-            constraints: const BoxConstraints(minHeight: 48),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: CampusColors.apricot,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
-              '${date.day}',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: CampusColors.onApricot,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          onTap: () => open(first),
-        ),
-        if (items.length > 1)
-          ExpansionTile(
-            key: const PageStorageKey('home-more-sessions'),
-            title: Text('More sessions (${items.length - 1})'),
-            children: items.skip(1).map(line).toList(),
-          ),
-      ],
-    );
-  }
-
   Widget dashboard() {
     final actions = rows('actions'),
         sessions = rows('sessions'),
         activity = rows('activity');
     final unavailable = List<String>.from(data?['unavailable'] ?? const []);
-    final next = actions.firstOrNull ?? sessions.firstOrNull;
-    final otherSessions = sessions
-        .where(
-          (session) =>
-              next?['kind'] != 'session' ||
-              next?['id'] != session['id'] ||
-              next?['startsAt'] != session['startsAt'],
-        )
-        .toList();
-    final showStarter =
-        next == null &&
-        activity.isEmpty &&
-        rows('projects').isEmpty &&
-        unavailable.isEmpty;
-    final focus = <Widget>[
-      if (next != null || showStarter)
-        priority(next, isAction: actions.isNotEmpty),
-      if (actions.length > 1)
-        ExpansionTile(
-          key: const PageStorageKey('home-other-requests'),
-          title: Text('Other requests (${actions.length - 1})'),
-          children: actions.skip(1).map(line).toList(),
-        ),
-    ];
-    final feed = group(
-      'Community activity',
-      activity,
-      limit: 3,
-      more: widget.onCommunities,
-      moreLabel: 'Communities',
-      empty: unavailable.contains('communities')
-          ? null
-          : 'New discussions from your communities will appear here.',
+    final hero = sessions.isEmpty && unavailable.contains('mentorship')
+        ? null
+        : feature(sessions.firstOrNull);
+    final requestSection = requests(actions, unavailable);
+    final remainingSessions = sessions.length > 1
+        ? group('More upcoming sessions', sessions.sublist(1))
+        : null;
+    final feed = KeyedSubtree(
+      key: _anchors[HomeSection.activity],
+      child: group(
+        'Community activity',
+        activity,
+        limit: 3,
+        more: widget.onCommunities,
+        moreLabel: 'Communities',
+        empty: unavailable.contains('communities')
+            ? null
+            : 'New discussions from your communities will appear here.',
+      ),
     );
     final workKey = switch (workTab) {
       'Saved' => 'saved',
       'Applications' => 'applications',
       _ => 'projects',
     };
-    final work = group(
-      'Your work',
-      rows(workKey),
-      more: () {
-        if (workTab == 'Applications') {
-          open({'kind': 'applications'});
-        } else {
-          widget.onDiscover(workTab == 'Saved' ? 'Resources' : 'Projects');
-        }
-      },
-      moreLabel: workTab == 'Applications'
-          ? 'All applications'
-          : workTab == 'Saved'
-          ? 'Resources'
-          : 'Projects',
-      empty: unavailable.contains(workKey == 'saved' ? 'saved' : 'projects')
-          ? null
-          : switch (workKey) {
-              'saved' => 'Resources you bookmark will appear here.',
-              'applications' => 'Your project applications will appear here.',
-              _ => 'Projects you own or join will appear here.',
-            },
-      controls: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 0, 14, 7),
-        child: Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          children: [
-            for (final tab in ['Projects', 'Saved', 'Applications'])
-              ChoiceChip(
-                label: Text(tab),
-                selected: workTab == tab,
-                showCheckmark: false,
-                onSelected: (_) => setState(() => workTab = tab),
-              ),
-          ],
+    final work = KeyedSubtree(
+      key: _anchors[HomeSection.work],
+      child: group(
+        'Your work',
+        rows(workKey),
+        more: () {
+          if (workTab == 'Applications') {
+            open({'kind': 'applications'});
+          } else {
+            widget.onDiscover(workTab == 'Saved' ? 'Resources' : 'Projects');
+          }
+        },
+        moreLabel: workTab == 'Applications'
+            ? 'All applications'
+            : workTab == 'Saved'
+            ? 'Resources'
+            : 'Projects',
+        empty: unavailable.contains(workKey == 'saved' ? 'saved' : 'projects')
+            ? null
+            : switch (workKey) {
+                'saved' => 'Resources you bookmark will appear here.',
+                'applications' => 'Your project applications will appear here.',
+                _ => 'Projects you own or join will appear here.',
+              },
+        controls: Padding(
+          padding: const EdgeInsets.only(bottom: 7),
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final tab in ['Projects', 'Saved', 'Applications'])
+                ChoiceChip(
+                  label: Text(tab),
+                  selected: workTab == tab,
+                  showCheckmark: false,
+                  selectedColor: HomeStyle.tint,
+                  backgroundColor: HomeStyle.paper,
+                  side: BorderSide.none,
+                  labelStyle: const TextStyle(
+                    color: HomeStyle.navy,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  onSelected: (_) => setState(() => workTab = tab),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -404,9 +442,8 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
     return LayoutBuilder(
       builder: (context, c) {
         final wide =
-            c.maxWidth >= 820 &&
+            c.maxWidth >= 715 &&
             MediaQuery.textScalerOf(context).scale(16) < 22;
-        final calendar = otherSessions.isEmpty ? null : schedule(otherSessions);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -424,20 +461,20 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    flex: 3,
+                    flex: 19,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 16,
-                      children: [...focus, feed],
+                      spacing: 24,
+                      children: [?hero, feed, ?remainingSessions],
                     ),
                   ),
-                  const SizedBox(width: 20),
+                  const SizedBox(width: 30),
                   Expanded(
-                    flex: 2,
+                    flex: 9,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 16,
-                      children: [?calendar, work, updates],
+                      spacing: 24,
+                      children: [requestSection, work, updates],
                     ),
                   ),
                 ],
@@ -445,14 +482,29 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
             else
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 14,
-                children: [...focus, ?calendar, feed, work, updates],
+                spacing: 20,
+                children: [
+                  ?hero,
+                  requestSection,
+                  feed,
+                  work,
+                  ?remainingSessions,
+                  updates,
+                ],
               ),
           ],
         );
       },
     );
   }
+
+  void toggleSearch() => setState(() {
+    searching = !searching;
+    if (!searching) {
+      search.clear();
+      query = '';
+    }
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -495,6 +547,7 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
+          key: _anchors[HomeSection.overview],
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
@@ -502,34 +555,58 @@ class _MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    MaterialLocalizations.of(context).formatFullDate(now),
-                    style: Theme.of(context).textTheme.bodySmall,
+                    MaterialLocalizations.of(context)
+                        .formatFullDate(now)
+                        .toUpperCase(),
+                    style: HomeStyle.eyebrow,
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    name.isEmpty ? greeting : '$greeting, $name',
-                    style: Theme.of(context).textTheme.headlineMedium
-                        ?.copyWith(fontWeight: FontWeight.w700, height: 1.15),
+                    name.isEmpty ? greeting : '$greeting, $name.',
+                    style: HomeStyle.heading(
+                      MediaQuery.sizeOf(context).width >= 900 ? 58 : 32,
+                    ),
                   ),
                 ],
               ),
             ),
-            IconButton(
-              tooltip: searching ? 'Close search' : 'Search Home',
-              onPressed: () => setState(() {
-                searching = !searching;
-                if (!searching) {
-                  search.clear();
-                  query = '';
-                }
-              }),
-              icon: Icon(searching ? Icons.close : Icons.search),
-            ),
-            IconButton(
-              tooltip: 'Refresh overview',
-              onPressed: loading ? null : () => load(),
-              icon: const Icon(Icons.refresh),
-            ),
+            if (MediaQuery.sizeOf(context).width >= 700)
+              Tooltip(
+                message: searching ? 'Close search' : 'Search Home',
+                child: OutlinedButton.icon(
+                  onPressed: toggleSearch,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: HomeStyle.navy,
+                    backgroundColor: HomeStyle.card,
+                    side: const BorderSide(color: HomeStyle.line),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                  ),
+                  icon: Icon(searching ? Icons.close : Icons.search, size: 18),
+                  label: Text(searching ? 'Close search' : 'Search Home'),
+                ),
+              )
+            else
+              IconButton.outlined(
+                tooltip: searching ? 'Close search' : 'Search Home',
+                onPressed: toggleSearch,
+                style: IconButton.styleFrom(
+                  backgroundColor: HomeStyle.card,
+                  foregroundColor: HomeStyle.navy,
+                  side: const BorderSide(color: HomeStyle.line),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
+                icon: Icon(searching ? Icons.close : Icons.search),
+              ),
+            if (MediaQuery.sizeOf(context).width >= 700)
+              IconButton(
+                tooltip: 'Refresh overview',
+                onPressed: loading ? null : () => load(),
+                icon: const Icon(Icons.refresh),
+              ),
           ],
         ),
         const SizedBox(height: 16),
@@ -583,40 +660,40 @@ class _HomeGroup extends StatelessWidget {
   final String? moreLabel;
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-      side: const BorderSide(color: CampusColors.line),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 10, 6),
-          child: OverflowBar(
-            alignment: MainAxisAlignment.spaceBetween,
-            overflowAlignment: OverflowBarAlignment.start,
-            spacing: 8,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
+    color: Colors.transparent,
+    child: DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: HomeStyle.navy, width: 2)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            OverflowBar(
+              alignment: MainAxisAlignment.spaceBetween,
+              overflowAlignment: OverflowBarAlignment.start,
+              spacing: 8,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(title, style: HomeStyle.heading(27)),
                 ),
-              ),
-              if (more != null)
-                TextButton(
-                  onPressed: more,
-                  child: Text(moreLabel ?? 'View all'),
-                ),
-            ],
-          ),
+                if (more != null)
+                  TextButton(
+                    onPressed: more,
+                    style: TextButton.styleFrom(
+                      foregroundColor: HomeStyle.navy,
+                    ),
+                    child: Text(moreLabel ?? 'View all'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ...children,
+          ],
         ),
-        ...children,
-      ],
+      ),
     ),
   );
 }
@@ -627,53 +704,58 @@ class _HomeLine extends StatelessWidget {
     required this.detail,
     required this.leading,
     required this.onTap,
-    this.previewLines,
+    this.detailFirst = false,
   });
   final String title, detail;
   final Widget leading;
   final VoidCallback onTap;
-  final int? previewLines;
+  final bool detailFirst;
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Container(
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: CampusColors.line)),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-      child: Row(
-        children: [
-          leading,
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                if (detail.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    detail,
-                    maxLines: previewLines,
-                    overflow: previewLines == null
-                        ? null
-                        : TextOverflow.ellipsis,
-                    style: const TextStyle(color: campusMuted, height: 1.35),
-                  ),
-                ],
-              ],
-            ),
+  Widget build(BuildContext context) {
+    final meta = Text(
+      detail,
+      style: const TextStyle(color: HomeStyle.muted, fontSize: 13, height: 1.4),
+    );
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: HomeStyle.line)),
           ),
-          const SizedBox(width: 4),
-          const Icon(Icons.chevron_right, size: 18, color: campusMuted),
-        ],
+          padding: const EdgeInsets.symmetric(vertical: 13),
+          child: Row(
+            children: [
+              leading,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (detailFirst) meta,
+                    Text(
+                      title,
+                      maxLines: detailFirst ? 2 : null,
+                      overflow: detailFirst ? TextOverflow.ellipsis : null,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: HomeStyle.ink,
+                      ),
+                    ),
+                    if (!detailFirst && detail.isNotEmpty) meta,
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(Icons.chevron_right, size: 18, color: HomeStyle.muted),
+            ],
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _HomeAnnouncements extends StatefulWidget {
@@ -735,7 +817,7 @@ class _HomeAnnouncementsState extends State<_HomeAnnouncements> {
               ].join(' · '),
               leading: const Icon(
                 Icons.campaign_outlined,
-                color: CampusColors.primary,
+                color: HomeStyle.navy,
               ),
               onTap: () => Navigator.push(
                 context,

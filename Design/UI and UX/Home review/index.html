@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#153c52"><title>CampConnect · Home design preview</title>
+<style>
+@font-face{font-family:Inter;src:url('../../../assets/fonts/Inter.ttf') format('truetype');font-weight:100 900;font-display:swap}
+:root{--navy:#123b52;--deep:#102f42;--ink:#192f3b;--sub:#526671;--gold:#ffd072;--paper:#f7f7f2;--card:#fffefa;--line:#d9ded8;--blue:#e1eeed;--rail:250px;--bar-height:72px;--content-max:1430px;--gutter:clamp(20px,3.6vw,62px);color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.5}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}button,a,input{outline-offset:4px}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #107d94}button{border:0;background:none;text-align:left}button:hover{background-color:#e8efeb}button:active{filter:brightness(.95)}::selection{background:#ffe0a0;color:var(--deep)}.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}.rail{position:fixed;inset:var(--bar-height) auto 0 0;width:var(--rail);background:var(--navy);color:white;display:flex;flex-direction:column;z-index:2}.brand{display:flex;gap:9px;align-items:center;white-space:nowrap}.brand img{object-fit:contain;width:39px;height:47px;flex:none}.brand strong{font-size:21px;letter-spacing:-1.1px;font-weight:760;display:block;line-height:1.2}.brand small{font-size:11px;display:block;color:var(--sub);margin-top:2px}.rail nav{padding:27px 13px;overflow-y:auto;flex:1}.navitem{width:100%;display:flex;align-items:center;gap:13px;color:#e0ebef;font-weight:500;padding:12px 15px;border-radius:7px;min-height:46px}.rail .navitem:hover,.rail .user:hover{background:#1d4b60}.rail .navitem[aria-current]{background:var(--gold);color:var(--deep);font-weight:700}.subnav{margin:22px 0 0;border-top:1px solid #476472;padding-top:16px}.rail .user{border-top:1px solid #476472;padding:20px 14px;display:flex;align-items:center;gap:10px;color:white;width:100%}.user span:nth-child(2){flex:1}.user b,.user small{display:block}.user b{font-size:14px}.user small{font-size:12px;color:#ccdfe6}.avatar{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#d8e8e7;color:var(--navy);font-weight:700;font-size:12px;flex:none}
+.mobilenav{display:none}
+.masthead {
+  position:sticky;
+  top:0;
+  z-index:3;
+  display:grid;
+  grid-template-columns:var(--rail) minmax(0,1fr);
+  height:var(--bar-height);
+  background:var(--card);
+  border-bottom:1px solid var(--line);
+}
+.brand-slot {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding-inline:12px;
+  min-width:0;
+}
+.brand-slot .brand {color:var(--deep)}
+.brand-slot .sidebar-toggle {
+  flex:0 0 44px;
+  width:44px;
+  height:44px;
+  color:var(--navy);
+  border:1px solid var(--line);
+  border-radius:7px;
+}
+.sidebar-toggle[aria-expanded="false"] .direction {transform:rotate(180deg);transform-origin:15.5px 12px}
+.frame {width:100%;max-width:var(--content-max);margin-inline:auto;padding-inline:var(--gutter)}
+.workspace {min-width:0}
+.toolbar-inner {height:100%;display:flex;align-items:center;gap:14px}
+.main {margin-inline-start:var(--rail)}
+.rail[hidden] + .main {margin-inline-start:0}
+@media(min-width:768px) {
+  body:has(.rail:not([hidden])) .brand-slot {border-inline-end:1px solid var(--line)}
+  body:has(.rail[hidden]) .masthead {
+    padding-inline-end:max(0px, calc((100% - var(--content-max))/2));
+  }
+  body:has(.rail[hidden]) .toolbar-inner {max-width:none}
+}
+.crumb{font-size:14px;color:var(--sub);display:flex;gap:10px;align-items:center}.crumb strong{color:var(--ink);font-weight:650}.space{flex:1}.smallbtn,.iconbtn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;border-radius:7px}.smallbtn{padding:0 14px;color:var(--sub)}.iconbtn{width:44px;position:relative}.dot{position:absolute;right:10px;top:8px;width:8px;height:8px;background:#c65436;border:2px solid var(--card);border-radius:50%}
+main{padding-block:35px 50px;scroll-margin-top:var(--bar-height)}.date{display:flex;align-items:center;gap:8px;color:var(--sub);font-weight:600;font-size:13px}.date .ic{width:16px;height:16px}h1,h2,h3,p{margin:0}h1{font-size:clamp(35px,4vw,60px);font-weight:500;letter-spacing:-.04em;line-height:1.12;margin:8px 0 30px;color:var(--deep)}h1 b{font-weight:760}h2{font-size:23px;font-weight:680;letter-spacing:-.035em;line-height:1.24}h3{letter-spacing:-.035em;line-height:1.16}.grid{display:grid;grid-template-columns:minmax(0,1.47fr) minmax(290px,1fr);grid-template-areas:'session community' 'requests community' 'work news';align-items:start;gap:23px 26px}.session{grid-area:session}.requests{grid-area:requests}.community{grid-area:community}.work{grid-area:work}.news{grid-area:news}.pane{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}.sectiontitle{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:12px}
+.session{min-width:0;position:relative;background:var(--deep);color:white;border-radius:15px;padding:22px 26px 24px;overflow:hidden}.sessiontop{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:620;color:#e4efef;margin-bottom:19px}.sessiontop .ic{color:var(--gold);width:19px}.slot{display:flex;align-items:center;gap:21px}.calendar{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:86px;align-self:stretch;border-radius:7px;background:var(--gold);color:var(--deep);text-align:center;padding:7px 8px;min-height:108px}.calendar span:first-child{text-transform:uppercase;font-weight:750;letter-spacing:.13em;font-size:11px}.calendar strong{font-size:47px;line-height:1.08;letter-spacing:-.055em;font-weight:640;font-variant-numeric:tabular-nums}.calendar span:last-child{font-size:12px;font-weight:600;border-top:1px solid #a58954;width:100%;margin-top:4px;padding-top:3px}.slot h3{font-size:clamp(26px,2.4vw,38px);font-weight:590;max-width:17ch;text-wrap:balance}.slot p{color:#d1e4e9;margin-top:9px;font-size:14px}.sessionfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:19px;padding-top:15px;border-top:1px solid #436070}.time{display:flex;align-items:center;gap:7px;font-size:13px;color:#e1edee}.time .ic{width:16px}.sessionbutton{border-radius:7px;padding:0 12px;min-height:44px;display:flex;gap:8px;align-items:center;color:var(--deep);background:#f5f9f6;font-size:13px;font-weight:680}.sessionbutton:hover{background:#dce9e8}.sessionbutton .ic,.textlink .ic,.next{width:16px;height:16px}.requests{padding:0 1px}.requests h2,.work h2,.news h2{font-size:22px}.requestrow{display:flex;align-items:center;gap:12px;padding:13px 15px;border:1px solid var(--line);border-radius:10px;background:var(--card)}.requestrow .avatar{background:#f8e7d3;color:#76481c}.requestrow b,.item b{font-size:14px;font-weight:650}.requestrow small,.item small,.story small{display:block;color:var(--sub);font-size:12px;margin-top:2px}.textlink{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--navy);font-size:13px;font-weight:670;border-radius:5px;padding:4px 7px}.requestrow .textlink{margin-left:auto}.community .photo{height:145px;position:relative;overflow:hidden;background:#c4d8d5}.photo img{width:100%;height:100%;object-fit:cover;object-position:50% 43%;display:block}.communityhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 19px 4px}.communityhead h2{font-size:22px}.communityhead .iconbtn{border:1px solid var(--line);border-radius:50%;width:44px;height:44px;color:var(--navy)}.stories{padding:0 17px 8px}.story,.item{width:100%;display:flex;align-items:center;gap:12px;min-height:62px;padding:9px 3px;border-radius:3px}.story+.story,.item+.item{border-top:1px solid var(--line)}.story > span:first-child{flex:1}.story small{margin:0 0 3px}.story b{font-size:15px;font-weight:620;line-height:1.32;display:block}.next{margin-left:auto;color:var(--sub)}.work,.news{border-top:2px solid var(--navy);padding-top:14px}.work .sectiontitle{margin-bottom:8px}.worktabs{display:flex;gap:7px;flex-wrap:wrap}.tab{padding:0 12px;min-height:44px;border-radius:6px;color:var(--sub);font-size:13px;font-weight:600}.tab[aria-pressed=true]{background:var(--blue);color:var(--deep)}.itemicon{display:grid;place-items:center;flex:none;width:35px;height:35px;border-radius:8px;background:#e2ebe9;color:var(--deep)}.news .itemicon{background:#f5e5bd}.news .sectiontitle{margin-bottom:3px}.item .content{flex:1}.items{padding-top:7px}.empty{padding:17px 4px;color:var(--sub);font-size:14px}.community,.news,.work,.requests,.session{scroll-margin-top:20px}
+dialog{color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0;width:min(480px,calc(100% - 32px));max-height:80dvh;box-shadow:0 20px 80px #0e2c3b35}dialog::backdrop{background:#0c273f66}.dialoghead{padding:16px 19px 10px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}.dialoghead h2{flex:1}.dialogbody{padding:19px}.dialogbody p{margin:0 0 12px}.dialogbody .note{color:var(--sub);font-size:13px}.dialogbody input{width:100%;border:1px solid #87979b;background:white;border-radius:6px;min-height:44px;padding:8px 10px;margin-bottom:12px}.skip{position:fixed;top:-100px;left:10px;z-index:5;padding:8px;background:white}.skip:focus{top:10px}.icbank{display:none}
+
+@media(max-width:1150px){:root{--rail:226px}.brand-slot{gap:6px;padding-inline:8px}.brand-slot .brand{gap:7px}.brand-slot img{width:33px;height:41px}.brand strong{font-size:19px}.grid{gap:20px;grid-template-columns:minmax(0,1.35fr) minmax(245px,1fr)}.slot{gap:15px}.session{padding:18px}.communityhead{padding-inline:13px}.stories{padding-inline:13px}}
+
+@media(min-width:768px) and (max-width:965px) {
+  .rail:not([hidden]) + .main .grid {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:'session' 'requests' 'community' 'work' 'news';
+  }
+}
+@media(max-width:767px){
+:root{--rail:0px;--bar-height:62px;--gutter:22px}.rail,.brand-slot .sidebar-toggle{display:none}
+.mobilenav{display:flex}
+.masthead{grid-template-columns:minmax(0,1fr) auto;padding-inline:var(--gutter)}
+.brand-slot,.toolbar-inner{padding-inline:0}
+.toolbar-inner{gap:3px}
+.workspace .crumb,.workspace .space{display:none}
+.brand-slot .brand img{width:34px;height:40px}.mobilenav{position:fixed;bottom:0;width:100%;z-index:2;justify-content:space-evenly;background:var(--card);border-top:1px solid var(--line);padding:5px 3px max(5px,env(safe-area-inset-bottom))}.mobilenav button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-size:11px;font-weight:560;min-height:47px;min-width:0;flex:1;color:var(--sub);border-radius:6px}.mobilenav button[aria-current]{color:var(--navy);font-weight:730}.mobilenav button[aria-current] .ic{background:#dce9e7;border-radius:10px;box-sizing:content-box;padding:2px 11px}.mobilenav .ic{height:18px;width:18px}main{padding-block:24px 85px}}
+@media(max-width:680px){:root{--gutter:16px}.workspace .smallbtn span{display:none}.workspace .smallbtn{width:44px;padding:0}.brand small{font-size:10px}.grid{grid-template-columns:1fr;grid-template-areas:'session' 'requests' 'community' 'work' 'news';gap:22px}.session{padding:18px}.sessiontop{margin-bottom:13px}.slot h3{font-size:27px}.calendar{min-width:72px;min-height:94px}.calendar strong{font-size:39px}.slot p{font-size:13px}.sessionfoot{margin-top:15px;padding-top:10px}.community .photo{height:120px}.sectiontitle{margin-bottom:9px}main{padding-block:23px 90px}h1{font-size:34px;margin:6px 0 20px}.date{font-size:12px}.requestrow{padding:10px}.work,.news{padding-top:12px}.communityhead{padding:9px 15px 0}.stories{padding:0 15px 6px}.requestrow small{font-size:12px}.workspace .iconbtn,.workspace .smallbtn{color:var(--navy)}}
+@media(max-width:350px){.brand small{display:none}.session{padding:15px}.slot h3{font-size:24px}.slot{gap:11px}.time{font-size:12px}.sessionbutton{font-size:12px;padding-inline:9px}.requestrow{gap:7px}.requestrow .avatar{width:30px;height:30px}.requestrow .textlink{padding-inline:2px}.sectiontitle h2{font-size:20px}}
+@media(prefers-reduced-motion:no-preference){button{transition:background-color .14s ease-out}dialog[open]{animation:appear .15s ease-out}@keyframes appear{from{opacity:.65;transform:translateY(4px)}}}
+</style></head><body>
+<a class="skip" href="#home">Skip to Home</a>
+<header class="masthead">
+  <div class="brand-slot">
+    <button type="button" id="sidebar-toggle" class="iconbtn sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Hide sidebar" title="Hide sidebar">
+      <svg aria-hidden="true" viewBox="0 0 24 24" class="ic">
+        <rect x="2.5" y="4" width="19" height="16" rx="2"/>
+        <path d="M9 4v16"/>
+        <path class="direction" d="m17 9-3 3 3 3"/>
+      </svg>
+    </button>
+    <div class="brand">
+      <img src="../logo.png" alt="Riphah International University">
+      <div><strong>CampConnect</strong><small>Sahiwal Campus</small></div>
+    </div>
+  </div>
+  <div class="workspace">
+    <div class="toolbar-inner frame">
+      <span class="crumb">Workspace <i data-i="right"></i> <strong>Home</strong></span>
+      <span class="space"></span>
+      <button class="smallbtn" data-open="search" aria-label="Search Home"><i data-i="search"></i><span>Search Home</span></button>
+      <button class="iconbtn" aria-label="Notifications, unread updates" data-open="notifications"><i data-i="bell"></i><span class="dot"></span></button>
+    </div>
+  </div>
+</header>
+<aside id="sidebar" class="rail">
+  <nav aria-label="Workspace" id="desktopnav"></nav>
+  <button class="user" data-open="profile"><span class="avatar">AK</span><span><b>Ayesha Khan</b><small>Student profile</small></span><i data-i="right"></i></button>
+</aside>
+<div class="main">
+<main class="frame" id="home" tabindex="-1"><div class="date"><i data-i="calendar"></i> Thursday, 10 December 2026</div><h1>Good morning, <b>Ayesha.</b></h1>
+<div class="grid">
+<section class="session" aria-label="Upcoming mentorship"><div class="sessiontop"><i data-i="mentor"></i> Upcoming mentorship</div><div class="slot"><div class="calendar" aria-label="Friday, 11 December"><span>Dec</span><strong>11</strong><span>Friday</span></div><div><h3>Portfolio case study review</h3><p>With Sara Malik</p></div></div><div class="sessionfoot"><span class="time"><i data-i="clock"></i> Tomorrow, 4:00 PM</span><button class="sessionbutton" data-open="session">Session details <i data-i="arrow"></i></button></div></section>
+<section class="requests"><div class="sectiontitle"><h2>Message requests</h2></div><div class="requestrow"><span class="avatar">HA</span><div><b>Hamza Ahmed</b><small>Wants to connect</small></div><button class="textlink" data-open="request" aria-label="Review message request from Hamza Ahmed">Review <i data-i="arrow"></i></button></div></section>
+<section class="community pane"><div class="photo"><img src="../../../assets/images/home-study.webp" alt="" width="600" height="240"></div><div class="communityhead"><h2>Community activity</h2><button class="iconbtn" data-open="communities" aria-label="Browse communities"><i data-i="arrow"></i></button></div><div class="stories" id="stories"></div></section>
+<section class="work"><div class="sectiontitle"><h2>Your work</h2></div><div class="worktabs" aria-label="Show work by type" role="group"><button class="tab" data-tab="Projects" aria-pressed="true">Projects</button><button class="tab" data-tab="Saved" aria-pressed="false">Saved</button><button class="tab" data-tab="Applications" aria-pressed="false">Applications</button></div><div id="workrows" class="items" aria-live="polite"></div></section>
+<section class="news"><div class="sectiontitle"><h2>Campus updates</h2><button class="textlink" data-open="announcements">View all <i data-i="arrow"></i></button></div><div id="newsrows"></div></section></div></main></div>
+<nav class="mobilenav" aria-label="Main navigation" id="mobilenav"></nav>
+<dialog id="detail"><div class="dialoghead"><button class="iconbtn" id="back" aria-label="Back" hidden><i data-i="back"></i></button><h2 id="dtitle"></h2><button class="iconbtn" id="close" aria-label="Close preview"><i data-i="close"></i></button></div><div class="dialogbody" id="dbody"></div></dialog>
+<script>
+const sidebar = document.getElementById('sidebar');
+const sidebarToggle = document.getElementById('sidebar-toggle');
+sidebarToggle.addEventListener('click', () => {
+  sidebar.hidden = !sidebar.hidden;
+  const label = sidebar.hidden ? 'Show sidebar' : 'Hide sidebar';
+  sidebarToggle.setAttribute('aria-expanded', String(!sidebar.hidden));
+  sidebarToggle.setAttribute('aria-label', label);
+  sidebarToggle.title = label;
+});
+
+const drawings={
+ home:'M3 10 12 3l9 7v10h-6v-7H9v7H3z', users:'M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2 M18 8a4 4 0 0 1 0 7m1 1a4 4 0 0 1 3 4 M13.5 7.5a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
+ explore:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0z M16.5 7.5l-3 6-6 3 3-6z',chat:'M21 11a9 9 0 0 1-9 9H7l-4 2 1-5a9 9 0 1 1 17-6z',profile:'M19 21a7 7 0 0 0-14 0 M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0z',
+ mentor:'m2 9 10-5 10 5-10 5z M6 11v5q6 5 12 0v-5 M22 9v7',
+ book:'M3 4q5-1 9 2 4-3 9-2v15q-5-1-9 2-4-3-9-2z M12 6v15',project:'M3 7h7l2 2h9v11H3z M3 7V5h8l2 2h7',
+ bell:'M18 8a6 6 0 0 0-12 0c0 5-1 7-3 9h18c-2-2-3-4-3-9z M10 20q2 3 4 0',
+ calendar:'M3 5h18v16H3z M3 10h18 M7 3v4 M17 3v4',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0z M12 6v6l4 2',
+ search:'M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0z M15 15l6 6',arrow:'M4 12h15m-6-6 6 6-6 6',right:'m9 6 6 6-6 6',back:'M20 12H4m6-6-6 6 6 6',close:'m5 5 14 14m0-14L5 19',news:'M3 10v5h4l3 5h3l-2-5 9 3V5L7 10z M7 10v5'
+};
+const icon=(key,extra='')=>'<svg aria-hidden="true" viewBox="0 0 24 24" class="ic '+extra+'"><path d="'+drawings[key]+'"/></svg>';
+const nav=[['home','Home','home'],['communities','Communities','users'],['explore','Explore','explore'],['messages','Messages','chat'],['profile','Profile','profile']];
+const secondary=[['mentorship','Mentorship','mentor'],['resources','Resources','book'],['projects','Projects','project'],['announcements','Announcements','news']];
+const navbtn=([id,label,key])=>'<button class="navitem" data-open="'+id+'"'+(id==='home'?' aria-current="page"':'')+'>'+icon(key)+'<span>'+label+'</span></button>';
+document.querySelector('#desktopnav').innerHTML=nav.slice(0,4).map(navbtn).join('')+'<div class="subnav">'+secondary.map(navbtn).join('')+'</div>';
+document.querySelector('#mobilenav').innerHTML=nav.map(navbtn).join('');
+document.querySelectorAll('[data-i]').forEach(n=>n.outerHTML=icon(n.dataset.i));
+const records={
+ session:['Portfolio case study review','Mentorship with Sara Malik','Friday, 11 December · 4:00 PM','Discuss the first draft of your case study and how you chose the work to include.','mentor'],
+ request:['Hamza Ahmed','Message request','Could we compare our notes for the database lab?','Requests are reviewed in Messages.','chat'],
+ sql:['SQL practice: counting valid submissions','Campus Coding Circle · Saad Qureshi','How can a left join include students who have no submissions?','Community discussion','users'],
+ review:['What makes a pull request easy to review?','Campus Coding Circle · Daniyal Ahmed','Which detail helps you understand a change before you review the code?','Community discussion','users'],
+ study:['A five-minute statistics recap','Study Exchange · Hamza Ahmed','Which worked example helped you prepare for the quiz?','Community discussion','users'],
+ planner:['Study Planner','Project team · Open','A shared planner for study sessions and assignment deadlines.','Project details','project'],
+ notes:['SQL revision notes','Saved study resource','Database Systems · Joins and grouping','Study resource','book'],
+ update:['Student research open day','Campus administration','Visit the department showcase to meet the teams and discuss their student research.','Campus announcement','news'],
+ profile:['Ayesha Khan','Student profile','Computer Science · Sahiwal Campus','Campus member','profile']
+};
+const browse={
+ communities:['Communities',['sql','review','study']],explore:['Explore',['mentorship','resources','projects','communities']],messages:['Messages',['request']],mentorship:['Mentorship',['session']],resources:['Resources',['notes']],projects:['Projects',['planner']],announcements:['Campus noticeboard',['update']],notifications:['Notifications',['request','update']]
+};
+const listButton=(id)=>{const r=records[id],title=r?r[0]:browse[id][0],meta=r?r[1]:'',key=r?r[4]:(nav.concat(secondary).find(n=>n[0]===id)?.[2]||'explore');return '<button class="item" data-open="'+id+'"><span class="itemicon">'+icon(key)+'</span><span class="content"><b>'+title+'</b>'+(meta?'<small>'+meta+'</small>':'')+'</span>'+icon('right','next')+'</button>'};
+document.querySelector('#stories').innerHTML=['sql','review','study'].map(id=>'<button class="story" data-open="'+id+'"><span><small>'+records[id][1]+'</small><b>'+records[id][0]+'</b></span>'+icon('right','next')+'</button>').join('');
+document.querySelector('#newsrows').innerHTML=listButton('update');
+const menu=document.querySelector('#detail'),title=document.querySelector('#dtitle'),body=document.querySelector('#dbody'),back=document.querySelector('#back');
+let trail=[],openedBy,searchText='';
+function setWork(tab){
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));
+ document.querySelector('#workrows').innerHTML=tab==='Applications'?'<p class="empty">You haven’t applied to a project yet.</p>':listButton(tab==='Projects'?'planner':'notes');
+}
+setWork('Projects');
+function showPanel(id){
+ back.hidden=trail.length<2;
+ if(id==='search'){
+  title.textContent='Search Home';
+  body.innerHTML='<label for="query">Find a session, discussion or update</label><input id="query" type="search" autocomplete="off"><div id="hits" aria-live="polite"></div>';
+  const field=document.querySelector('#query'),hits=document.querySelector('#hits');
+  field.value=searchText;
+  const search=()=>{searchText=field.value;const term=field.value.trim().toLowerCase();const found=Object.keys(records).filter(key=>key!=='profile'&&records[key].slice(0,3).join(' ').toLowerCase().includes(term));hits.innerHTML=found.length?found.map(listButton).join(''):'<p class="empty">No matching items in your Home overview.</p>'};
+  search();field.addEventListener('input',search);field.focus();
+ }else if(browse[id]){
+  title.textContent=browse[id][0];body.innerHTML=browse[id][1].map(listButton).join('');
+ }else{
+  const entry=records[id];title.textContent=entry[0];body.replaceChildren();
+  for(const [index,text] of entry.slice(1,4).entries()){const p=document.createElement('p');p.textContent=text;if(index!==1)p.className='note';body.append(p)}
+ }
+ if(id!=='search')document.querySelector('#close').focus();
+}
+function openPanel(id,trigger){
+ if(id==='home'){window.scrollTo({top:0});return}
+ if(!menu.open){openedBy=trigger;trail=[];searchText='';menu.showModal()}
+ trail.push(id);showPanel(id);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab)setWork(b.dataset.tab);else if(b.dataset.open)openPanel(b.dataset.open,b);});
+back.addEventListener('click',()=>{if(trail.length>1){trail.pop();showPanel(trail.at(-1));}});
+document.querySelector('#close').addEventListener('click',()=>menu.close());
+menu.addEventListener('click',e=>{if(e.target!==menu)return;const b=menu.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)menu.close()});
+menu.addEventListener('close',()=>{trail=[];openedBy?.focus()});
+</script><style>[hidden]{display:none!important}</style></body></html>

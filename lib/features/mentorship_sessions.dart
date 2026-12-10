@@ -3,8 +3,8 @@ import '../backend/campus_backend.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import 'campus_links.dart';
 import 'ui_components.dart';
 
 String sessionTime(BuildContext context, DateTime time) =>
@@ -297,34 +297,14 @@ class _MentorshipSessionsPageState extends State<MentorshipSessionsPage> {
                                         const SizedBox(height: 12),
                                         Text('Location: ${d['location']}'),
                                       ],
-                                      if ((d['meetingUrl'] ?? '').isNotEmpty)
+                                      if (campusHttpsLink(d['meetingUrl'])
+                                          case final Uri meeting)
                                         TextButton.icon(
-                                          onPressed: () async {
-                                            try {
-                                              final uri = Uri.parse(
-                                                d['meetingUrl'],
-                                              );
-                                              if (uri.scheme != 'https' ||
-                                                  !await launchUrl(
-                                                    uri,
-                                                    mode: LaunchMode
-                                                        .externalApplication,
-                                                  )) {
-                                                throw Exception();
-                                              }
-                                            } catch (_) {
-                                              if (context.mounted) {
-                                                ScaffoldMessenger.of(context)
-                                                    .showSnackBar(
-                                                      const SnackBar(
-                                                        content: Text(
-                                                          'Unable to open the meeting link.',
-                                                        ),
-                                                      ),
-                                                    );
-                                              }
-                                            }
-                                          },
+                                          onPressed: () => openCampusLink(
+                                            context,
+                                            meeting,
+                                            failureMessage: 'Unable to open the meeting link.',
+                                          ),
                                           icon: const Icon(
                                             Icons.open_in_new,
                                             size: 18,
@@ -623,11 +603,7 @@ class _SessionEditorState extends State<_SessionEditor> {
                   ),
                   validator: (v) {
                     if ((v ?? '').trim().isEmpty) return null;
-                    final uri = Uri.tryParse(v!.trim());
-                    return uri != null &&
-                            uri.scheme == 'https' &&
-                            uri.host.isNotEmpty &&
-                            uri.userInfo.isEmpty
+                    return campusHttpsLink(v) != null
                         ? null
                         : 'Enter a valid HTTPS link.';
                   },

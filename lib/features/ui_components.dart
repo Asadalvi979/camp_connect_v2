@@ -7,7 +7,14 @@ const campusPrimary = CampusColors.primary;
 const campusMuted = CampusColors.muted;
 
 class MemberAvatar extends StatelessWidget {
-  const MemberAvatar(this.name, {super.key, this.radius = 22});
+  const MemberAvatar(
+    this.name, {
+    super.key,
+    this.radius = 22,
+    this.backgroundColor = CampusColors.tint,
+    this.foregroundColor = campusPrimary,
+  });
+  final Color backgroundColor, foregroundColor;
   final String name;
   final double radius;
   @override
@@ -19,11 +26,11 @@ class MemberAvatar extends StatelessWidget {
         .take(2);
     return CircleAvatar(
       radius: radius,
-      backgroundColor: CampusColors.tint,
+      backgroundColor: backgroundColor,
       child: Text(
         parts.map((p) => p.characters.first).join().toUpperCase(),
         style: TextStyle(
-          color: campusPrimary,
+          color: foregroundColor,
           fontSize: radius * .55,
           fontWeight: FontWeight.w700,
         ),
@@ -98,35 +105,50 @@ class SectionHeading extends StatelessWidget {
   final String? subtitle;
   final Widget? action;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 18),
-    child: Row(
+  Widget build(BuildContext context) {
+    final label = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
+        Semantics(
+          header: true,
+          child: Text(title, style: Theme.of(context).textTheme.headlineMedium),
+        ),
+        if (subtitle != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              subtitle!,
+              style: const TextStyle(color: campusMuted, height: 1.5),
+            ),
+          ),
+      ],
+    );
+    return Container(
+      padding: const EdgeInsets.only(top: 12, bottom: 18),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: campusPrimary, width: 2)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          if (action == null) return label;
+          if (box.maxWidth < 440 * MediaQuery.textScalerOf(context).scale(1)) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [label, const SizedBox(height: 10), action!],
+            );
+          }
+          return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: Theme.of(context).textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w600),
-              ),
-              if (subtitle != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    subtitle!,
-                    style: const TextStyle(color: campusMuted, height: 1.5),
-                  ),
-                ),
+              Expanded(child: label),
+              const SizedBox(width: 12),
+              action!,
             ],
-          ),
-        ),
-        ?action,
-      ],
-    ),
-  );
+          );
+        },
+      ),
+    );
+  }
 }
 
 class EmptyPanel extends StatelessWidget {

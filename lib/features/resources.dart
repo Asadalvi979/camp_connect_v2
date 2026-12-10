@@ -1,10 +1,10 @@
 import '../backend/campus_backend.dart';
 
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'profile_components.dart';
 import 'resource_presentation.dart';
+import 'campus_links.dart';
 import 'ui_components.dart';
 
 class ResourcesPage extends StatefulWidget {
@@ -575,6 +575,10 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
                 ),
               );
             }
+            final url = d['url'];
+            final file = url is String && validDriveResource(url)
+                ? campusHttpsLink(url)
+                : null;
             return ListView(
               padding: const EdgeInsets.all(24),
               children: [
@@ -591,28 +595,20 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
                   spacing: 12,
                   runSpacing: 10,
                   children: [
-                    FilledButton.icon(
-                      onPressed: !validDriveResource(d['url'] ?? '')
-                          ? null
-                          : () async {
-                              try {
-                                if (!await launchUrl(
-                                  Uri.parse(d['url']),
-                                  mode: LaunchMode.externalApplication,
-                                )) {
-                                  throw Exception();
-                                }
-                              } catch (_) {
-                                if (mounted) {
-                                  setState(
-                                    () => error = 'Could not open Google Drive. Please retry or report the link.',
-                                  );
-                                }
-                              }
-                            },
-                      icon: const Icon(Icons.open_in_new, size: 18),
-                      label: const Text('Open resource'),
-                    ),
+                    if (file == null)
+                      const CampusNotice(
+                        'No usable Google Drive file link has been shared for this resource.',
+                      )
+                    else
+                      FilledButton.icon(
+                        onPressed: () => openCampusLink(
+                          context,
+                          file,
+                          failureMessage: 'Could not open Google Drive. Please retry or report the link.',
+                        ),
+                        icon: const Icon(Icons.open_in_new, size: 18),
+                        label: const Text('Open resource'),
+                      ),
                     StreamBuilder<CampusRecord>(
                       stream: campusStore
                           .collection('accounts')

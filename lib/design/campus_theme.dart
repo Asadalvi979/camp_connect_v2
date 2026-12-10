@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 
+import 'member_home_style.dart';
+
 /// Shared colors for navigation, actions, reading surfaces and feedback.
 abstract final class CampusColors {
-  static const ink = Color(0xFF241F35);
-  static const primary = Color(0xFF5038B6);
-  static const apricot = Color(0xFFFFD9BC);
+  static const ink = HomeStyle.ink;
+  static const primary = HomeStyle.navy;
+  static const apricot = HomeStyle.gold;
   static const onApricot = Color(0xFF653719);
+  static const surface = HomeStyle.card;
   static const positive = Color(0xFF226449);
   static const positiveBackground = Color(0xFFE3F3E9);
-  static const background = Color(0xFFF8F7F3);
-  static const muted = Color(0xFF655F70);
-  static const line = Color(0xFFE2DFE7);
-  static const tint = Color(0xFFF0ECFF);
+  static const background = HomeStyle.paper;
+  static const muted = HomeStyle.muted;
+  static const line = HomeStyle.line;
+  static const tint = HomeStyle.tint;
   static const danger = Color(0xFFB42318);
   static const dangerBackground = Color(0xFFFEF0EF);
   static const warning = Color(0xFF8A5700);
@@ -20,7 +23,7 @@ abstract final class CampusColors {
 
 ThemeData campusTheme() {
   const shape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(10)),
+    borderRadius: BorderRadius.all(Radius.circular(6)),
   );
   const border = OutlineInputBorder(
     borderRadius: BorderRadius.all(Radius.circular(10)),
@@ -42,10 +45,12 @@ ThemeData campusTheme() {
       primary: CampusColors.primary,
       primaryContainer: CampusColors.tint,
       onPrimaryContainer: CampusColors.primary,
+      secondary: CampusColors.primary,
+      onSecondary: Colors.white,
       secondaryContainer: CampusColors.apricot,
       onSecondaryContainer: CampusColors.onApricot,
       onPrimary: Colors.white,
-      surface: Colors.white,
+      surface: CampusColors.surface,
       onSurface: CampusColors.ink,
       onSurfaceVariant: CampusColors.muted,
       outline: CampusColors.line,
@@ -53,10 +58,10 @@ ThemeData campusTheme() {
       errorContainer: CampusColors.dangerBackground,
     ),
     textTheme: TextTheme(
-      headlineLarge: type(32, FontWeight.w600),
-      headlineMedium: type(28, FontWeight.w600),
-      headlineSmall: type(24, FontWeight.w600),
-      titleLarge: type(22, FontWeight.w600),
+      headlineLarge: HomeStyle.heading(38),
+      headlineMedium: HomeStyle.heading(32),
+      headlineSmall: HomeStyle.heading(27),
+      titleLarge: HomeStyle.heading(23),
       titleMedium: type(18, FontWeight.w600),
       titleSmall: type(14, FontWeight.w600),
       bodyLarge: type(16, FontWeight.w400),
@@ -67,17 +72,17 @@ ThemeData campusTheme() {
       labelSmall: type(11, FontWeight.w500),
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: Colors.white,
+      backgroundColor: CampusColors.surface,
       foregroundColor: CampusColors.ink,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       toolbarHeight: 64,
-      titleTextStyle: type(22, FontWeight.w600),
+      titleTextStyle: HomeStyle.heading(25),
       shape: const Border(bottom: BorderSide(color: CampusColors.line)),
     ),
     cardTheme: const CardThemeData(
-      color: Colors.white,
+      color: CampusColors.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       margin: EdgeInsets.only(bottom: 16),
@@ -118,7 +123,7 @@ ThemeData campusTheme() {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(64, 48),
-        backgroundColor: Colors.white,
+        backgroundColor: CampusColors.surface,
         side: const BorderSide(color: CampusColors.line),
         shape: shape,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -146,7 +151,7 @@ ThemeData campusTheme() {
       contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: Colors.white,
+      backgroundColor: CampusColors.surface,
       surfaceTintColor: Colors.transparent,
       indicatorColor: CampusColors.tint,
       height: 80,
@@ -154,20 +159,20 @@ ThemeData campusTheme() {
       labelTextStyle: WidgetStateProperty.all(type(10, FontWeight.w600)),
     ),
     navigationRailTheme: const NavigationRailThemeData(
-      backgroundColor: Colors.white,
+      backgroundColor: CampusColors.surface,
       indicatorColor: CampusColors.tint,
       selectedIconTheme: IconThemeData(color: CampusColors.primary),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: Colors.white,
+      backgroundColor: CampusColors.surface,
       selectedColor: CampusColors.tint,
       side: BorderSide.none,
-      shape: const StadiumBorder(),
+      shape: shape,
       labelStyle: type(12, FontWeight.w600, color: CampusColors.primary),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
     ),
     dialogTheme: const DialogThemeData(
-      backgroundColor: Colors.white,
+      backgroundColor: CampusColors.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(12)),
@@ -175,7 +180,7 @@ ThemeData campusTheme() {
       constraints: BoxConstraints(maxWidth: 560),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: Colors.white,
+      backgroundColor: CampusColors.surface,
       showDragHandle: true,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(12)),

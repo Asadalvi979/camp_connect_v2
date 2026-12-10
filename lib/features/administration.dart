@@ -1,8 +1,8 @@
 import '../backend/campus_backend.dart';
 
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import 'campus_links.dart';
 import 'ui_components.dart';
 
 mixin AdminActions<T extends StatefulWidget> on State<T> {
@@ -599,12 +599,12 @@ class AnnouncementCard extends StatelessWidget {
   const AnnouncementCard({
     super.key,
     required this.data,
-    required this.onTap,
+    this.onTap,
     this.admin = false,
     this.preview = false,
   });
   final Map<String, dynamic> data;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool admin;
   final bool preview;
   @override
@@ -787,7 +787,11 @@ class AnnouncementDetail extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(24, 24, 24, 64),
             children: [
-              const Icon(Icons.campaign_outlined, size: 44, color: campusPrimary),
+              const Icon(
+                Icons.campaign_outlined,
+                size: 44,
+                color: campusPrimary,
+              ),
               const SizedBox(height: 20),
               Text(
                 d['title'],
@@ -821,33 +825,20 @@ class AnnouncementDetail extends StatelessWidget {
                 d['body'],
                 style: const TextStyle(fontSize: 16, height: 1.6),
               ),
-              if ((d['actionUrl'] ?? '').toString().isNotEmpty) ...[
+              if (campusHttpsLink(d['actionUrl']) case final Uri uri) ...[
                 const SizedBox(height: 28),
                 FilledButton.icon(
-                  onPressed: () async {
-                    try {
-                      final uri = Uri.parse(d['actionUrl']);
-                      if (uri.scheme != 'https' ||
-                          !await launchUrl(
-                            uri,
-                            mode: LaunchMode.externalApplication,
-                          )) {
-                        throw Exception();
-                      }
-                    } catch (_) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Unable to open this link. Please try again.',
-                            ),
-                          ),
-                        );
-                      }
-                    }
-                  },
+                  onPressed: () => openCampusLink(
+                    context,
+                    uri,
+                    failureMessage: 'Unable to open this announcement link.',
+                  ),
                   icon: const Icon(Icons.open_in_new),
-                  label: Text(d['actionLabel'] ?? 'Open link'),
+                  label: Text(
+                    (d['actionLabel'] ?? '').toString().trim().isEmpty
+                        ? 'Open link'
+                        : d['actionLabel'],
+                  ),
                 ),
               ],
             ],
@@ -1201,9 +1192,7 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
             ),
             onChanged: (_) => setState(() => operation = null),
             validator: (v) =>
-                (v ?? '').trim().isEmpty ||
-                    (Uri.tryParse(v!.trim())?.scheme == 'https' &&
-                        (Uri.tryParse(v.trim())?.host.isNotEmpty ?? false))
+                (v ?? '').trim().isEmpty || campusHttpsLink(v) != null
                 ? null
                 : 'Enter a valid HTTPS link.',
           ),
@@ -1284,7 +1273,6 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
               'actionUrl': actionUrl.text.trim(),
               'updatedAt': widget.data?['updatedAt'],
             },
-            onTap: () {},
             admin: true,
             preview: true,
           ),

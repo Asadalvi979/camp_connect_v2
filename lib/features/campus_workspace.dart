@@ -1,6 +1,7 @@
 import '../backend/campus_backend.dart';
 import '../design/campus_shell.dart';
 import 'people_directory.dart';
+import 'profile_components.dart';
 import 'member_home.dart';
 import 'recommendations.dart';
 import 'home_data_cache.dart';
@@ -31,6 +32,7 @@ class CampusWorkspace extends StatefulWidget {
 }
 
 class _CampusWorkspaceState extends State<CampusWorkspace> {
+  final memberHomeKey = GlobalKey<MemberHomeState>();
   final homeCache = HomeDataCache();
   int selected = 0;
   bool showMessageRequests = false;
@@ -479,45 +481,19 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
         primary: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: CampusColors.line),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  MemberAvatar(account['name'], radius: 32),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          account['name'],
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '${account['category']}${account['semester'] == null ? '' : ' · Semester ${account['semester']}'}',
-                          style: const TextStyle(color: campusMuted),
-                        ),
-                        const SizedBox(height: 8),
-                        const StatusPill('Verified member'),
-                        const SizedBox(height: 12),
-                        Text(account['department'] ?? 'Add your department'),
-                        if (account['category'] == 'Alumni')
-                          Text(
-                            '${account['degree']} · Class of ${account['graduationYear']}',
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+            CampusProfileHeader(
+              name: account['name'],
+              role:
+                  "${account['category']}${account['semester'] == null ? '' : ' · Semester ${account['semester']}'}",
+              department: account['department'] ?? 'Add your department',
+              education: account['category'] == 'Alumni'
+                  ? [
+                      account['degree'],
+                      if (account['graduationYear'] != null)
+                        "Class of ${account['graduationYear']}",
+                    ].whereType<String>().where((v) => v.isNotEmpty).join(' · ')
+                  : '',
+              verified: true,
             ),
             const SizedBox(height: 20),
             const SectionHeading('About'),
@@ -582,10 +558,12 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
       );
     }
     return MemberHome(
+      key: memberHomeKey,
       cache: homeCache,
       account: account,
       onDiscover: discover,
       onMessages: () => setState(() {
+        homeCache.invalidate('overview');
         showMessageRequests = true;
         selected = 3;
       }),
@@ -616,7 +594,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                 leading: const Icon(Icons.school_outlined),
                 title: const Text('My mentorships'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => discover('Mentorship'),
+                onTap: () => openMyMentorships(context, account),
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -635,7 +613,10 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                 leading: const Icon(Icons.chat_bubble_outline),
                 title: const Text('Conversations'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => setState(() => selected = 3),
+                onTap: () => setState(() {
+                  selected = 3;
+                  showMessageRequests = false;
+                }),
               ),
             ],
           ),
@@ -677,7 +658,12 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                         : 'mentorName'],
                   ),
                   subtitle: Text(r.data()['status']),
-                  onTap: () => discover('Mentorship'),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => MentorshipNotificationDetail(id: r.id),
+                    ),
+                  ),
                 ),
               ),
           ],
@@ -712,7 +698,9 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                   const SizedBox(height: 8),
                   Text(report.data()['snapshot']),
                   if (report.data()['photoPaths'] is List)
-                    StoredPostGallery(paths: postPhotoPaths(report.data()['photoPaths'])),
+                    StoredPostGallery(
+                      paths: postPhotoPaths(report.data()['photoPaths']),
+                    ),
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
@@ -963,6 +951,10 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
               ? 'Web administration'
               : account?['category'] ?? '',
           admin: widget.admin,
+          onHomeRefresh: () => memberHomeKey.currentState?.load(),
+          onHomeSection: !widget.admin && !limited && selected == 0
+              ? (section) => memberHomeKey.currentState?.goToSection(section)
+              : null,
           limited: limited,
           onLogout: widget.onLogout,
           onProfile: limited ? null : openProfile,

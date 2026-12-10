@@ -1,4 +1,5 @@
 import 'design/auth_brand_panel.dart';
+import 'design/member_home_style.dart';
 import 'features/ui_components.dart';
 
 import 'package:flutter/foundation.dart';
@@ -685,13 +686,7 @@ class _AccountFlowState extends State<AccountFlow> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                Text(title, style: HomeStyle.heading(36)),
                 const SizedBox(height: 14),
                 content(),
                 if (busy)
@@ -730,13 +725,7 @@ class _AccountFlowState extends State<AccountFlow> {
                         padding: EdgeInsets.symmetric(horizontal: 20),
                         child: Align(
                           alignment: Alignment.centerLeft,
-                          child: Text(
-                            'CampConnect',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                          child: CampusBrand(),
                         ),
                       ),
                     ),

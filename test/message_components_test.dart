@@ -95,6 +95,80 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets(
+    'Latest message and Send stay in reach above the phone keyboard',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 720);
+      addTearDown(tester.view.reset);
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      int sent = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: campusTheme(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(1.8)),
+            child: child!,
+          ),
+          home: Builder(
+            builder: (context) => Scaffold(
+              appBar: AppBar(title: const Text('Conversation')),
+              body: Column(
+                children: [
+                  Expanded(
+                    child: ListView(
+                      reverse: true,
+                      children: const [
+                        MessageBubble(
+                          content: 'Latest message',
+                          mine: false,
+                          time: '10:30',
+                        ),
+                      ],
+                    ),
+                  ),
+                  ChatComposer(
+                    controller: controller,
+                    busy: false,
+                    pending: false,
+                    keyboardOpen: MediaQuery.viewInsetsOf(context).bottom > 0,
+                    onSend: () => sent++,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final field = find.byType(TextField);
+      final send = find.byTooltip('Send message');
+      expect(
+        tester
+            .widget<IconButton>(
+              find.widgetWithIcon(IconButton, Icons.send_rounded),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(field);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        field,
+        'A draft that wraps across several lines on a narrow phone.',
+      );
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(field).maxLines, 2);
+      expect(tester.getBottomRight(send).dy, lessThanOrEqualTo(440));
+      expect(find.text('Latest message').hitTestable(), findsOneWidget);
+      await tester.tap(send);
+      expect(sent, 1);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   testWidgets('Removed messages hide quotes and reply actions', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(

@@ -15,53 +15,87 @@ class NotificationsBell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final uid = campusAuth.currentUser?.id;
-    if (uid == null) return const SizedBox.shrink();
-    return StreamBuilder<CampusRecord>(
-      stream: campusStore.doc('accounts/$uid').snapshots(),
-      builder: (context, account) {
-        if (account.hasData && account.data!.data()?['status'] != 'Active') {
+    return uid == null
+        ? const SizedBox.shrink()
+        : _MemberBell(key: ValueKey(uid), uid: uid);
+  }
+}
+
+class _MemberBell extends StatefulWidget {
+  const _MemberBell({super.key, required this.uid});
+  final String uid;
+  @override
+  State<_MemberBell> createState() => _MemberBellState();
+}
+
+class _MemberBellState extends State<_MemberBell> {
+  late final account = campusStore.doc('accounts/${widget.uid}').snapshots();
+  late var unread = watchUnread();
+  Stream<CampusRows> watchUnread() =>
+      notificationCollection(widget.uid)
+          .where('read', isEqualTo: false)
+          .limit(100)
+          .snapshots();
+  @override
+  Widget build(BuildContext context) => StreamBuilder<CampusRecord>(
+    stream: account,
+    builder: (context, a) {
+      final restricted = a.hasData && a.data!.data()?['status'] != 'Active';
+      if (restricted) {
+        return IconButton(
+          tooltip: 'Account updates',
+          icon: const Icon(Icons.notifications_outlined),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const AccountStatusScreen()),
+          ),
+        );
+      }
+      return StreamBuilder<CampusRows>(
+        stream: unread,
+        builder: (context, s) {
+          final count = s.data?.size ?? 0,
+              label = count >= 100 ? '99+' : '$count';
           return IconButton(
-            tooltip: 'Account updates',
-            icon: const Icon(Icons.notifications_outlined),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const AccountStatusScreen()),
-            ),
-          );
-        }
-        return StreamBuilder<CampusRows>(
-          stream: notificationCollection(uid)
-              .where('read', isEqualTo: false)
-              .limit(100)
-              .snapshots(),
-          builder: (context, snapshot) {
-            final count = snapshot.data?.size ?? 0;
-            final label = count >= 100 ? '99+' : '$count';
-            return IconButton(
-              tooltip: snapshot.hasError
-                  ? 'Notifications unavailable'
-                  : count > 0
-                  ? 'Notifications, $label unread'
-                  : 'Notifications',
-              onPressed: () => Navigator.push(
+            tooltip: s.hasError
+                ? 'Notifications unavailable'
+                : count > 0
+                ? 'Notifications, $label unread'
+                : 'Notifications',
+            onPressed: () async {
+              await Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const NotificationsPage()),
+              );
+              if (mounted) setState(() => unread = watchUnread());
+            },
+            icon: Badge(
+              isLabelVisible: count > 0 && !s.hasError,
+              label: Text(label),
+              child: Icon(
+                s.hasError
+                    ? Icons.notifications_off_outlined
+                    : Icons.notifications_outlined,
               ),
-              icon: Badge(
-                isLabelVisible: count > 0 && !snapshot.hasError,
-                label: Text(label),
-                child: Icon(
-                  snapshot.hasError
-                      ? Icons.notifications_off_outlined
-                      : Icons.notifications_outlined,
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
+            ),
+          );
+        },
+      );
+    },
+  );
+}
+
+CampusRef? _alertTarget(CampusRow alert) {
+  final id = alert['targetId'];
+  if (id is! String || id.isEmpty || id.contains('/')) return null;
+  final group = switch (alert['type']) {
+    'conversation' => 'conversations',
+    'announcement' => 'announcements',
+    'mentorship' => 'mentorshipRequests',
+    'project' || 'projectDiscussion' => 'projects',
+    _ => null,
+  };
+  return group == null ? null : campusStore.collection(group).doc(id);
 }
 
 class NotificationsPage extends StatefulWidget {
@@ -73,19 +107,75 @@ class NotificationsPage extends StatefulWidget {
 class _NotificationsPageState extends State<NotificationsPage> {
   bool unreadOnly = false, busy = false;
   int limit = 25;
-  Future<bool> markRead(List<String> ids) async {
-    if (ids.isEmpty) return true;
-    if (!mounted || busy) return false;
+  late var notifications = watch();
+  Stream<CampusRows> watch() {
+    CampusQuery q = notificationCollection(campusAuth.currentUser!.id);
+    if (unreadOnly) q = q.where('read', isEqualTo: false);
+    return q.orderBy('createdAt', descending: true).limit(limit).snapshots();
+  }
+
+  void select(bool unread) {
+    if (unread == unreadOnly) return;
+    setState(() {
+      unreadOnly = unread;
+      limit = 25;
+      notifications = watch();
+    });
+  }
+
+  Future<void> markRead(List<String> ids) async {
+    for (int i = 0; i < ids.length; i += 100) {
+      await campusAction('markNotificationsRead', {
+        'ids': ids.sublist(i, (i + 100).clamp(0, ids.length)),
+      });
+    }
+  }
+
+  Future<void> act(List<String> ids, {CampusRow? open}) async {
+    if (busy) return;
     setState(() => busy = true);
     try {
-      // A fixed snapshot of IDs means notifications arriving during this operation
-      // remain unread. Requests are bounded even after loading many pages.
-      for (int i = 0; i < ids.length; i += 100) {
-        await campusAction('markNotificationsRead', {
-          'ids': ids.sublist(i, (i + 100).clamp(0, ids.length)),
-        });
+      await markRead(ids);
+      if (!mounted) return;
+      if (open == null) return;
+      final ref = _alertTarget(open);
+      final data = ref == null ? null : (await ref.get()).data();
+      if (!mounted) return;
+      final id = ref?.id ?? '';
+      final Widget? page = switch (open['type']) {
+        'account' => const AccountStatusScreen(),
+        _ when data == null => null,
+        'announcement' => AnnouncementDetail(id: id),
+        'conversation' => ConversationScreen(id: id),
+        'mentorship' => MentorshipNotificationDetail(id: id),
+        'project' => ProjectDetail(id: id),
+        'projectDiscussion'
+            when (data['members'] as List?)?.contains(
+                  campusAuth.currentUser?.id,
+                ) ==
+                true =>
+          ProjectDiscussion(id: id),
+        _ => null,
+      };
+      if (page == null) {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Item unavailable'),
+            content: const Text(
+              'This item was removed or you no longer have access.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Close'),
+              ),
+            ],
+          ),
+        );
+      } else {
+        await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
       }
-      return true;
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -93,249 +183,263 @@ class _NotificationsPageState extends State<NotificationsPage> {
             content: Text(
               e is CampusException
                   ? e.message
-                  : 'Could not mark notifications. Retry.',
+                  : 'Could not load this update. Try again.',
             ),
           ),
         );
       }
-      return false;
     } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  Future<void> open(CampusRow doc) async {
-    if (busy) return;
-    if (doc['read'] != true && !await markRead([doc.id])) return;
-    if (!mounted) return;
-    final data = doc.data(), target = data['targetId'];
-    final Widget? screen = switch (data['type']) {
-      'account' => const AccountStatusScreen(),
-      'announcement' => AnnouncementDetail(id: target),
-      'conversation' => ConversationScreen(id: target),
-      'mentorship' => MentorshipNotificationDetail(id: target),
-      'project' => ProjectDetail(id: target),
-      'projectDiscussion' => ProjectDiscussion(id: target),
-      _ => null,
-    };
-    if (screen == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('This notification has no available destination.'),
-        ),
-      );
-    } else {
-      await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+      if (mounted) {
+        setState(() {
+          busy = false;
+          if (campusAuth.currentUser != null) notifications = watch();
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final uid = campusAuth.currentUser?.id;
-    if (uid == null) {
+    if (campusAuth.currentUser == null) {
       return const Scaffold(
         body: Center(child: Text('Sign in to view notifications.')),
       );
     }
-    CampusQuery query = notificationCollection(uid);
-    if (unreadOnly) query = query.where('read', isEqualTo: false);
     return Scaffold(
       appBar: AppBar(title: const Text('Notifications')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 850),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Your campus updates',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Requests, conversations and project activity in one place.',
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        ChoiceChip(
-                          label: const Text('All'),
-                          selected: !unreadOnly,
-                          onSelected: busy
-                              ? null
-                              : (_) => setState(() {
-                                  unreadOnly = false;
-                                  limit = 25;
-                                }),
-                        ),
-                        ChoiceChip(
-                          label: const Text('Unread'),
-                          selected: unreadOnly,
-                          onSelected: busy
-                              ? null
-                              : (_) => setState(() {
-                                  unreadOnly = true;
-                                  limit = 25;
-                                }),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              if (busy) const LinearProgressIndicator(),
-              Expanded(
-                child: StreamBuilder<CampusRows>(
-                  stream: query
-                      .orderBy('createdAt', descending: true)
-                      .limit(limit)
-                      .snapshots(),
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(24),
-                          child: Text(
-                            'Notifications are unavailable. Check your connection and reopen this screen to retry.',
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: StreamBuilder<CampusRows>(
+              key: ValueKey(unreadOnly),
+              stream: notifications,
+              builder: (context, snapshot) {
+                final docs = snapshot.data?.docs ?? const <CampusRow>[];
+                final unreadIds = docs
+                    .where((d) => d['read'] != true)
+                    .map((d) => d.id)
+                    .toList();
+                return ListView.builder(
+                  key: PageStorageKey('alerts-$unreadOnly'),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+                  itemCount: 1 + docs.length + (docs.length == limit ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index == 0) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              for (final tab in [false, true])
+                                ChoiceChip(
+                                  label: Text(tab ? 'Unread' : 'All'),
+                                  selected: unreadOnly == tab,
+                                  showCheckmark: false,
+                                  selectedColor: campusPrimary,
+                                  labelStyle: TextStyle(
+                                    color: unreadOnly == tab
+                                        ? Colors.white
+                                        : CampusColors.ink,
+                                  ),
+                                  onSelected: busy ? null : (_) => select(tab),
+                                ),
+                              if (unreadIds.isNotEmpty)
+                                TextButton.icon(
+                                  onPressed: busy ? null : () => act(unreadIds),
+                                  icon: const Icon(Icons.done_all, size: 18),
+                                  label: const Text('Mark loaded as read'),
+                                ),
+                            ],
                           ),
-                        ),
+                          const SizedBox(height: 12),
+                          if (snapshot.hasError)
+                            CampusNotice(
+                              'Could not load notifications.',
+                              tone: NoticeTone.warning,
+                              action: TextButton(
+                                onPressed: () =>
+                                    setState(() => notifications = watch()),
+                                child: const Text('Retry'),
+                              ),
+                            )
+                          else if (!snapshot.hasData)
+                            const CampusLoading(label: 'Loading notifications…')
+                          else if (docs.isEmpty)
+                            EmptyPanel(
+                              unreadOnly
+                                  ? 'All caught up'
+                                  : 'No notifications yet',
+                              unreadOnly
+                                  ? 'You have read all your updates.'
+                                  : 'Your campus updates will appear here.',
+                              icon: Icons.notifications_none,
+                            ),
+                        ],
                       );
                     }
-                    if (!snapshot.hasData) {
-                      return const CampusLoading();
+                    if (index > docs.length) {
+                      return TextButton(
+                        onPressed: busy
+                            ? null
+                            : () => setState(() {
+                                limit += 25;
+                                notifications = watch();
+                              }),
+                        child: const Text('Load more notifications'),
+                      );
                     }
-                    final docs = snapshot.data!.docs,
-                        unreadIds = snapshot.data!.docs
-                            .where((d) => d['read'] != true)
-                            .map((d) => d.id)
-                            .toList();
-                    return ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 64),
-                      children: [
-                        if (docs.isNotEmpty)
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton.icon(
-                              onPressed: busy || unreadIds.isEmpty
-                                  ? null
-                                  : () => markRead(unreadIds),
-                              icon: const Icon(Icons.done_all),
-                              label: const Text('Mark loaded as read'),
-                            ),
-                          ),
-                        if (docs.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 48),
-                            child: Column(
-                              children: [
-                                const Icon(
-                                  Icons.notifications_none,
-                                  size: 48,
-                                  color: campusMuted,
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  unreadOnly
-                                      ? 'You’re all caught up.'
-                                      : 'No notifications yet.',
-                                ),
-                                const SizedBox(height: 8),
-                                const Text(
-                                  'New campus activity will appear here.',
-                                ),
-                              ],
-                            ),
-                          ),
-                        for (final doc in docs)
-                          Card(
-                            color: doc['read'] == true
-                                ? Colors.white
-                                : CampusColors.tint,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  ListTile(
-                                    enabled: !busy,
-                                    onTap: () => open(doc),
-                                    leading: CircleAvatar(
-                                      backgroundColor: CampusColors.tint,
-                                      child: Icon(switch (doc['type']) {
-                                        'mentorship' => Icons.school_outlined,
-                                        'conversation' =>
-                                          Icons.chat_bubble_outline,
-                                        _ => Icons.groups_outlined,
-                                      }, color: campusPrimary),
-                                    ),
-                                    title: Text(
-                                      doc['title'],
-                                      style: TextStyle(
-                                        fontWeight: doc['read'] == true
-                                            ? FontWeight.w500
-                                            : FontWeight.w700,
-                                      ),
-                                    ),
-                                    subtitle: Padding(
-                                      padding: const EdgeInsets.only(top: 8),
-                                      child: Text(
-                                        '${doc['body']}\n${campusTime(doc['createdAt'])}',
-                                      ),
-                                    ),
-                                    isThreeLine: true,
-                                    trailing: doc['read'] == true
-                                        ? const Icon(Icons.chevron_right)
-                                        : const Icon(
-                                            Icons.circle,
-                                            color: campusPrimary,
-                                            size: 10,
-                                          ),
-                                  ),
-                                  if (doc['read'] != true)
-                                    Align(
-                                      alignment: Alignment.centerRight,
-                                      child: TextButton(
-                                        onPressed: busy
-                                            ? null
-                                            : () => markRead([doc.id]),
-                                        child: const Text('Mark as read'),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        if (docs.length >= limit)
-                          TextButton(
-                            onPressed: busy
-                                ? null
-                                : () => setState(() => limit += 25),
-                            child: const Text('Load more notifications'),
-                          ),
-                        if (docs.isNotEmpty)
-                          const Padding(
-                            padding: EdgeInsets.only(top: 16),
-                            child: Text(
-                              'Opening an alert marks it as read. Deleted items or revoked access may make its destination unavailable.',
-                            ),
-                          ),
-                      ],
+                    final d = docs[index - 1], read = d['read'] == true;
+                    return _AlertTile(
+                      key: ValueKey(d.id),
+                      alert: d,
+                      onOpen: busy
+                          ? null
+                          : () => act(read ? [] : [d.id], open: d),
+                      onRead: busy || read ? null : () => act([d.id]),
                     );
                   },
-                ),
-              ),
-            ],
+                );
+              },
+            ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _AlertTile extends StatefulWidget {
+  const _AlertTile({
+    super.key,
+    required this.alert,
+    required this.onOpen,
+    required this.onRead,
+  });
+  final CampusRow alert;
+  final VoidCallback? onOpen, onRead;
+  @override
+  State<_AlertTile> createState() => _AlertTileState();
+}
+
+class _AlertTileState extends State<_AlertTile> {
+  late final subject = _alertTarget(widget.alert)?.snapshots();
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.alert, read = d['read'] == true, type = d['type'];
+    final (icon, category) = switch (type) {
+      'conversation' => (Icons.forum_outlined, 'Conversation'),
+      'mentorship' => (Icons.school_outlined, 'Mentorship'),
+      'project' || 'projectDiscussion' => (Icons.work_outline, 'Project'),
+      'announcement' => (Icons.campaign_outlined, 'Announcement'),
+      'account' => (Icons.person_outline, 'Your account'),
+      _ => (Icons.notifications_outlined, 'Campus update'),
+    };
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              button: true,
+              child: InkWell(
+                onTap: widget.onOpen,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CircleAvatar(
+                        radius: 18,
+                        backgroundColor: read
+                            ? CampusColors.background
+                            : CampusColors.tint,
+                        foregroundColor: read ? campusMuted : campusPrimary,
+                        child: Icon(icon, size: 19),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              d['title'] ?? category,
+                              style: TextStyle(
+                                color: CampusColors.ink,
+                                fontSize: 16,
+                                fontWeight: read
+                                    ? FontWeight.w500
+                                    : FontWeight.w700,
+                              ),
+                            ),
+                            StreamBuilder<CampusRecord>(
+                              stream: subject,
+                              builder: (context, s) {
+                                final v = s.data?.data(),
+                                    uid = campusAuth.currentUser?.id;
+                                String? name;
+                                if (v != null) {
+                                  if (type == 'conversation') {
+                                    final peer = (v['participants'] as List?)
+                                        ?.where((p) => p != uid)
+                                        .firstOrNull;
+                                    name = v['names']?[peer] as String?;
+                                  } else if (type == 'mentorship') {
+                                    name = v['mentorId'] == uid
+                                        ? v['requesterName']
+                                        : v['mentorName'];
+                                  } else {
+                                    name = v['title'] as String?;
+                                  }
+                                }
+                                final text = s.hasData && v == null
+                                    ? '$category · Item unavailable'
+                                    : name == null
+                                    ? category
+                                    : '$category · $name';
+                                return Text(
+                                  text,
+                                  style: Theme.of(context).textTheme.bodyMedium,
+                                );
+                              },
+                            ),
+                            if (type != 'conversation' &&
+                                (d['body'] as String? ?? '').isNotEmpty)
+                              Text(
+                                d['body'],
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '${read ? 'Read' : 'Unread'} · ${campusTime(d['createdAt'])}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: read ? campusMuted : campusPrimary,
+                                fontWeight: read
+                                    ? FontWeight.normal
+                                    : FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (!read)
+            IconButton(
+              tooltip: 'Mark as read',
+              icon: const Icon(Icons.done, size: 19),
+              onPressed: widget.onRead,
+            ),
+        ],
       ),
     );
   }

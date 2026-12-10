@@ -61,7 +61,13 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/images/riphah-sahiwal.png
+    - assets/images/home-study.webp
   fonts:
+    - family: Liberation Serif
+      fonts:
+        - asset: assets/fonts/LiberationSerif-Regular.ttf
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf

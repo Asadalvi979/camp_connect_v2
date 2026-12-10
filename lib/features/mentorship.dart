@@ -16,9 +16,43 @@ const mentorshipTopics = [
 ];
 const mentorshipModes = ['Flexible', 'Online', 'On campus'];
 
+Future<void> openMyMentorships(
+  BuildContext context,
+  Map<String, dynamic> account, {
+  bool incoming = false,
+}) => Navigator.push<void>(
+  context,
+  MaterialPageRoute(
+    builder: (_) => Scaffold(
+      appBar: AppBar(title: const Text('My mentorships')),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 800),
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Mentorship(
+                account: account,
+                requestsOnly: true,
+                initiallyIncoming: incoming,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
 class Mentorship extends StatefulWidget {
-  const Mentorship({super.key, required this.account});
+  const Mentorship({
+    super.key,
+    required this.account,
+    this.requestsOnly = false,
+    this.initiallyIncoming = false,
+  });
   final Map<String, dynamic> account;
+  final bool requestsOnly, initiallyIncoming;
   @override
   State<Mentorship> createState() => _MentorshipState();
 }
@@ -42,8 +76,8 @@ class _MentorshipState extends State<Mentorship> {
   @override
   void initState() {
     super.initState();
-    incoming = !canRequest && canMentor;
-    load();
+    incoming = canMentor && (widget.initiallyIncoming || !canRequest);
+    if (!widget.requestsOnly) load();
   }
 
   @override
@@ -356,6 +390,7 @@ class _MentorshipState extends State<Mentorship> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.requestsOnly) return requestSection();
     final departments =
         mentors
             .map((m) => m['department'].toString())
@@ -510,50 +545,60 @@ class _MentorshipState extends State<Mentorship> {
             child: const Text('Load more mentors'),
           ),
         const SizedBox(height: 32),
-        const SectionHeading(
-          'My mentorships',
-          subtitle: 'Track your requests and keep your conversations moving.',
-        ),
-        if (canMentor && canRequest)
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final value in [false, true])
-                ChoiceChip(
-                  label: Text(value ? 'As mentor' : 'As mentee'),
-                  selected: incoming == value,
-                  onSelected: (_) => setState(() {
-                    incoming = value;
-                    requestLimit = 25;
-                  }),
-                ),
-            ],
-          ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final value in [
-              'All',
-              'Pending',
-              'Accepted',
-              'Completed',
-              'Rejected',
-              'Cancelled',
-            ])
-              ChoiceChip(
-                label: Text(value == 'Rejected' ? 'Declined' : value),
-                selected: requestStatus == value,
-                onSelected: (_) => setState(() => requestStatus = value),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        requests(),
+        requestSection(),
       ],
     );
   }
+
+  Widget requestSection() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (widget.requestsOnly && busy) const LinearProgressIndicator(),
+      if (widget.requestsOnly && error != null)
+        CampusNotice(error!, tone: NoticeTone.error),
+      SectionHeading(
+        widget.requestsOnly ? 'Requests' : 'My mentorships',
+        subtitle: 'Track your requests and keep your conversations moving.',
+      ),
+      if (canMentor && canRequest)
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final value in [false, true])
+              ChoiceChip(
+                label: Text(value ? 'As mentor' : 'As mentee'),
+                selected: incoming == value,
+                onSelected: (_) => setState(() {
+                  incoming = value;
+                  requestLimit = 25;
+                }),
+              ),
+          ],
+        ),
+      const SizedBox(height: 12),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final value in [
+            'All',
+            'Pending',
+            'Accepted',
+            'Completed',
+            'Rejected',
+            'Cancelled',
+          ])
+            ChoiceChip(
+              label: Text(value == 'Rejected' ? 'Declined' : value),
+              selected: requestStatus == value,
+              onSelected: (_) => setState(() => requestStatus = value),
+            ),
+        ],
+      ),
+      const SizedBox(height: 16),
+      requests(),
+    ],
+  );
 }
 
 class MentorCard extends StatelessWidget {
