@@ -25,8 +25,6 @@ test('resources', async () => {
     department: 'Software Engineering',
     bio: 'Public bio',
     skills: 'Flutter',
-    email: 'PRIVATE',
-    cmsId: 'PRIVATE',
   });
   const input = {
     id: `library-${suffix}`,
@@ -49,7 +47,7 @@ test('resources', async () => {
   await ok('saveResource', owner, { ...input, authorCategory: 'Admin' });
   const ref = db.doc(`resources/${input.id}`);
   let d = (await ref.get()).data();
-  assert.equal(d.authorCategory, 'Junior Student');
+  assert.equal(d.authorCategory, 'Student');
   assert.deepEqual(d.tags, input.tags);
   const legacy = { ...input };
   for (const key of ['type', 'subject', 'department', 'academicSession', 'tags']) delete legacy[key];

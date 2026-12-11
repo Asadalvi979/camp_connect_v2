@@ -1,0 +1,73 @@
+erDiagram
+    communities {
+        uuid id PK
+        uuid creator FK
+        uuid category_id FK
+        text audience
+        uuid department_id FK
+        text privacy
+        text state
+    }
+    memberships {
+        uuid id PK
+        uuid community_id FK
+        uuid member FK
+        text state
+        uuid changed_by FK
+    }
+    suggestions {
+        uuid id PK
+        uuid proposer FK
+        uuid category_id FK
+        text state
+        uuid reviewer FK
+        uuid community_id FK
+    }
+    posts {
+        uuid id PK
+        uuid community_id FK
+        uuid author FK
+        uuid category_id FK
+        text state
+    }
+    comments {
+        uuid id PK
+        uuid post_id FK
+        uuid parent_id FK
+        uuid author FK
+        text state
+    }
+    reactions {
+        uuid id PK
+        uuid actor FK
+        uuid post_id FK
+        uuid comment_id FK
+    }
+    accounts {
+        uuid uid PK
+    }
+    categories {
+        uuid id PK
+    }
+    departments {
+        uuid id PK
+    }
+    accounts ||--o{ communities : "creator"
+    categories ||--o{ communities : "category_id"
+    departments |o--o{ communities : "department_id"
+    communities ||--o{ memberships : "community_id"
+    accounts ||--o{ memberships : "member"
+    accounts ||--o{ memberships : "changed_by"
+    accounts ||--o{ suggestions : "proposer"
+    categories ||--o{ suggestions : "category_id"
+    accounts |o--o{ suggestions : "reviewer"
+    communities |o--o{ suggestions : "community_id"
+    communities ||--o{ posts : "community_id"
+    accounts ||--o{ posts : "author"
+    categories |o--o{ posts : "category_id"
+    posts ||--o{ comments : "post_id"
+    comments |o--o{ comments : "parent_id"
+    accounts ||--o{ comments : "author"
+    accounts ||--o{ reactions : "actor"
+    posts |o--o{ reactions : "post_id"
+    comments |o--o{ reactions : "comment_id"

@@ -1,0 +1,10 @@
+flowchart LR
+  B["Inventory and tested DB + Auth + object restore"] --> C["Consistent snapshot and delta watermark"]
+  C --> L["Restricted lineage and stable ID map"]
+  L --> Q["Quarantine unresolved data"]
+  L --> N["Backfill with side effects suppressed"]
+  N --> D["Replay single-writer deltas and compare authorized projections"]
+  D --> G{"Approval and parity?"}
+  G -->|yes| W["Switch writer with journal and safe compatibility reads"]
+  G -->|no| H["Hold affected domain"]
+  W -->|regression| R["Fence writes, reconcile acknowledged ops, replay to safe target"]

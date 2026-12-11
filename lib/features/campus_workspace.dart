@@ -16,7 +16,6 @@ import 'community_directory.dart';
 import 'community_photos.dart';
 import 'community_editor.dart';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 class CampusWorkspace extends StatefulWidget {
@@ -270,7 +269,8 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      Text(community.data()['description']),
+                      if (community.data()['description'] is String)
+                        Text(community.data()['description']),
                     ],
                   ),
                 ),
@@ -300,6 +300,30 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          records(
+            db
+                .collection('identityQueue')
+                .where('assigned', isEqualTo: false)
+                .where('status', isEqualTo: 'Pending Admin Review')
+                .limit(pageSize),
+            (rows) => Column(
+              children: [
+                for (final row in rows)
+                  ListTile(
+                    title: Text(row.data()['name'] ?? 'Alumni applicant'),
+                    trailing: TextButton(
+                      onPressed: busy
+                          ? null
+                          : () => call('assignReview', {
+                              'uid': row.id,
+                              'version': row.data()['statusVersion'],
+                            }),
+                      child: const Text('Take review'),
+                    ),
+                  ),
+              ],
+            ),
+          ),
           if (queue.isEmpty)
             const Text('There are no alumni applications awaiting review.'),
           for (final account in queue)
@@ -327,37 +351,68 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        for (final entry in {
-                          'approve': 'Approve',
-                          'information': 'Request information',
-                          'reject': 'Reject',
-                        }.entries)
+                        if (account.data()['status'] == 'Rejected' &&
+                            account.data()['reviewerId'] == memberUid)
                           OutlinedButton(
                             onPressed: busy
                                 ? null
                                 : () async {
-                                    final values = await edit(
-                                      '${entry.value} application',
-                                      {
-                                        entry.key == 'approve'
-                                                ? 'Note (optional)'
-                                                : 'Reason':
-                                            '',
-                                      },
-                                    );
-                                    if (values != null && mounted) {
-                                      await call('reviewAlumni', {
+                                    final result = await edit('Reopen review', {
+                                      'Reason': '',
+                                    });
+                                    if (result != null && mounted) {
+                                      await call('setMemberStatus', {
                                         'uid': account.id,
-                                        'decision': entry.key,
-                                        'reason':
-                                            values['Reason'] ??
-                                            values['Note (optional)'] ??
-                                            '',
+                                        'version': account
+                                            .data()['statusVersion'],
+                                        'status': 'Pending Admin Review',
+                                        'reason': result['Reason'],
                                       });
                                     }
                                   },
-                            child: Text(entry.value),
+                            child: const Text('Reopen review'),
                           ),
+                        if (account.data()['status'] ==
+                                'Pending Admin Review' &&
+                            account.data()['reviewerId'] == memberUid)
+                          for (final entry in {
+                            'approve': 'Approve',
+                            'information': 'Request information',
+                            'reject': 'Reject',
+                          }.entries)
+                            OutlinedButton(
+                              onPressed: busy
+                                  ? null
+                                  : () async {
+                                      final values = await edit(
+                                        '${entry.value} application',
+                                        {
+                                          entry.key == 'approve'
+                                                  ? 'Verification reference'
+                                                  : 'Reason':
+                                              '',
+                                        },
+                                      );
+                                      if (values != null && mounted) {
+                                        await call('reviewAlumni', {
+                                          'uid': account.id,
+                                          'decision': entry.key,
+                                          'version': account
+                                              .data()['statusVersion'],
+                                          if (entry.key == 'information')
+                                            'fields': [
+                                              'degree',
+                                              'graduationYear',
+                                            ],
+                                          'reason':
+                                              values['Reason'] ??
+                                              values['Verification reference'] ??
+                                              '',
+                                        });
+                                      }
+                                    },
+                              child: Text(entry.value),
+                            ),
                       ],
                     ),
                   ],
@@ -411,8 +466,15 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                       });
                       if (values != null && mounted) {
                         await call('resubmitAlumni', {
-                          'degree': values['Degree'],
-                          'graduationYear': values['Graduation year'],
+                          'version': account['statusVersion'],
+                          if ((account['requestedFields'] as List).contains(
+                            'degree',
+                          ))
+                            'degree': values['Degree'],
+                          if ((account['requestedFields'] as List).contains(
+                            'graduationYear',
+                          ))
+                            'graduationYear': values['Graduation year'],
                         });
                       }
                     },
@@ -827,7 +889,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
         const SizedBox(height: 20),
         records(
           db
-              .collection('accounts')
+              .collection('identityQueue')
               .where('status', isEqualTo: 'Pending Admin Review')
               .limit(pageSize),
           (accounts) => Card(
@@ -920,9 +982,6 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.admin && !kIsWeb) {
-      return WebAdminNotice(onLogout: widget.onLogout);
-    }
     if (!widget.admin && memberUid == null) return const SizedBox.shrink();
     return StreamBuilder<CampusRecord>(
       stream: widget.admin ? null : db.doc('accounts/$memberUid').snapshots(),
@@ -947,9 +1006,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
           name: widget.admin
               ? 'Campus Admin'
               : account?['name'] ?? 'Campus member',
-          role: widget.admin
-              ? 'Web administration'
-              : account?['category'] ?? '',
+          role: widget.admin ? 'Administration' : account?['category'] ?? '',
           admin: widget.admin,
           onHomeRefresh: () => memberHomeKey.currentState?.load(),
           onHomeSection: !widget.admin && !limited && selected == 0
@@ -959,7 +1016,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
           onLogout: widget.onLogout,
           onProfile: limited ? null : openProfile,
           scroll: !(widget.admin && selected >= 5),
-          actions: [if (!widget.admin) const NotificationsBell()],
+          actions: [if (!widget.admin && !limited) const NotificationsBell()],
           destinations: [
             for (final i
                 in widget.admin ? [0, 5, 2, 6, 3, 4, 1] : [0, 1, 2, 3, 4])

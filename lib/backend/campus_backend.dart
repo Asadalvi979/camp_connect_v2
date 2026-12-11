@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'campus_environment.dart';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 export 'package:supabase_flutter/supabase_flutter.dart'
@@ -15,26 +17,17 @@ class CampusException implements Exception {
   String toString() => message;
 }
 
-// A custom backend supplies its own URL and public key together.
-const _hasOverride =
-    bool.hasEnvironment('SUPABASE_URL') ||
-    bool.hasEnvironment('SUPABASE_PUBLISHABLE_KEY');
-const campusUrl = String.fromEnvironment(
-  'SUPABASE_URL',
-  defaultValue: _hasOverride ? '' : 'https://kcgpqvjckdcstddbyzft.supabase.co',
-);
-const campusKey = String.fromEnvironment(
-  'SUPABASE_PUBLISHABLE_KEY',
-  defaultValue: _hasOverride
-      ? ''
-      : 'sb_publishable_KA1lKiYnRpyRp86vzLQePQ_PJkE3af1',
-);
 bool campusInitialized = false;
 SupabaseClient get campusClient => Supabase.instance.client;
 GoTrueClient get campusAuth => campusClient.auth;
 
-Future<void> initializeCampus() async {
-  await Supabase.initialize(url: campusUrl, publishableKey: campusKey);
+Future<void> initializeCampus(CampusEnvironment environment) async {
+  final problem = environment.problem();
+  if (problem != null) throw FormatException(problem);
+  await Supabase.initialize(
+    url: environment.url,
+    publishableKey: environment.key,
+  );
   campusInitialized = true;
 }
 
@@ -107,13 +100,7 @@ class _Changes {
     if (user == null || (_uid == user.id && channels.isNotEmpty)) return;
     _closeChannels();
     _uid = user.id;
-    final topics = [
-      'campus-user-${user.id}',
-      if (user.appMetadata['admin'] == true)
-        'campus-admin'
-      else
-        'campus-members',
-    ];
+    final topics = ['campus-user-${user.id}', 'campus-admin', 'campus-members'];
     for (final topic in topics) {
       final channel = campusClient.channel(
         topic,

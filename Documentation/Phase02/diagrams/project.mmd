@@ -1,0 +1,39 @@
+erDiagram
+    projects {
+        uuid id PK
+        uuid creator FK
+        uuid category_id FK
+        text state
+    }
+    applications {
+        uuid id PK
+        uuid project_id FK
+        uuid applicant FK
+        text state
+    }
+    team_members {
+        uuid id PK
+        uuid project_id FK
+        uuid member FK
+        uuid application_id FK
+    }
+    project_messages {
+        uuid id PK
+        uuid project_id FK
+        uuid sender FK
+    }
+    accounts {
+        uuid uid PK
+    }
+    categories {
+        uuid id PK
+    }
+    accounts ||--o{ projects : "creator"
+    categories ||--o{ projects : "category_id"
+    projects ||--o{ applications : "project_id"
+    accounts ||--o{ applications : "applicant"
+    projects ||--o{ team_members : "project_id"
+    accounts ||--o{ team_members : "member"
+    applications |o--o{ team_members : "application_id"
+    projects ||--o{ project_messages : "project_id"
+    accounts ||--o{ project_messages : "sender"

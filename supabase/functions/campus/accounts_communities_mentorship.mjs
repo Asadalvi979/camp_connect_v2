@@ -8,52 +8,6 @@ function requireUser(request) {
   return request.auth.uid;
 }
 
-export async function reviewAlumni(request) {
-  const actor = requireUser(request);
-  if (request.auth.token.admin !== true) {
-    throw new CampusError('permission-denied', 'Administrator access is required.');
-  }
-  const { uid, decision, reason } = request.data;
-  const states = { approve: 'Active', reject: 'Rejected', information: 'Needs Information' };
-  if (
-    typeof uid !== 'string' || !states[decision] ||
-    (decision !== 'approve' && !String(reason || '').trim())
-  ) {
-    throw new CampusError('invalid-argument', 'Provide a valid review decision and reason.');
-  }
-  await db.runTransaction(async (tx) => {
-    const ref = db.doc(`accounts/${uid}`);
-    const snapshot = await tx.get(ref);
-    if (
-      !snapshot.exists || snapshot.data().category !== 'Alumni' ||
-      !['Pending Admin Review', 'Needs Information', 'Rejected'].includes(snapshot.data().status)
-    ) {
-      throw new CampusError('failed-precondition', 'This application is not awaiting review.');
-    }
-    tx.update(ref, {
-      status: states[decision],
-      reviewReason: String(reason || ''),
-      reviewedAt: Timestamp.now(),
-    });
-    notifyEvent(
-      tx,
-      uid,
-      actor,
-      'account',
-      uid,
-      `Identity review: ${states[decision] === 'Active' ? 'Approved' : states[decision]}`,
-      'Your identity review has an update. Open your account status for details.',
-    );
-    tx.create(db.collection('auditLog').doc(), {
-      actor,
-      action: decision,
-      target: uid,
-      timestamp: Timestamp.now(),
-    });
-  });
-  return { status: states[decision] };
-}
-
 function text(value, limit = 200) {
   if (typeof value !== 'string' || value.trim().length > limit) {
     throw new CampusError('invalid-argument', 'Please check the submitted fields.');
@@ -91,34 +45,6 @@ export async function saveProfile(request) {
     });
   });
   return { saved: true };
-}
-
-export async function resubmitAlumni(request) {
-  const uid = requireUser(request);
-  const degree = text(request.data.degree, 100);
-  const graduationYear = text(request.data.graduationYear, 4);
-  if (!degree || !/^\d{4}$/.test(graduationYear)) {
-    throw new CampusError('invalid-argument', 'Enter your degree and graduation year.');
-  }
-  await db.runTransaction(async (tx) => {
-    const ref = db.doc(`accounts/${uid}`);
-    const account = await tx.get(ref);
-    if (
-      !account.exists || account.data().category !== 'Alumni' || account.data().status !== 'Needs Information'
-    ) {
-      throw new CampusError(
-        'failed-precondition',
-        'An administrator must request information before resubmission.',
-      );
-    }
-    tx.update(ref, {
-      degree,
-      graduationYear,
-      status: 'Pending Admin Review',
-      resubmittedAt: Timestamp.now(),
-    });
-  });
-  return { submitted: true };
 }
 
 export async function createCommunity(request) {
@@ -470,11 +396,11 @@ const mentorshipModes = ['Flexible', 'Online', 'On campus'];
 const acceptedMentees = (mentorId) =>
   db.collection('mentorshipRequests').where('mentorId', '==', mentorId).where('status', '==', 'Accepted');
 const mentorEligible = (account) =>
-  account.status === 'Active' && ['Senior Student', 'Alumni'].includes(account.category);
+  account.status === 'Active' && account.category === 'Alumni';
 export async function listMentors(request) {
   await activeMember(requireUser(request));
   let query = db.collection('accounts').where('status', '==', 'Active')
-    .where('category', 'in', ['Senior Student', 'Alumni']).orderBy('__name__').limit(30);
+    .where('category', 'in', ['Alumni']).orderBy('__name__').limit(30);
   if (request.data?.cursor) query = query.startAfter(text(request.data.cursor, 128));
   const result = await query.get();
   return {
@@ -569,7 +495,7 @@ export async function requestMentorship(request) {
     ]);
     if (
       !sender.exists || sender.data().status !== 'Active' ||
-      !['Junior Student', 'Senior Student'].includes(sender.data().category)
+      sender.data().category !== 'Student'
     ) throw new CampusError('permission-denied', 'An active student account is required.');
     if (!mentor.exists || !mentorEligible(mentor.data()) || mentor.data().mentorshipAvailable === false) {
       throw new CampusError('failed-precondition', 'This mentor is currently unavailable.');

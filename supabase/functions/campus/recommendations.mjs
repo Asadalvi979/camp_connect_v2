@@ -174,9 +174,8 @@ export async function getRecommendations(r) {
       }
     }),
     section('mentor', async () => {
-      if (!['Junior Student', 'Senior Student'].includes(a.category)) return;
+      if (a.category !== 'Student') return;
       const q = await db.collection('accounts').where('status', '==', 'Active').where('category', 'in', [
-        'Senior Student',
         'Alumni',
       ]).limit(40).get();
       // Bound concurrent count queries; eligibility and ranking stay unchanged.

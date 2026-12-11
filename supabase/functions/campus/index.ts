@@ -1,7 +1,7 @@
 import postgres from 'npm:postgres@3.4.7';
 import { driverFor } from './postgres.mjs';
 import { actions } from './actions.mjs';
-import { CampusError, configureDatabase, db } from './database.mjs';
+import { CampusError, configureDatabase, db, dispatch } from './database.mjs';
 
 const publishableKeys = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') || '{}');
 const authApiKey = publishableKeys.default || Deno.env.get('SUPABASE_ANON_KEY');
@@ -85,15 +85,12 @@ Deno.serve(async (request) => {
     if (!action || !payload.data || typeof payload.data !== 'object' || Array.isArray(payload.data)) {
       throw new CampusError('invalid-argument', 'Unknown action or invalid data.');
     }
-    const result = await action({
-      auth: {
-        uid: user.id,
-        email: user.email,
-        emailConfirmed: !!user.email_confirmed_at,
-        token: { admin: user.app_metadata?.admin === true },
-      },
-      data: payload.data,
-    });
+    // Auth validated this exact bearer above. Use only its session ID to fence refreshed tokens.
+    const segment = authorization.slice(7).split('.')[1];
+    const claims = JSON.parse(atob(segment.replace(/-/g,'+').replace(/_/g,'/')));
+    const result = await dispatch(actions, payload.action, {
+      uid: user.id, sessionId:claims.session_id, email: user.email, emailConfirmed: !!user.email_confirmed_at,
+    }, payload.data);
     if (payload.action === 'publishPhotoPost' || payload.action === 'moderatePost' ||
       (payload.action === 'editPost' && payload.data.remove === true)) {
       EdgeRuntime.waitUntil(cleanUnusedPhotos());

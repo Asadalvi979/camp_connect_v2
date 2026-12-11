@@ -1,0 +1,60 @@
+erDiagram
+    files {
+        uuid id PK
+        uuid owner FK
+        uuid parent_profile FK
+        uuid community_id FK
+        uuid post_id FK
+        uuid resource_id FK
+        uuid review_id FK
+        uuid message_id FK
+        uuid project_message_id FK
+        uuid evidence_id FK
+        uuid announcement_id FK
+        text state
+        uuid intent_id FK
+    }
+    accounts {
+        uuid uid PK
+    }
+    profiles {
+        uuid uid PK
+    }
+    communities {
+        uuid id PK
+    }
+    posts {
+        uuid id PK
+    }
+    resources {
+        uuid id PK
+    }
+    reviews {
+        uuid id PK
+    }
+    messages {
+        uuid id PK
+    }
+    project_messages {
+        uuid id PK
+    }
+    case_evidence {
+        uuid id PK
+    }
+    announcements {
+        uuid id PK
+    }
+    operations {
+        uuid id PK
+    }
+    accounts ||--o{ files : "owner"
+    profiles |o--o{ files : "parent_profile"
+    communities |o--o{ files : "community_id"
+    posts |o--o{ files : "post_id"
+    resources |o--o{ files : "resource_id"
+    reviews |o--o{ files : "review_id"
+    messages |o--o{ files : "message_id"
+    project_messages |o--o{ files : "project_message_id"
+    case_evidence |o--o{ files : "evidence_id"
+    announcements |o--o{ files : "announcement_id"
+    operations |o--o{ files : "intent_id"

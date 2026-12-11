@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "CampConnect academic catalog relationships",
+    "locale": "en"
+  },
+  "layout": {
+    "mode": "grid",
+    "gapY": 70,
+    "gapX": 110
+  },
+  "entities": [
+    {
+      "id": "departments",
+      "label": "departments",
+      "row": 0,
+      "col": 0,
+      "width": 270,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "description",
+          "type": "text"
+        },
+        {
+          "name": "active",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "id": "programs",
+      "label": "programs",
+      "row": 0,
+      "col": 1,
+      "width": 270,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "department_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "departments.id"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "description",
+          "type": "text"
+        },
+        {
+          "name": "active",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "id": "semesters",
+      "label": "semesters",
+      "row": 1,
+      "col": 1,
+      "width": 270,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "program_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "programs.id"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "description",
+          "type": "text"
+        },
+        {
+          "name": "active",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "id": "courses",
+      "label": "courses",
+      "row": 2,
+      "col": 0,
+      "width": 270,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "description",
+          "type": "text"
+        },
+        {
+          "name": "active",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "id": "offerings",
+      "label": "offerings",
+      "row": 2,
+      "col": 1,
+      "width": 270,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "course_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "courses.id"
+        },
+        {
+          "name": "semester_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "semesters.id"
+        },
+        {
+          "name": "active",
+          "type": "boolean"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "programs_departments",
+      "from": "programs",
+      "to": "departments",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    },
+    {
+      "id": "semesters_programs",
+      "from": "semesters",
+      "to": "programs",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    },
+    {
+      "id": "offerings_courses",
+      "from": "offerings",
+      "to": "courses",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    },
+    {
+      "id": "offerings_semesters",
+      "from": "offerings",
+      "to": "semesters",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Academic scope",
+      "items": [
+        "Each program belongs to one department. Each semester is scoped to one program. Confirm both relationships with the academic office."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Course offerings",
+      "items": [
+        "An offering pairs one course with one semester. Active offerings supply valid resource choices. Historical records retain inactive references."
+      ]
+    }
+  ]
+}

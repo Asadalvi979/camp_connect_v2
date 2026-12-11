@@ -1,0 +1,16 @@
+sequenceDiagram
+  participant U as Actor
+  participant B as Trusted broker
+  participant P as PostgreSQL
+  participant S as Private Storage
+  participant V as Validator
+  U->>B: Initiate class and parent
+  B->>P: Check actor, intent and current parent
+  B-->>U: Single-use scoped stage permission
+  U->>S: Write quarantined object
+  V->>S: Stream and measure immutable version
+  V->>P: Finalize only if digest, rules and rights still match
+  U->>B: Read parent file or PDF range
+  B->>P: Reauthorize current version and actor
+  B->>S: Stream verified object
+  B-->>U: Authorized bytes

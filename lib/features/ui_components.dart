@@ -391,46 +391,6 @@ class _CampusLoadingState extends State<CampusLoading>
   );
 }
 
-class WebAdminNotice extends StatelessWidget {
-  const WebAdminNotice({super.key, required this.onLogout});
-  final VoidCallback onLogout;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('CampConnect')),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.desktop_windows_outlined,
-                size: 48,
-                color: campusPrimary,
-              ),
-              const SizedBox(height: 24),
-              Text(
-                'Use the web administration area',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Sign in to CampConnect in a web browser to manage your campus. Administrative screens are available on the web only.',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-              OutlinedButton(onPressed: onLogout, child: const Text('Log out')),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 class CampusColumns extends StatelessWidget {
   const CampusColumns({super.key, required this.primary, required this.aside});
   final Widget primary, aside;

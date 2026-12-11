@@ -65,7 +65,7 @@ test('projects', async () => {
   let metadata = (await ref.get()).data();
   assert.equal(metadata.category, 'Mobile App');
   assert.equal(metadata.projectType, 'FYP');
-  assert.equal(metadata.ownerCategory, 'Junior Student');
+  assert.equal(metadata.ownerCategory, 'Student');
   assert.equal(metadata.githubUrl, extra.githubUrl);
   await ok('saveProject', owner, { ...project, id: extra.id });
   metadata = (await ref.get()).data();

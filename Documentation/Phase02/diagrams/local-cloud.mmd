@@ -1,0 +1,9 @@
+flowchart TD
+  F["Flutter"] --> L["Owner SQLite: drafts, bookmarks, operation receipts, download inventory"]
+  L --> O["Owner file directory or browser store"]
+  F --> Q["Explicit online submit with stable operation ID"]
+  Q --> P["PostgreSQL: grants, shared content, deduplication and server time"]
+  P --> C["Confirmed result or denial"]
+  C --> L
+  P --> S["Private file metadata and Storage"]
+  S -->|authorized download| O

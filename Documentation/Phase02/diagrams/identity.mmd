@@ -1,0 +1,68 @@
+erDiagram
+    accounts {
+        uuid uid PK
+        text role
+        text status
+    }
+    cms_claims {
+        uuid id PK
+        uuid uid FK
+        uuid released_by FK
+    }
+    profiles {
+        uuid uid PK
+    }
+    student_academics {
+        uuid uid PK
+        uuid semester_id FK
+    }
+    alumni_details {
+        uuid uid PK
+        uuid program_id FK
+    }
+    consents {
+        uuid id PK
+        uuid uid FK
+    }
+    reviews {
+        uuid id PK
+        uuid applicant FK
+        text state
+        uuid program_id FK
+        uuid assigned_to FK
+    }
+    review_events {
+        uuid id PK
+        uuid review_id FK
+        uuid actor FK
+    }
+    follows {
+        uuid id PK
+        uuid follower FK
+        uuid followed FK
+    }
+    auth_users {
+        uuid id PK
+    }
+    semesters {
+        uuid id PK
+    }
+    programs {
+        uuid id PK
+    }
+    auth_users ||--o| accounts : "uid"
+    accounts ||--o{ cms_claims : "uid"
+    accounts |o--o{ cms_claims : "released_by"
+    accounts ||--o| profiles : "uid"
+    accounts ||--o| student_academics : "uid"
+    semesters ||--o{ student_academics : "semester_id"
+    accounts ||--o| alumni_details : "uid"
+    programs ||--o{ alumni_details : "program_id"
+    accounts ||--o{ consents : "uid"
+    accounts ||--o{ reviews : "applicant"
+    programs ||--o{ reviews : "program_id"
+    accounts |o--o{ reviews : "assigned_to"
+    reviews ||--o{ review_events : "review_id"
+    accounts ||--o{ review_events : "actor"
+    accounts ||--o{ follows : "follower"
+    accounts ||--o{ follows : "followed"

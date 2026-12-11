@@ -20,7 +20,7 @@ const idOf = (input) => {
 };
 async function active(tx, uid) {
   const a = await tx.get(db.doc(`accounts/${uid}`));
-  if (!a.exists || a.data().status !== 'Active') {
+  if (!a.exists || a.data().status !== 'Active' || !['Student','Alumni'].includes(a.data().category)) {
     throw new CampusError('permission-denied', 'An active campus account is required.');
   }
   return a.data();
@@ -54,7 +54,7 @@ export async function getConversationContact(request) {
     // Participant-only public projection: never expose email, CMS ID or verification data.
     return {
       name: a.name || 'Campus member',
-      category: ['Junior Student', 'Senior Student', 'Alumni'].includes(category)
+      category: ['Student', 'Alumni'].includes(category)
         ? category
         : 'Campus member',
       department: a.department || '',
@@ -66,10 +66,10 @@ export async function getConversationContact(request) {
 export async function listMessagingMembers(request) {
   const uid = uidOf(request);
   const a = await db.doc(`accounts/${uid}`).get();
-  if (!a.exists || a.data().status !== 'Active') {
+  if (!a.exists || a.data().status !== 'Active' || !['Student','Alumni'].includes(a.data().category)) {
     throw new CampusError('permission-denied', 'Active account required.');
   }
-  let query = db.collection('accounts').where('status', '==', 'Active').orderBy('__name__').limit(30);
+  let query = db.collection('accounts').where('status', '==', 'Active').where('category','in',['Student','Alumni']).orderBy('__name__').limit(30);
   if (request.data?.cursor) query = query.startAfter(idOf(request.data.cursor));
   const docs = await query.get();
   return {

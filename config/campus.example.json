@@ -1,0 +1,6 @@
+{
+  "CAMPUS_ENV": "<development|test|staging|production>",
+  "SUPABASE_URL": "<canonical-origin>",
+  "SUPABASE_PUBLISHABLE_KEY": "<public-publishable-key>",
+  "CAMPUS_CONFIG_SHA256": "<approved-environment-origin-key-digest>"
+}

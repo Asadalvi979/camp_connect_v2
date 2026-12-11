@@ -1,5 +1,4 @@
 import { CampusError, db, Timestamp } from './database.mjs';
-import { notifyEvent } from './notifications.mjs';
 
 function admin(r) {
   if (!r.auth || r.auth.token.admin !== true) {
@@ -17,60 +16,6 @@ function id(v) {
   const s = text(v, 128);
   if (!/^[\w-]+$/.test(s)) throw new CampusError('invalid-argument', 'Invalid identifier.');
   return s;
-}
-export async function setMemberStatus(r) {
-  const actor = admin(r),
-    uid = id(r.data.uid),
-    next = r.data.status,
-    reason = text(r.data.reason, 500),
-    operationId = id(r.data.operationId);
-  if (uid === actor || await db.isAdministrator(uid)) {
-    throw new CampusError(
-      'permission-denied',
-      'Administrator accounts are protected from these member controls.',
-    );
-  }
-  if (!['Active', 'Suspended', 'Deactivated'].includes(next) || !Number.isInteger(r.data.version)) {
-    throw new CampusError('invalid-argument', 'Choose a valid account action.');
-  }
-  await db.runTransaction(async (tx) => {
-    const ref = db.doc(`accounts/${uid}`), doc = await tx.get(ref), data = doc.data();
-    if (!data) throw new CampusError('not-found', 'Account unavailable.');
-    if (data.lastStatusOperation === operationId) return;
-    if ((data.statusVersion || 0) !== r.data.version) {
-      throw new CampusError('aborted', 'This account changed. Review the latest details and try again.');
-    }
-    if (!['Active', 'Suspended', 'Deactivated'].includes(data.status) || data.status === next) {
-      throw new CampusError(
-        'failed-precondition',
-        'This action is not available for the current status. Use Verification for pending alumni.',
-      );
-    }
-    tx.update(ref, {
-      status: next,
-      statusReason: reason,
-      statusVersion: (data.statusVersion || 0) + 1,
-      lastStatusOperation: operationId,
-      statusChangedAt: Timestamp.now(),
-    });
-    notifyEvent(
-      tx,
-      uid,
-      actor,
-      'account',
-      uid,
-      `Account ${next === 'Active' ? 'reactivated' : next.toLowerCase()}`,
-      'Open your account status for details from administration.',
-    );
-    tx.create(db.collection('auditLog').doc(), {
-      actor,
-      action: `account:${next}`,
-      target: uid,
-      reason,
-      timestamp: Timestamp.now(),
-    });
-  });
-  return { saved: true };
 }
 export async function saveAnnouncement(r) {
   const actor = admin(r),
@@ -115,7 +60,7 @@ export async function saveAnnouncement(r) {
   if (
     !['Draft', 'Scheduled', 'Published', 'Withdrawn', 'Expired'].includes(status) ||
     !Number.isInteger(input.version) || !audience.length ||
-    audience.some((a) => !['Junior Student', 'Senior Student', 'Alumni'].includes(a))
+    audience.some((a) => !['Student', 'Junior Student', 'Senior Student', 'Alumni'].includes(a))
   ) throw new CampusError('invalid-argument', 'Select an audience and valid publication status.');
   await db.runTransaction(async (tx) => {
     const ref = db.doc(`announcements/${announcementId}`), doc = await tx.get(ref), old = doc.data();

@@ -7,6 +7,7 @@ import {
   db,
   denied,
   identity,
+  user,
   ok,
   suffix,
   Timestamp,
@@ -16,13 +17,13 @@ import {
 test('registration, approval and cross-feature access', async () => {
   const [student, wrongDomain, duplicate, alumni, signedAdmin] = await Promise.all([
     identity('student'),
-    identity('wrong'),
+    identity('wrong', false, 'wrong@example.com'),
     identity('duplicate'),
-    identity('alumni'),
+    identity('alumni',false,'alumni@example.com'),
     identity('admin', true),
   ]);
   wrongDomain.email = 'wrong@example.com';
-  const input = { name: 'Student Test', cmsId: 'F24-BSSE-4321', category: 'Student', semester: 4 };
+  const input = { acceptPolicies:true, name: 'Student Test', cmsId: 'F24-BSSE-4321', category: 'Student', semester: 4 };
   await denied('registerAccount', wrongDomain, input, 'INVALID_ARGUMENT');
   await denied('registerAccount', { ...student, emailConfirmed: false }, input, 'FAILED_PRECONDITION');
   assert.equal((await ok('registerAccount', student, input)).status, 'Active');
@@ -39,11 +40,9 @@ test('registration, approval and cross-feature access', async () => {
     })).status,
     'Pending Admin Review',
   );
-  await denied('reviewAlumni', student, { uid: alumni.uid, decision: 'approve' }, 'PERMISSION_DENIED');
-  assert.equal(
-    (await ok('reviewAlumni', signedAdmin, { uid: alumni.uid, decision: 'approve' })).status,
-    'Active',
-  );
+  await denied('reviewAlumni', student, { uid: alumni.uid, decision: 'approve',version:1 }, 'PERMISSION_DENIED');
+  await ok('assignReview',signedAdmin,{uid:alumni.uid,version:1});
+  await denied('reviewAlumni',alumni,{uid:alumni.uid,version:2,decision:'approve'},'PERMISSION_DENIED');
   const profile = {
     name: 'Updated Student',
     department: 'Software Engineering',
@@ -75,16 +74,15 @@ test('registration, approval and cross-feature access', async () => {
   assert.ok((await db.doc(`accounts/${student.uid}/memberships/${community}`).get()).exists);
   await call('setCommunityMembership', student, { communityId: community, join: false });
   assert.equal((await db.doc(`accounts/${student.uid}/memberships/${community}`).get()).exists, false);
-  // An admin reopens a rejected application by requesting information.
-  await db.doc(`accounts/${alumni.uid}`).update({ status: 'Rejected' });
+  // Only the assigned reviewer can request corrections on this pending application.
   assert.equal(
-    (await call('resubmitAlumni', alumni, { degree: 'BSSE', graduationYear: '2024' })).error.status,
+    (await call('resubmitAlumni', alumni, {version:2, degree: 'BSSE', graduationYear: '2024' })).error.status,
     'FAILED_PRECONDITION',
   );
   assert.equal(
     (await call('reviewAlumni', signedAdmin, {
       uid: alumni.uid,
-      decision: 'information',
+      decision: 'information', version:2, fields:['degree','graduationYear'],
       reason: 'Confirm graduation year',
     })).result.status,
     'Needs Information',
@@ -95,12 +93,12 @@ test('registration, approval and cross-feature access', async () => {
     'PERMISSION_DENIED',
   );
   assert.equal(
-    (await call('resubmitAlumni', alumni, { degree: 'BSSE', graduationYear: '2023' })).result.submitted,
+    (await call('resubmitAlumni', alumni, {version:3, degree: 'BSSE', graduationYear: '2023' })).result.submitted,
     true,
   );
   assert.equal((await db.doc(`accounts/${alumni.uid}`).get()).data().status, 'Pending Admin Review');
   assert.equal(
-    (await call('reviewAlumni', signedAdmin, { uid: alumni.uid, decision: 'approve', reason: 'Verified' }))
+    (await call('reviewAlumni', signedAdmin, { uid: alumni.uid, decision: 'approve', version:4, reason: 'Synthetic proof reviewed' }))
       .result.status,
     'Active',
   );
@@ -199,11 +197,7 @@ test('registration, approval and cross-feature access', async () => {
   const readMentorship = (person) => visible(person, 'mentorshipRequests/' + mentorshipId);
   assert.equal(await readMentorship(student), true);
   assert.equal(await readMentorship(alumni), true);
-  await db.doc(`accounts/${duplicate.uid}`).set({
-    status: 'Active',
-    category: 'Junior Student',
-    name: 'Unrelated',
-  });
+  await ok('registerAccount',duplicate,{...input,cmsId:'F20-BSSE-6721'});
   assert.equal(await readMentorship(duplicate), false);
   assert.equal(
     (await call('respondMentorship', student, { id: mentorshipId, action: 'cancel' })).result.saved,
@@ -243,9 +237,9 @@ test('registration, approval and cross-feature access', async () => {
     (await call('setMentorshipAvailability', student, { available: true })).error.status,
     'PERMISSION_DENIED',
   );
-  // Senior students are eligible mentors under the approved expanded scope.
-  await db.doc(`accounts/${duplicate.uid}`).update({ category: 'Senior Student' });
-  assert.equal((await call('setMentorshipAvailability', duplicate, { available: true })).result.saved, true);
+  // FR-030 permits Alumni mentors only, including for a Student in semester eight.
+  await denied('setMentorshipAvailability',duplicate,{available:true},'PERMISSION_DENIED');
+  const otherMentor=await user('other mentor','Active',false,'Alumni');
   for (let i = 0; i < 5; i++) {
     await db.doc(`mentorshipRequests/limit-${suffix}-${i}`).set({
       requesterId: student.uid,
@@ -254,27 +248,23 @@ test('registration, approval and cross-feature access', async () => {
     });
   }
   assert.equal(
-    (await call('requestMentorship', student, { mentorId: duplicate.uid, message: 'Guidance' })).error.status,
+    (await call('requestMentorship', student, { mentorId: otherMentor.uid, message: 'Guidance' })).error.status,
     'RESOURCE_EXHAUSTED',
   );
   for (let i = 0; i < 5; i++) {
     await db.runTransaction(async (tx) => tx.delete(db.doc(`mentorshipRequests/limit-${suffix}-${i}`)));
   }
   const seniorRequest =
-    (await call('requestMentorship', student, { mentorId: duplicate.uid, message: 'Guidance' })).result.id;
+    (await call('requestMentorship', student, { mentorId: otherMentor.uid, message: 'Guidance' })).result.id;
   assert.equal(
-    (await call('respondMentorship', duplicate, { id: seniorRequest, action: 'accept' })).result.saved,
+    (await call('respondMentorship', otherMentor, { id: seniorRequest, action: 'accept' })).result.saved,
     true,
   );
   await checkWriteDenied(student, `mentorshipRequests/${seniorRequest}`);
   const mentoringChat = (await call('openConversation', student, { peerId: alumni.uid })).result.id;
   assert.equal((await db.doc(`conversations/${mentoringChat}`).get()).data().status, 'Accepted');
-  const peer = await identity(`chat-${suffix}@example.com`);
-  await db.doc(`accounts/${peer.uid}`).set({
-    name: 'Chat Peer',
-    category: 'Junior Student',
-    status: 'Active',
-  });
+  const peer = await user('Chat peer');
+
   const chat =
     (await call('openConversation', student, { peerId: peer.uid, intro: 'Can we discuss a campus project?' }))
       .result.id;
@@ -424,7 +414,7 @@ test('registration, approval and cross-feature access', async () => {
   assert.equal(await visible(peer, `resources/${otherResource.id}`), false);
   assert.equal(
     (await call('getConversationContact', student, { id: chat })).result.category,
-    'Junior Student',
+    'Student',
   );
   assert.equal(
     (await call('getConversationContact', alumni, { id: chat })).error.status,

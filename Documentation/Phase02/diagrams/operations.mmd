@@ -1,0 +1,13 @@
+erDiagram
+    operations {
+        uuid id PK
+        uuid actor FK
+    }
+    migration_items {
+        uuid id PK
+        text state
+    }
+    accounts {
+        uuid uid PK
+    }
+    accounts ||--o{ operations : "actor"

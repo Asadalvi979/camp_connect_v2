@@ -4,7 +4,7 @@ import { assert, checkWriteDenied, db, denied, ok, suffix, Timestamp, user, visi
 test('recommendations', async () => {
   const [viewer, owner, other, inactive] = await Promise.all([
     user('Viewer'),
-    user('Owner'),
+    user('Owner','Active',false,'Alumni'),
     user('Other'),
     user('Inactive', 'Suspended'),
   ]);
@@ -12,15 +12,11 @@ test('recommendations', async () => {
   await db.doc(`accounts/${viewer.uid}`).update({
     department: 'Engineering',
     semester: 2,
-    cmsId: 'F24-BSSE-1234',
     skills: 'Flutter',
   });
   await db.doc(`accounts/${owner.uid}`).update({
-    category: 'Alumni',
     department: 'Engineering',
     skills: `Flutter, topic${suffix}`,
-    email: 'SECRET',
-    cmsId: 'SECRET',
   });
   await denied('getRecommendations', null, {}, 'UNAUTHENTICATED');
   await denied('getRecommendations', inactive, {}, 'PERMISSION_DENIED');

@@ -1,0 +1,109 @@
+name: CampConnect isolated baseline
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  flutter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install the project Flutter revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git init -q "$sdk"
+          git -C "$sdk" fetch --depth=1 https://github.com/flutter/flutter.git refs/tags/3.47.4:refs/tags/3.47.4
+          test "$(git -C "$sdk" rev-parse FETCH_HEAD^{commit})" = 9584c6713b324636289d067944a46fd6b49df14b
+          git -C "$sdk" checkout -q --detach FETCH_HEAD
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-pub
+      - name: Flutter regression and environment tests
+        run: flutter test --no-pub --reporter expanded
+      - name: Compile Web debug baseline
+        run: flutter build web --debug --no-pub
+  embedded:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.22.1'
+      - run: npm ci --prefix supabase --no-audit
+      - run: npm test --prefix supabase
+      - name: Verify local target safeguards
+        run: python3 -m unittest discover -s tools -p 'test_phase03.py'
+  known-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.22.1'
+      - run: npm ci --prefix supabase --no-audit
+      - name: Embedded SRS role and community release gates
+        run: node supabase/integration/architecture-gates.mjs
+  services:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.22.1'
+      - run: npm ci --prefix supabase --no-audit
+      - name: Create two independent synthetic workspaces
+        run: |
+          echo "SOURCE_STACK=$(python3 tools/phase03.py prepare-legacy)" >> "$GITHUB_ENV"
+          echo "RESTORE_STACK=$(python3 tools/phase03.py prepare)" >> "$GITHUB_ENV"
+      - name: Start local source stack and check the service endpoints
+        run: |
+          python3 tools/phase03.py start "$SOURCE_STACK"
+          python3 tools/phase03.py check "$SOURCE_STACK"
+          python3 tools/phase03.py rehearse "$SOURCE_STACK"
+          python3 tools/phase03.py health "$SOURCE_STACK"
+      - name: Existing migrations and real service regression
+        run: python3 tools/phase03.py integration "$SOURCE_STACK"
+      - name: Phase 04 identity and stale session contracts
+        run: python3 tools/phase03.py identity "$SOURCE_STACK"
+      - name: Back up synthetic rows and private bytes
+        run: python3 tools/phase03.py backup "$SOURCE_STACK"
+      - name: SRS privacy acceptance (known R1 release gate)
+        id: privacy
+        continue-on-error: true
+        run: python3 tools/phase03.py acceptance "$SOURCE_STACK"
+      - name: Stop the backed-up source before starting recovery
+        id: stop_source
+        run: python3 tools/phase03.py stop "$SOURCE_STACK"
+      - name: Reconstruct and verify a separate local target
+        run: |
+          python3 tools/phase03.py start "$RESTORE_STACK"
+          python3 tools/phase03.py migrate "$RESTORE_STACK"
+          python3 tools/phase03.py restore "$RESTORE_STACK" --source "$SOURCE_STACK"
+      - name: Stop owned test stacks
+        if: ${{ always() && env.SOURCE_STACK != '' }}
+        env:
+          SOURCE_STOP_RESULT: ${{ steps.stop_source.outcome }}
+        run: |
+          result=0
+          if [ "$SOURCE_STOP_RESULT" != success ]; then
+            python3 tools/phase03.py stop "$SOURCE_STACK" || result=1
+          fi
+          python3 tools/phase03.py stop "$RESTORE_STACK" || result=1
+          exit "$result"
+      - name: Require the SRS privacy gate
+        if: ${{ always() && steps.privacy.outcome == 'failure' }}
+        run: exit 1

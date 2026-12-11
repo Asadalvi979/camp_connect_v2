@@ -1,0 +1,54 @@
+erDiagram
+    reports {
+        uuid id PK
+        uuid reporter FK
+        uuid post_id FK
+        uuid comment_id FK
+        uuid resource_id FK
+        uuid project_id FK
+        uuid message_id FK
+        uuid project_message_id FK
+        text state
+        uuid assigned_to FK
+    }
+    case_evidence {
+        uuid id PK
+        uuid report_id FK
+        uuid submitted_by FK
+    }
+    audit_entries {
+        uuid id PK
+        uuid actor FK
+    }
+    accounts {
+        uuid uid PK
+    }
+    posts {
+        uuid id PK
+    }
+    comments {
+        uuid id PK
+    }
+    resources {
+        uuid id PK
+    }
+    projects {
+        uuid id PK
+    }
+    messages {
+        uuid id PK
+    }
+    project_messages {
+        uuid id PK
+    }
+    accounts ||--o{ reports : "reporter"
+    posts |o--o{ reports : "post_id"
+    comments |o--o{ reports : "comment_id"
+    resources |o--o{ reports : "resource_id"
+    projects |o--o{ reports : "project_id"
+    messages |o--o{ reports : "message_id"
+    project_messages |o--o{ reports : "project_message_id"
+    accounts |o--o{ reports : "assigned_to"
+    reports ||--o{ case_evidence : "report_id"
+    accounts ||--o{ case_evidence : "submitted_by"
+    accounts |o--o{ audit_entries : "actor"

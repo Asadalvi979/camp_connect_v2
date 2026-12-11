@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
+import { fixtureAccount } from '../integration/synthetic-account.mjs';
+import { dispatch } from '../functions/campus/database.mjs';
 import { actions } from '../functions/campus/actions.mjs';
 import { CampusError, configureDatabase, db, Timestamp } from '../functions/campus/database.mjs';
 
@@ -16,7 +18,10 @@ await sql.exec(`
   create role anon;
   create role authenticated;
   create schema auth;
-  create table auth.users(id uuid primary key, raw_app_meta_data jsonb);
+  create table auth.users(id uuid primary key, raw_app_meta_data jsonb, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb);
+  create table auth.sessions(id uuid primary key, user_id uuid references auth.users(id), created_at timestamptz default clock_timestamp());
+  create function auth.jwt() returns jsonb language sql stable as
+    $$select jsonb_build_object('session_id',current_setting('request.jwt.claim.sid',true))$$;
   create function auth.uid() returns uuid language sql stable as
     $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
   create schema realtime;
@@ -28,23 +33,41 @@ await sql.exec(`
     $$insert into realtime.events values ($3,$1)$$;
 `);
 await sql.exec(await readFile(new URL('../migrations/202612070001_campus.sql', import.meta.url), 'utf8'));
+  await sql.exec(`
+    create schema storage;
+    create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+    create table storage.objects(bucket_id text,name text,owner_id text,metadata jsonb,created_at timestamptz default now(),primary key(bucket_id,name));
+    alter table storage.objects enable row level security;
+    grant usage on schema storage,auth to authenticated;
+    grant select,insert,update,delete on storage.objects to authenticated;
+  `);
+  await sql.exec(await readFile(new URL('../migrations/202612080001_community_photos.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612110001_identity.sql', import.meta.url), 'utf8'));
 const connection = (target) => ({ query: async (q, values) => (await target.query(q, values)).rows });
 configureDatabase({ ...connection(sql), transaction: (run) => sql.transaction((tx) => run(connection(tx))) });
 
-export async function identity(name, admin = false) {
+export async function identity(name, admin = false, address) {
   const uid = randomUUID();
-  await sql.query('insert into auth.users values($1,$2::jsonb)', [uid, JSON.stringify({ admin })]);
-  return { uid, email: name + '@student.riphahsahiwal.edu.pk', emailConfirmed: true, token: { admin } };
+  const email=address || name+'@student.riphahsahiwal.edu.pk';
+  await sql.query("insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())",[uid,email]);
+  if(admin) await fixtureAccount(sql.query.bind(sql),{uid,role:'Admin'});
+  const person={uid,email,emailConfirmed:true,token:{admin}};
+  await newSession(person);
+  return person;
 }
-export async function user(name, status = 'Active', admin = false) {
-  const person = await identity(name, admin);
-  await db.doc('accounts/' + person.uid).set({ name, status, category: 'Junior Student' });
+export async function newSession(person){
+  person.sessionId=randomUUID();
+  await sql.query('insert into auth.sessions(id,user_id) values($1,$2)',[person.sessionId,person.uid]);
+}
+export async function user(name, status = 'Active', admin = false, role='Student', cohort=null) {
+  const person=await identity(name,admin,role==='Alumni' ? name+'@example.test' : undefined);
+  if(!admin) await fixtureAccount(sql.query.bind(sql),{uid:person.uid,role,status,cohort,details:{name}});
   return person;
 }
 export async function call(name, auth, data) {
   try {
     if (!auth) throw new CampusError('unauthenticated', 'Sign in first.');
-    return { result: await actions.get(name)({ auth, data }) };
+    return { result: await dispatch(actions,name,auth,data) };
   } catch (e) {
     if (!(e instanceof CampusError)) throw e;
     return { error: { status: e.code.replaceAll('-', '_').toUpperCase(), message: e.message } };
@@ -63,6 +86,7 @@ async function asMember(auth, run) {
   return sql.transaction(async (tx) => {
     await tx.exec('set local role authenticated');
     await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [auth.uid]);
+    await tx.query("select set_config('request.jwt.claim.sid',$1,true)",[auth.sessionId||'']);
     return run(tx);
   });
 }

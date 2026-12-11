@@ -1,5 +1,8 @@
 import 'package:camp_connect_v2/design/campus_shell.dart';
-import 'package:camp_connect_v2/features/campus_workspace.dart';
+
+import 'dart:async';
+
+import 'package:camp_connect_v2/features/identity_gate.dart';
 import 'package:camp_connect_v2/features/ui_components.dart';
 import 'package:camp_connect_v2/main.dart';
 import 'package:flutter/material.dart';
@@ -28,17 +31,51 @@ void main() {
     }
   });
   testWidgets(
-    'Native administrator is stopped before any Firebase data access',
+    'Native routing follows live identity and removes pushed private pages on suspension',
     (tester) async {
+      final accounts = StreamController<Map<String, dynamic>?>();
+      addTearDown(accounts.close);
       await tester.pumpWidget(
         MaterialApp(
-          theme: campusTheme(),
-          home: CampusWorkspace(admin: true, onLogout: () async {}),
+          home: IdentityGate(
+            accounts: accounts.stream,
+            onLogout: () {},
+            workspace: (admin, account) => Builder(
+              builder: (context) => TextButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => const Text('Private page'),
+                  ),
+                ),
+                child: Text(admin ? 'Admin workspace' : account['status']),
+              ),
+            ),
+          ),
         ),
       );
-      expect(find.text('Use the web administration area'), findsOneWidget);
-      expect(find.text('Campus administration'), findsNothing);
-      expect(tester.takeException(), isNull);
+      for (final role in ['Student', 'Alumni', 'Unrecognized', 'Admin']) {
+        accounts.add({'category': role, 'status': 'Active'});
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Admin workspace'),
+          role == 'Admin' ? findsOneWidget : findsNothing,
+        );
+      }
+      await tester.tap(find.text('Admin workspace'));
+      await tester.pumpAndSettle();
+      expect(find.text('Private page'), findsOneWidget);
+      accounts.add({
+        'category': 'Admin',
+        'status': 'Suspended',
+        'identityEpoch': 1,
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('Suspended'), findsOneWidget);
+      expect(find.text('Private page'), findsNothing);
+      accounts.add(null);
+      await tester.pumpAndSettle();
+      expect(find.text('Account access unavailable.'), findsOneWidget);
     },
   );
   testWidgets(

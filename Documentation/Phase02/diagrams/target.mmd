@@ -1,0 +1,242 @@
+erDiagram
+    accounts {
+        uuid uid PK
+    }
+    cms_claims {
+        uuid id PK
+    }
+    profiles {
+        uuid uid PK
+    }
+    student_academics {
+        uuid uid PK
+    }
+    alumni_details {
+        uuid uid PK
+    }
+    consents {
+        uuid id PK
+    }
+    reviews {
+        uuid id PK
+    }
+    review_events {
+        uuid id PK
+    }
+    follows {
+        uuid id PK
+    }
+    departments {
+        uuid id PK
+    }
+    programs {
+        uuid id PK
+    }
+    semesters {
+        uuid id PK
+    }
+    courses {
+        uuid id PK
+    }
+    offerings {
+        uuid id PK
+    }
+    categories {
+        uuid id PK
+    }
+    communities {
+        uuid id PK
+    }
+    memberships {
+        uuid id PK
+    }
+    suggestions {
+        uuid id PK
+    }
+    posts {
+        uuid id PK
+    }
+    comments {
+        uuid id PK
+    }
+    reactions {
+        uuid id PK
+    }
+    resources {
+        uuid id PK
+    }
+    mentorships {
+        uuid id PK
+    }
+    mentorship_history {
+        uuid id PK
+    }
+    projects {
+        uuid id PK
+    }
+    applications {
+        uuid id PK
+    }
+    team_members {
+        uuid id PK
+    }
+    project_messages {
+        uuid id PK
+    }
+    conversations {
+        uuid id PK
+    }
+    participants {
+        uuid id PK
+    }
+    message_requests {
+        uuid id PK
+    }
+    messages {
+        uuid id PK
+    }
+    message_hides {
+        uuid id PK
+    }
+    blocks {
+        uuid id PK
+    }
+    announcements {
+        uuid id PK
+    }
+    announcement_cohort {
+        uuid id PK
+    }
+    announcement_interactions {
+        uuid id PK
+    }
+    events {
+        uuid id PK
+    }
+    notifications {
+        uuid id PK
+    }
+    reports {
+        uuid id PK
+    }
+    case_evidence {
+        uuid id PK
+    }
+    audit_entries {
+        uuid id PK
+    }
+    files {
+        uuid id PK
+    }
+    operations {
+        uuid id PK
+    }
+    migration_items {
+        uuid id PK
+    }
+    auth_users {
+        uuid id PK
+    }
+    auth_users ||--o| accounts : "uid"
+    accounts ||--o{ cms_claims : "uid"
+    accounts |o--o{ cms_claims : "released_by"
+    accounts ||--o| profiles : "uid"
+    accounts ||--o| student_academics : "uid"
+    semesters ||--o{ student_academics : "semester_id"
+    accounts ||--o| alumni_details : "uid"
+    programs ||--o{ alumni_details : "program_id"
+    accounts ||--o{ consents : "uid"
+    accounts ||--o{ reviews : "applicant"
+    programs ||--o{ reviews : "program_id"
+    accounts |o--o{ reviews : "assigned_to"
+    reviews ||--o{ review_events : "review_id"
+    accounts ||--o{ review_events : "actor"
+    accounts ||--o{ follows : "follower"
+    accounts ||--o{ follows : "followed"
+    departments ||--o{ programs : "department_id"
+    programs ||--o{ semesters : "program_id"
+    courses ||--o{ offerings : "course_id"
+    semesters ||--o{ offerings : "semester_id"
+    accounts ||--o{ communities : "creator"
+    categories ||--o{ communities : "category_id"
+    departments |o--o{ communities : "department_id"
+    communities ||--o{ memberships : "community_id"
+    accounts ||--o{ memberships : "member"
+    accounts ||--o{ memberships : "changed_by"
+    accounts ||--o{ suggestions : "proposer"
+    categories ||--o{ suggestions : "category_id"
+    accounts |o--o{ suggestions : "reviewer"
+    communities |o--o{ suggestions : "community_id"
+    communities ||--o{ posts : "community_id"
+    accounts ||--o{ posts : "author"
+    categories |o--o{ posts : "category_id"
+    posts ||--o{ comments : "post_id"
+    comments |o--o{ comments : "parent_id"
+    accounts ||--o{ comments : "author"
+    accounts ||--o{ reactions : "actor"
+    posts |o--o{ reactions : "post_id"
+    comments |o--o{ reactions : "comment_id"
+    accounts ||--o{ resources : "owner"
+    categories ||--o{ resources : "category_id"
+    offerings ||--o{ resources : "offering_id"
+    accounts ||--o{ mentorships : "student"
+    accounts ||--o{ mentorships : "mentor"
+    categories ||--o{ mentorships : "category_id"
+    mentorships ||--o{ mentorship_history : "mentorship_id"
+    accounts ||--o{ mentorship_history : "actor"
+    accounts ||--o{ projects : "creator"
+    categories ||--o{ projects : "category_id"
+    projects ||--o{ applications : "project_id"
+    accounts ||--o{ applications : "applicant"
+    projects ||--o{ team_members : "project_id"
+    accounts ||--o{ team_members : "member"
+    applications |o--o{ team_members : "application_id"
+    projects ||--o{ project_messages : "project_id"
+    accounts ||--o{ project_messages : "sender"
+    accounts ||--o{ conversations : "low_uid"
+    accounts ||--o{ conversations : "high_uid"
+    message_requests |o--o{ conversations : "accepted_request_id"
+    mentorships |o--o{ conversations : "mentorship_id"
+    conversations ||--o{ participants : "conversation_id"
+    accounts ||--o{ participants : "member"
+    conversations ||--o{ message_requests : "conversation_id"
+    accounts ||--o{ message_requests : "sender"
+    accounts ||--o{ message_requests : "recipient"
+    conversations ||--o{ messages : "conversation_id"
+    accounts ||--o{ messages : "sender"
+    messages |o--o{ messages : "reply_to"
+    messages ||--o{ message_hides : "message_id"
+    accounts ||--o{ message_hides : "member"
+    accounts ||--o{ blocks : "blocker"
+    accounts ||--o{ blocks : "blocked"
+    accounts ||--o{ announcements : "author"
+    categories ||--o{ announcements : "category_id"
+    announcements ||--o{ announcement_cohort : "announcement_id"
+    accounts ||--o{ announcement_cohort : "member"
+    announcements ||--o{ announcement_interactions : "announcement_id"
+    accounts ||--o{ announcement_interactions : "actor"
+    events ||--o{ notifications : "event_id"
+    accounts ||--o{ notifications : "recipient"
+    accounts ||--o{ reports : "reporter"
+    posts |o--o{ reports : "post_id"
+    comments |o--o{ reports : "comment_id"
+    resources |o--o{ reports : "resource_id"
+    projects |o--o{ reports : "project_id"
+    messages |o--o{ reports : "message_id"
+    project_messages |o--o{ reports : "project_message_id"
+    accounts |o--o{ reports : "assigned_to"
+    reports ||--o{ case_evidence : "report_id"
+    accounts ||--o{ case_evidence : "submitted_by"
+    accounts |o--o{ audit_entries : "actor"
+    accounts ||--o{ files : "owner"
+    profiles |o--o{ files : "parent_profile"
+    communities |o--o{ files : "community_id"
+    posts |o--o{ files : "post_id"
+    resources |o--o{ files : "resource_id"
+    reviews |o--o{ files : "review_id"
+    messages |o--o{ files : "message_id"
+    project_messages |o--o{ files : "project_message_id"
+    case_evidence |o--o{ files : "evidence_id"
+    announcements |o--o{ files : "announcement_id"
+    operations |o--o{ files : "intent_id"
+    accounts ||--o{ operations : "actor"

@@ -2,8 +2,7 @@ import test from 'node:test';
 import { assert, call, checkWriteDenied, db, denied, ok, Timestamp, user, visible } from './database.mjs';
 
 test('mentorship sessions', async () => {
-  const [mentor, student, outsider] = await Promise.all([user('Mentor'), user('Student'), user('Outsider')]);
-  await db.doc(`accounts/${mentor.uid}`).update({ category: 'Alumni' });
+  const [mentor, student, outsider] = await Promise.all([user('Mentor','Active',false,'Alumni'), user('Student'), user('Outsider')]);
   const mentorshipId =
     (await ok('requestMentorship', student, { mentorId: mentor.uid, message: 'Please guide me.' })).id;
   await ok('respondMentorship', mentor, { id: mentorshipId, action: 'accept' });

@@ -491,7 +491,6 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
         ? q.orderBy('updatedAt', descending: true)
         : q
               .where('status', isEqualTo: 'Published')
-              .where('audience', arrayContains: widget.category)
               .orderBy('publishedAt', descending: true);
     return Scaffold(
       appBar: widget.embedded
@@ -726,7 +725,6 @@ class AnnouncementsPreview extends StatelessWidget {
         stream: campusStore
             .collection('announcements')
             .where('status', isEqualTo: 'Published')
-            .where('audience', arrayContains: category)
             .orderBy('publishedAt', descending: true)
             .limit(3)
             .snapshots(),
@@ -927,7 +925,7 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
 
   late final id = widget.id ?? campusStore.collection('announcements').doc().id;
   late final audience = Set<String>.from(
-    widget.data?['audience'] ?? ['Junior Student', 'Senior Student', 'Alumni'],
+    widget.data?['audience'] ?? ['Student', 'Alumni'],
   );
   String? operation;
   String? operationStatus;
@@ -1240,7 +1238,7 @@ class _AnnouncementEditorState extends State<AnnouncementEditor>
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final a in ['Junior Student', 'Senior Student', 'Alumni'])
+              for (final a in ['Student', 'Alumni'])
                 FilterChip(
                   label: Text(a),
                   selected: audience.contains(a),
@@ -1419,7 +1417,7 @@ class AdminOverviewMetrics extends StatefulWidget {
 class _AdminOverviewMetricsState extends State<AdminOverviewMetrics> {
   late final counts = Future.wait([
     campusStore
-        .collection('accounts')
+        .collection('identityQueue')
         .where('status', isEqualTo: 'Pending Admin Review')
         .count(),
     campusStore
@@ -1429,6 +1427,7 @@ class _AdminOverviewMetricsState extends State<AdminOverviewMetrics> {
     campusStore
         .collection('accounts')
         .where('status', isEqualTo: 'Active')
+        .where('category', whereIn: ['Student', 'Alumni'])
         .count(),
     campusStore
         .collection('communities')

@@ -1,0 +1,9 @@
+flowchart TD
+  U["Client supplies intent and bearer"] --> A["Auth verifies identity"]
+  A --> S["Current account, role, status, revision"]
+  S -->|own pending case| Q["Applicant status and requested fields"]
+  S -->|active member| M["Parent eligibility plus membership or grant"]
+  S -->|active Admin| D["Specific management permission or assigned case"]
+  M --> V["Safe row, stream or command"]
+  D --> E["Management metadata or submitted evidence"]
+  S -->|inactive or stale| X["Deny and invalidate prior subscriptions"]

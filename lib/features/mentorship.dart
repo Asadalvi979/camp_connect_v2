@@ -68,10 +68,8 @@ class _MentorshipState extends State<Mentorship> {
       requestStatus = 'All';
   bool availableOnly = false, busy = false, loaded = false, incoming = false;
   int requestLimit = 25;
-  bool get canMentor =>
-      ['Senior Student', 'Alumni'].contains(widget.account['category']);
-  bool get canRequest =>
-      ['Junior Student', 'Senior Student'].contains(widget.account['category']);
+  bool get canMentor => widget.account['category'] == 'Alumni';
+  bool get canRequest => widget.account['category'] == 'Student';
 
   @override
   void initState() {
@@ -468,11 +466,7 @@ class _MentorshipState extends State<Mentorship> {
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Mentor role'),
                   items: [
-                    for (final value in [
-                      'All roles',
-                      'Senior Student',
-                      'Alumni',
-                    ])
+                    for (final value in ['All roles', 'Alumni'])
                       DropdownMenuItem(value: value, child: Text(value)),
                   ],
                   onChanged: (v) => setState(() => role = v!),

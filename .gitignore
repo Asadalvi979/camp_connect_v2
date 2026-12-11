@@ -53,3 +53,12 @@ supabase/.temp/
 supabase/.branches/
 supabase/functions/.env
 /CampConnect-demo-logins.txt
+/.phase03/
+/config/*.local.json
+**/.env
+**/.env.*
+!**/.env.example
+**/.~lock.*#
+*.jks
+*.keystore
+android/key.properties

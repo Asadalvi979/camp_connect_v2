@@ -4,17 +4,14 @@ import { assert, db, denied, ok, user, visible } from './database.mjs';
 test('messaging', async () => {
   const [student, peer, outsider, admin] = await Promise.all([
     user('Student'),
-    user('Mentor'),
+    user('Mentor','Active',false,'Alumni'),
     user('Visitor'),
     user('Admin', 'Active', true),
   ]);
   await db.doc(`accounts/${peer.uid}`).update({
-    category: 'Alumni',
     department: 'Software Engineering',
     bio: 'Happy to discuss careers and campus projects.',
     skills: 'Flutter, mentoring',
-    email: 'PRIVATE',
-    cmsId: 'PRIVATE',
   });
   const id = (await ok('openConversation', student, {
     peerId: peer.uid,

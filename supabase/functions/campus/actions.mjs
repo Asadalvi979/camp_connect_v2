@@ -9,14 +9,12 @@ import {
   reportPost,
   requestMentorship,
   respondMentorship,
-  resubmitAlumni,
-  reviewAlumni,
   saveProfile,
   setCommunityMembership,
   setMentorshipAvailability,
   setPostReaction,
 } from './accounts_communities_mentorship.mjs';
-import { saveAnnouncement, setMemberStatus } from './administration.mjs';
+import { saveAnnouncement } from './administration.mjs';
 import { getHomeOverview } from './home.mjs';
 import { proposeMentorshipSession, respondMentorshipSession } from './mentorship_sessions.mjs';
 import {
@@ -45,7 +43,7 @@ import {
   saveRecommendationInterests,
   setRecommendationFeedback,
 } from './recommendations.mjs';
-import { registerAccount } from './registration.mjs';
+import { registerAccount, assignReview, releaseCms, resubmitAlumni, reviewAlumni, setMemberStatus } from './registration.mjs';
 import {
   getResourceAuthor,
   listSavedResources,
@@ -99,7 +97,7 @@ export const actions = new Map(Object.entries({
   saveRecommendationInterests,
   setRecommendationFeedback,
   getRecommendations,
-  registerAccount,
+  registerAccount, assignReview, releaseCms,
   saveResource,
   removeResource,
   reportResource,

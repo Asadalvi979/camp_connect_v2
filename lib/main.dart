@@ -2,7 +2,10 @@ import 'design/auth_brand_panel.dart';
 import 'design/member_home_style.dart';
 import 'features/ui_components.dart';
 
-import 'package:flutter/foundation.dart';
+import 'dart:async';
+
+import 'backend/session_identity.dart';
+import 'features/identity_gate.dart';
 
 import 'features/campus_workspace.dart';
 
@@ -10,18 +13,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'backend/campus_backend.dart';
+import 'backend/campus_environment.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (campusUrl.isEmpty || campusKey.isEmpty) {
+  const environment = CampusEnvironment.fromBuild();
+  final problem = environment.problem();
+  if (problem != null) {
     runApp(
-      const MaterialApp(
+      MaterialApp(
         home: Scaffold(
           body: Center(
             child: Padding(
-              padding: EdgeInsets.all(24),
+              padding: const EdgeInsets.all(24),
               child: Text(
-                'CampConnect setup required. Configure SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY as described in the README.',
+                'CampConnect setup required. $problem See the README.',
               ),
             ),
           ),
@@ -30,7 +36,7 @@ Future<void> main() async {
     );
     return;
   }
-  await initializeCampus();
+  await initializeCampus(environment);
   runApp(const MyApp());
 }
 
@@ -79,7 +85,9 @@ class _AccountFlowState extends State<AccountFlow> {
       '${selectedSession ?? ''}-${selectedCourse ?? ''}-${cmsNumber.text.trim()}';
   bool terms = false;
   bool busy = false;
-  bool isAdmin = false;
+  Stream<Map<String, dynamic>?>? identityUpdates;
+  StreamSubscription<dynamic>? authChanges;
+  String? sessionUid;
   bool showPassword = false;
   bool feedbackSuccess = false;
   String? feedback;
@@ -89,6 +97,20 @@ class _AccountFlowState extends State<AccountFlow> {
   void initState() {
     super.initState();
     if (campusInitialized) {
+      authChanges = campusAuth.onAuthStateChange.listen((event) {
+        if (sessionUid != null &&
+            event.session?.user.id != sessionUid &&
+            mounted) {
+          account = null;
+          sessionUid = null;
+          identityUpdates = null;
+          Navigator.of(
+            context,
+            rootNavigator: true,
+          ).popUntil((route) => route.isFirst);
+          go('login');
+        }
+      });
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         perform(() async {
@@ -104,6 +126,7 @@ class _AccountFlowState extends State<AccountFlow> {
 
   @override
   void dispose() {
+    authChanges?.cancel();
     for (final controller in [
       email,
       password,
@@ -166,7 +189,8 @@ class _AccountFlowState extends State<AccountFlow> {
       controller.clear();
     }
     account = null;
-    isAdmin = false;
+    sessionUid = null;
+    identityUpdates = null;
     showPassword = false;
     terms = false;
     recoveryVerified = false;
@@ -179,20 +203,29 @@ class _AccountFlowState extends State<AccountFlow> {
 
   Future<void> refreshAccount() async {
     final user = campusAuth.currentUser!;
-    isAdmin = user.appMetadata['admin'] == true;
-    if (isAdmin) {
-      go('campus');
-      return;
-    }
     final ref = campusStore.doc('accounts/${user.id}');
     var snapshot = await ref.get();
+    if (!snapshot.exists) {
+      final decision = await campusClient.rpc('campus_session_access');
+      if (decision == 'reauthenticate' || decision == 'held') {
+        await logout();
+        throw CampusException(
+          'restricted',
+          decision == 'held'
+              ? 'Your identity requires administrator review.'
+              : 'Sign in again to renew account access.',
+        );
+      }
+    }
     final saved = user.userMetadata?['registration'];
     if (!snapshot.exists && saved is Map) {
       if (mounted) go('register');
       await campusAction('registerAccount', Map<String, dynamic>.from(saved));
       snapshot = await ref.get();
     }
-    if (!mounted) return;
+    if (!mounted || campusAuth.currentUser?.id != user.id) return;
+    sessionUid = user.id;
+    identityUpdates = ref.snapshots().map((r) => r.data());
     setState(() {
       account = snapshot.data();
       if (account != null) {
@@ -201,11 +234,7 @@ class _AccountFlowState extends State<AccountFlow> {
         degree.text = account!['degree'] ?? '';
         year.text = account!['graduationYear'] ?? '';
         semester = account!['semester'] ?? 1;
-        category = account!['category'] == 'Alumni'
-            ? 'Alumni'
-            : semester <= 4
-            ? 'Student'
-            : 'Senior';
+        category = account!['category'] == 'Alumni' ? 'Alumni' : 'Student';
       }
       page = account == null
           ? 'register'
@@ -225,13 +254,16 @@ class _AccountFlowState extends State<AccountFlow> {
       return;
     }
     if (!terms) {
-      setState(() => feedback = 'Please accept the Terms and Privacy Policy.');
+      setState(
+        () => feedback = 'Please accept the Terms and Community Guidelines.',
+      );
       return;
     }
     await perform(() async {
       final address = email.text.trim();
       final fields = {
         'name': name.text.trim(),
+        'acceptPolicies': terms,
         'cmsId': completeCmsId,
         'category': category,
         'semester': semester,
@@ -327,7 +359,6 @@ class _AccountFlowState extends State<AccountFlow> {
                 showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(value: 'Student', label: Text('Student')),
-                  ButtonSegment(value: 'Senior', label: Text('Senior')),
                   ButtonSegment(value: 'Alumni', label: Text('Alumni')),
                 ],
                 selected: {category},
@@ -335,7 +366,7 @@ class _AccountFlowState extends State<AccountFlow> {
                     ? null
                     : (value) => setState(() {
                         category = value.first;
-                        semester = category == 'Senior' ? 5 : 1;
+                        semester = 1;
                       }),
               ),
             ),
@@ -410,11 +441,11 @@ class _AccountFlowState extends State<AccountFlow> {
               keyboard: TextInputType.emailAddress,
               check: (value) =>
                   (category == 'Alumni'
-                      ? RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value)
-                      : RegExp(
-                          r'^[^@\s]+@student\.riphahsahiwal\.edu\.pk$',
-                          caseSensitive: false,
-                        ).hasMatch(value))
+                      ? RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value) &&
+                            !value.toLowerCase().endsWith(
+                              '@student.riphahsahiwal.edu.pk',
+                            )
+                      : isStudentAddress(value))
                   ? null
                   : 'Enter a valid ${category == 'Alumni' ? 'personal' : 'university'} email.',
             ),
@@ -435,14 +466,11 @@ class _AccountFlowState extends State<AccountFlow> {
                   8,
                   (index) => DropdownMenuItem(
                     value: index + 1,
-                    child: Text(
-                      '${index + 1} · ${index < 4 ? 'Junior' : 'Senior'} Student',
-                    ),
+                    child: Text('Semester ${index + 1}'),
                   ),
                 ),
                 onChanged: (value) => setState(() {
                   semester = value!;
-                  category = semester <= 4 ? 'Student' : 'Senior';
                 }),
               ),
             ] else ...[
@@ -460,7 +488,9 @@ class _AccountFlowState extends State<AccountFlow> {
               contentPadding: EdgeInsets.zero,
               value: terms,
               onChanged: (value) => setState(() => terms = value!),
-              title: const Text('I agree to the Terms and Privacy Policy'),
+              title: const Text(
+                'I agree to the Terms and Community Guidelines',
+              ),
             ),
             action('Continue', register),
             TextButton(
@@ -654,13 +684,12 @@ class _AccountFlowState extends State<AccountFlow> {
   @override
   Widget build(BuildContext context) {
     if (page == 'campus') {
-      if (isAdmin && !kIsWeb) {
-        return WebAdminNotice(onLogout: () => perform(logout));
-      }
-      return CampusWorkspace(
-        key: ValueKey(campusAuth.currentUser?.id),
-        admin: isAdmin,
+      return IdentityGate(
+        key: ValueKey(sessionUid),
+        accounts: identityUpdates!,
         onLogout: () => perform(logout),
+        workspace: (admin, account) =>
+            CampusWorkspace(admin: admin, onLogout: () => perform(logout)),
       );
     }
     final title = {

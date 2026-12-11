@@ -1,0 +1,12 @@
+flowchart LR
+  F["Flutter AccountFlow / CampusStore"] -->|session| A["Supabase Auth"]
+  F -->|record queries| R["campus_read / can_read"]
+  R --> D["campus_records: collection + id PK, data JSONB"]
+  F --> E["campus Edge actions"]
+  E -->|verified UID, serializable transaction| D
+  D -->|change triggers| T["Private Realtime invalidations"]
+  T --> F
+  J["pg_cron"] -->|tick announcements| D
+  F --> S["Private community-post-photos objects"]
+  S -->|published post link policy| D
+  D -.-> L["External Drive resource link metadata"]

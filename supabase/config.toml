@@ -21,6 +21,7 @@ minimum_password_length = 8
 
 [auth.email]
 enable_confirmations = true
+max_frequency = "60s"
 otp_length = 6
 otp_expiry = 300
 

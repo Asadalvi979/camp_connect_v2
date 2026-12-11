@@ -3,7 +3,7 @@ import { assert, call, db, denied, ok, user, visible } from './database.mjs';
 
 test('mentorship', async () => {
   const [mentor, first, second, third, outsider, inactive] = await Promise.all([
-    user('Mentor'),
+    user('Mentor','Active',false,'Alumni'),
     user('First'),
     user('Second'),
     user('Third'),
@@ -11,11 +11,8 @@ test('mentorship', async () => {
     user('Inactive', 'Suspended'),
   ]);
   await db.doc(`accounts/${mentor.uid}`).update({
-    category: 'Alumni',
     department: 'Software Engineering',
     skills: 'Flutter, Design',
-    email: 'PRIVATE@example.com',
-    cmsId: 'PRIVATE',
   });
   const settings = {
     available: true,
@@ -51,7 +48,7 @@ test('mentorship', async () => {
   const record = (await db.doc(`mentorshipRequests/${a}`).get()).data();
   assert.equal(record.goal, payload.goal);
   assert.equal(record.topic, payload.topic);
-  assert.equal(record.requesterCategory, 'Junior Student');
+  assert.equal(record.requesterCategory, 'Student');
   assert.equal(await visible(outsider, `mentorshipRequests/${a}`), false);
   await denied('respondMentorship', outsider, { id: a, action: 'accept' }, 'PERMISSION_DENIED');
   const accepted = await Promise.all([
@@ -90,6 +87,6 @@ test('mentorship', async () => {
   await ok('setMentorshipAvailability', mentor, { available: false });
   await denied('requestMentorship', outsider, payload, 'FAILED_PRECONDITION');
   // Mentors can release a slot even when a mentee becomes suspended.
-  await db.doc(`accounts/${third.uid}`).update({ status: 'Suspended' });
+  await ok('setMemberStatus',await user('operator','Active',true),{uid:third.uid,status:'Suspended',version:1,reason:'Synthetic restriction'});
   await ok('respondMentorship', mentor, { id: c, action: 'complete' });
 });

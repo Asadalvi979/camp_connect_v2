@@ -1,0 +1,226 @@
+"""Manage a disposable, unlinked Supabase native stack. Never print CLI keys."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shlex
+import shutil
+import subprocess
+import sys
+import tomllib
+from urllib.parse import urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+LOCAL = ROOT / ".phase03"
+CLI = ROOT / "supabase/node_modules/.bin/supabase"
+NAME = re.compile(r"campconnect-p03-[0-9a-f]{16}")
+
+
+def stack_config(template, name, offset):
+    if not isinstance(offset, int) or offset < 0 or offset > 10000 or offset % 20:
+        raise ValueError("Invalid local port allocation.")
+    return (template.replace('project_id = "campconnect"', f'project_id = "{name}"')
+            .replace("port = 54321", f"port = {54321 + offset}")
+            .replace("port = 54322", f"port = {54322 + offset}"))
+
+
+def prepare(legacy=False):
+    LOCAL.mkdir(mode=0o700, exist_ok=True)
+    name = "campconnect-p03-" + secrets.token_hex(8)
+    work = LOCAL / name
+    work.mkdir(mode=0o700)
+    source = ROOT / "supabase"
+    target = work / "supabase"
+    target.mkdir()
+    config = (source / "config.toml").read_text()
+    # Deliberately permit only the reviewed sections in the legacy config.
+    parsed = tomllib.loads(config)
+    if set(parsed) != {"project_id", "api", "db", "auth", "functions"}:
+        raise ValueError("Review changed local configuration before starting.")
+    if set(parsed["auth"]["email"]) != {"enable_confirmations", "otp_length", "otp_expiry", "max_frequency", "template"}:
+        raise ValueError("Local Auth requires captured mail only.")
+    if "env(" in config or "https://" in config or parsed["db"]["seed"]["enabled"]:
+        raise ValueError("External configuration or automatic seeding denied.")
+    used = {json.loads(p.read_text()).get("port_offset", 0) for p in LOCAL.glob("campconnect-p03-*/owner.json")}
+    offset = next(n for n in range(0, 10001, 20) if n not in used)
+    (target / "config.toml").write_text(stack_config(config, name, offset))
+    for pattern in ("migrations/*.sql", "templates/*.html", "functions/campus/*.ts", "functions/campus/*.mjs"):
+        for file in source.glob(pattern):
+            if legacy and file.name == "202612110001_identity.sql":
+                continue
+            destination = target / file.relative_to(source)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(file, destination)
+    (work / "owner.json").write_text(json.dumps({"name": name, "purpose": "disposable-synthetic", "port_offset": offset}))
+    return name
+
+
+def workspace(name):
+    if not NAME.fullmatch(name):
+        raise ValueError("Expected the generated disposable stack name.")
+    work = LOCAL / name
+    marker = json.loads((work / "owner.json").read_text())
+    if work.resolve() != work or marker.get("name") != name or marker.get("purpose") != "disposable-synthetic":
+        raise ValueError("Disposable stack ownership check failed.")
+    config = (work / "supabase/config.toml").read_text()
+    expected = stack_config((ROOT / "supabase/config.toml").read_text(), name, marker.get("port_offset", 0))
+    if config not in (expected, expected.replace('max_frequency = "60s"\n', "")) or "env(" in config or "https://" in config:
+        raise ValueError("Unexpected local configuration; prepare a fresh workspace.")
+    for entry in [work / ".env", *work.glob("supabase/**/.env*"),
+                  work / "supabase/.temp/linked-project.json", work / "supabase/.temp/pooler-url"]:
+        if entry.exists() or entry.is_symlink():
+            raise ValueError("Local workspace contains an unexpected environment or link file.")
+    actual = tomllib.loads(config)
+    if actual["project_id"] != name or (work / "supabase/.temp/project-ref").exists():
+        raise ValueError("Unexpected stack identity or linked metadata.")
+    return work
+
+
+def cli(work, *args):
+    env = {k: os.environ[k] for k in ("PATH", "HOME", "USER", "LANG", "SSL_CERT_FILE") if k in os.environ}
+    env.update(SUPABASE_HOME=str(LOCAL / "cli"), SUPABASE_EXPERIMENTAL_STACK_ENABLED="1",
+               SUPABASE_TELEMETRY_DISABLED="1", SUPABASE_STACK=work.name, NO_COLOR="1")
+    result = subprocess.run([CLI, *args, "--workdir", str(work)], cwd=work,
+                            env=env, capture_output=True, text=True)
+    if result.returncode:
+        # CLI output and status may contain keys or DB URLs. Surface only safe categories.
+        combined = (result.stderr + result.stdout).lower()
+        markers = [word for word in ("checksum", "permission denied", "eacces", "eperm", "timeout",
+                   "connection refused", "not found", "failed to download", "unhealthy", "migration",
+                   "network", "unknown", "config", "unsupported", "403", "404", "502", "postgres",
+                   "already in use", "pg_cron", "storage", "edge", "dns", "enotfound") if word in combined]
+        for line in result.stderr.splitlines():
+            if re.search(r"fail|error|download|timeout|timed out|tar:|exit code|socket|ECONN|ENOTFOUND", line, re.I):
+                if re.search(r"password|token|secret|authorization|publishable|postgres(?:ql)?://|api.?key|bearer", line, re.I):
+                    continue
+                safe = re.sub(r"https?://[^\s]+", "[artifact or service]", line)
+                safe = re.sub(r"[A-Za-z0-9_+/=.-]{30,}", "[identifier]", safe)
+                print(safe[:280], file=sys.stderr)
+        raise RuntimeError(f"Local CLI {args[0]} exited {result.returncode}: " + ", ".join(markers))
+    return result.stdout
+
+
+def local_url(raw, schemes):
+    url = urlsplit(raw)
+    if url.scheme not in schemes or url.hostname not in {"127.0.0.1", "localhost", "::1"} or not url.port:
+        raise ValueError("The CLI returned a non-loopback service.")
+    if url.query or url.fragment:
+        raise ValueError("Service URL options are not accepted.")
+    if url.scheme == "http" and (url.username or url.password or url.path not in ("", "/")):
+        raise ValueError("Unexpected local HTTP origin.")
+    if url.scheme in ("postgres", "postgresql") and url.path != "/postgres":
+        raise ValueError("Unexpected local database.")
+    return url
+
+
+def settings(work):
+    states = [json.loads(path.read_text()) for path in (LOCAL / "cli/stacks").glob("*/state.json")]
+    owned = [s for s in states if s["identity"]["projectRoot"] == str(work)
+             and s["identity"]["stackName"] == work.name and s["runtime"] == "native"]
+    if len(owned) != 1:
+        raise ValueError("No unique native stack belongs to this working directory.")
+    raw = {}
+    for line in cli(work, "status", "--stack", work.name, "--env").splitlines():
+        match = re.fullmatch(r"(?:export )?([A-Z][A-Z0-9_]*)=(.*)", line.strip())
+        if match:
+            values = shlex.split(match[2])
+            if len(values) == 1:
+                raw[match[1]] = values[0]
+    if raw.get("PUBLISHABLE_KEY") != owned[0]["credentials"]["publishableKey"]:
+        raise ValueError("Published API settings belong to a different instance.")
+    for k in ("API_URL", "DB_URL", "MAILPIT_URL"):
+        if k not in raw and k == "MAILPIT_URL":
+            raw[k] = raw.get("INBUCKET_URL", "")
+        local_url(raw[k], {"postgresql", "postgres"} if k == "DB_URL" else {"http"})
+    return raw
+
+
+def manifest(work, profile, emulator):
+    vals = settings(work)
+    host = "10.0.2.2" if emulator else "127.0.0.1"
+    url = f"http://{host}:{local_url(vals['API_URL'], {'http'}).port}"
+    key = vals["PUBLISHABLE_KEY"]
+    if not re.fullmatch(r"sb_publishable_[A-Za-z0-9_-]{12,}", key):
+        raise ValueError("Expected a public publishable key from this stack.")
+    digest = hashlib.sha256(f"{profile}\n{url}\n{key}".encode()).hexdigest()
+    dest = work / (profile + ("-android" if emulator else "") + ".json")
+    dest.write_text(json.dumps(dict(CAMPUS_ENV=profile, SUPABASE_URL=url,
+                                    SUPABASE_PUBLISHABLE_KEY=key, CAMPUS_CONFIG_SHA256=digest)))
+    print(dest)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["prepare", "prepare-legacy", "rehearse", "start", "stop", "manifest", "check", "health", "migrate", "integration", "acceptance", "expiry", "identity", "demo", "backup", "restore"])
+    parser.add_argument("name", nargs="?")
+    parser.add_argument("--profile", choices=["test", "development"], default="test")
+    parser.add_argument("--emulator", action="store_true")
+    parser.add_argument("--source", help="Separate owned stack for restore verification")
+    args = parser.parse_args()
+    if args.action in ("prepare", "prepare-legacy"):
+        print(prepare(args.action == "prepare-legacy"))
+        return
+    work = workspace(args.name or "")
+    if args.action == "start":
+        cli(work, "stack", "start", "--stack", work.name, "--runtime", "native", "--preparation", "on-demand")
+        print("Started", work.name)
+    elif args.action == "stop":
+        cli(work, "stack", "stop", "--stack", work.name)
+        print("Stopped", work.name)
+    elif args.action == "manifest":
+        manifest(work, args.profile, args.emulator)
+    else:
+        cfg = settings(work)
+        if args.action == "rehearse":
+            target = work / "supabase/migrations"
+            source = ROOT / "supabase/migrations"
+            migration = "202612110001_identity.sql"
+            historical = sorted(p.name for p in source.glob("*.sql") if p.name != migration)
+            if sorted(p.name for p in target.glob("*.sql")) != historical or any(
+                    (target / n).read_bytes() != (source / n).read_bytes() for n in historical):
+                raise ValueError("Rehearsal requires a newly prepared historical workspace.")
+            cli(work, "migration", "up")
+            payload = json.dumps({"name":work.name,"settings":cfg})
+            def rehearsal(mode):
+                subprocess.run(["node", str(ROOT / "supabase/integration/rehearse.mjs"), mode],
+                               cwd=work, input=payload, text=True, env={"PATH":os.environ["PATH"]}, check=True)
+            rehearsal("baseline")
+            shutil.copyfile(source / migration, target / migration)
+            cli(work, "migration", "up")
+            rehearsal("verify")
+        elif args.action == "migrate":
+            current = sorted((ROOT / "supabase/migrations").glob("*.sql"))
+            copies = sorted((work / "supabase/migrations").glob("*.sql"))
+            if [(p.name, p.read_bytes()) for p in current] != [(p.name, p.read_bytes()) for p in copies]:
+                raise ValueError("Disposable migrations differ from the repository.")
+            # v3 targets local by default. The stack and workdir are explicit, with no remote flags.
+            cli(work, "migration", "up")
+            print("Verified local migration command:", ", ".join(p.name for p in copies))
+        elif args.action == "check":
+            for k in ("API_URL", "DB_URL", "MAILPIT_URL", "STUDIO_URL"):
+                url = local_url(cfg[k], {"http", "postgresql", "postgres"})
+                print(k, url.hostname, url.port)
+        else:
+            payload = {"name": work.name, "settings": cfg}
+            if args.action == "restore":
+                source = workspace(args.source or "")
+                if source == work:
+                    raise ValueError("Restore requires a different disposable stack.")
+                payload["snapshot"] = str(source / "backup.json")
+            scripts = {"identity": "integration/phase04.mjs", "health": "integration/health.mjs", "demo": "local-demo.mjs", "backup": "integration/recovery.mjs",
+                       "restore": "integration/recovery.mjs"}
+            script = scripts.get(args.action, "integration/phase03.mjs")
+            result = subprocess.run(["node", str(ROOT / "supabase" / script), "--" + args.action], cwd=work,
+                                    input=json.dumps(payload), text=True, env={"PATH": os.environ["PATH"]})
+            sys.exit(result.returncode)
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    try:
+        main()
+    except (OSError, ValueError, KeyError, RuntimeError) as err:
+        sys.exit(str(err))

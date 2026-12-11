@@ -89,12 +89,7 @@ class _PeopleDirectoryState extends State<PeopleDirectory> {
           spacing: 8,
           runSpacing: 4,
           children: [
-            for (final c in [
-              'All',
-              'Junior Student',
-              'Senior Student',
-              'Alumni',
-            ])
+            for (final c in ['All', 'Student', 'Alumni'])
               ChoiceChip(
                 label: Text(c),
                 selected: category == c,

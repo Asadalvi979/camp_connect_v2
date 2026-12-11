@@ -1,0 +1,50 @@
+# Architecture and development boundaries
+
+## Implemented identity boundary
+
+The account gate binds the Auth UUID to an RLS-protected account stream. It reevaluates role, status and authorization epoch on restoration and invalidation. A change replaces the nested Flutter route stack and its workspace-owned memory. Mobile, desktop and Web use the same gate. The Edge dispatcher validates the bearer with Auth, takes the session identifier from that validated token, and locks the current account while running the command in the same PostgreSQL transaction. Institution-wide policy and release qualification remain under review. [Session gate](../lib/features/identity_gate.dart) · [Dispatcher](../supabase/functions/campus/database.mjs)
+
+The existing records repository still serves domain modules. Its account reads use the guarded compatibility projection. A schema-level writer publishes current role, state, revision and epoch into the legacy own-account row atomically. Historical design sections below describe the broader target. [Phase 04 report](CampConnect_Phase_04_Completion_Report.md)
+
+
+## Current execution path
+
+[AccountFlow](../lib/main.dart) initializes Supabase and owns session/form routing. [CampusWorkspace](../lib/features/campus_workspace.dart) selects member/admin destinations. Local widget state, streams, futures and Navigator routes drive the UI. [CampusStore](../lib/backend/campus_backend.dart) reads document-shaped PostgreSQL records through RLS. For writes it calls the [campus Edge dispatcher](../supabase/functions/campus/index.ts). The dispatcher validates the bearer with Auth, derives privileged identity from trusted app metadata and dispatches registered actions. A [PostgreSQL adapter](../supabase/functions/campus/postgres.mjs) executes serializable transactions. Private Realtime invalidations prompt fresh authorized reads. [Audit evidence](CampConnect_Phase_00_Project_Audit.md)
+
+## Proposed boundaries for owner review
+
+| Boundary | Contract | Reuse and trade-off |
+|---|---|---|
+| Presentation | Flutter widgets own transient input, selected tab, focus and animation. Typed repository calls return domain results such as denied, conflict, offline or confirmed. | Keep Material, existing shared components, local setState and normal Navigator routes. A new state/routing dependency needs a measured problem and separate decision. |
+| Session | One owner exposes Auth UID, reviewed account status and role. Route decisions follow the current trusted account. Cancel subscriptions and discard prior-owner memory on identity changes. | Extract gradually at the current AccountFlow/workspace seam. Keep deep-link/back restoration and denied destinations testable. |
+| Domain access | Typed commands carry actor-independent user input, operation ID and expected version where needed. The server derives actor, role, time, status and eligibility. | Keep existing named actions while introducing per-domain repositories. Convert legacy maps only at adapters. |
+| Reads | Small projections for self, member, reviewer and management. Each paged read has stable ordering, tie-breaker and scoped cursor. | Retain RLS-backed reads. Home feed merges eligible posts and published announcements before sorting/paging. Avoid per-group fan-out where measured. |
+| Writes | Trusted transaction checks current account, target state, membership, object and version together. Commit domain changes, audit, event and deduplication result together where applicable. | Preserve working CMS reservation, project-seat and message replay patterns. Recheck permissions on retries. |
+| Files | Private objects enter a pending area, undergo trusted validation and become discoverable only through authorized metadata at publication. | Preserve ordered post previews and private storage tooling. Introduce independent resource/evidence boundaries. [Security](SECURITY.md) |
+| Realtime | Authenticated private topics carry minimal invalidations. Fetch again under current policies. Typing is ephemeral, participant-scoped and block-aware. | Keep useful subscription cleanup. Plan explicit invalidation on role/membership changes and reconcile missed events on reconnect. |
+| Device data | UID-owned local repository manages drafts, bookmarks and download metadata. Network confirmation controls shared publication. | Keep in-memory caches as an optimization. A local record never grants a server permission. [SQLite](SQLITE.md) |
+
+Account roles, account states, grants, catalog IDs and lifecycle statuses form explicit types at API boundaries. Preserve existing Auth UUIDs. The application must tolerate pre-migration values through a bounded adapter until the [migration reconciliation gates](MIGRATION.md) pass.
+
+## Contract changes and sign-off
+
+Document for each new command its preconditions, allowed actor, returned projection, error categories, idempotency scope, side effects and revocation behavior. For each read specify actor, audience, ordering, pagination and redaction. Phase 02 reviews entity boundaries, constraints, index rationale and migration ordering. Phase 03 supplies isolated test infrastructure. These proposals confer no authorization to deploy migrations or change current handlers. [Database model](DATABASE.md) · [Permission matrix](SECURITY.md) · [Roadmap](ROADMAP.md)
+
+## Phase 02 design for review
+
+| Current component and evidence | Decision | Target boundary and reason |
+|---|---|---|
+| [AccountFlow](../lib/main.dart) session and forms, native Admin denial at line 657 | Refactor | Keep Auth session lifecycle; separate current account projection, expiration and applicant routing. Member/Admin role comes from server state. |
+| [CampusWorkspace](../lib/features/campus_workspace.dart) role tabs and native gate at line 923; [shell](../lib/design/campus_shell.dart) | Refactor | One role destination registry for every approved client, bottom navigation on mobile and sidebar on desktop. Keep Navigator, local form state and accessible layout components; deep links/back resolve through same role guard. |
+| [CampusStore, CampusRef and CampusQuery](../lib/backend/campus_backend.dart) untyped maps and collection paths | Replace incrementally | Keep a versioned legacy read adapter behind typed identity, catalog, community, resource, project and messaging repositories. Return sealed success/field error/denied/conflict/offline/timeout results and typed cursors. Migrate one vertical slice at a time. |
+| [Dispatcher](../supabase/functions/campus/index.ts), [action map](../supabase/functions/campus/actions.mjs) | Retain and narrow | Verify bearer with Auth, derive UID, bind to current database role/status. Retain named commands. Stop trusting stale claims alone. Privileged SQL/file workers have capability-specific access and explicit caller checks. |
+| [PostgreSQL adapter](../supabase/functions/campus/postgres.mjs) and [transaction wrapper](../supabase/functions/campus/database.mjs) | Retain mechanism, refine retry classification | Serializable commit protects related writes; current wrapper retries 40001, 40P01 and 23505. Retry transient conflicts only; distinguish true uniqueness rejection from replay of the same command. |
+| [Record table and row policy](../supabase/migrations/202612070001_campus.sql) | Replace authority by domain after parity | Composite (collection,id) PK and JSONB indexes support legacy reads but cannot enforce cross-record constraints. Keep read compatibility, ordering and disputed rows until reconciled. |
+| [Storage policy](../supabase/migrations/202612080001_community_photos.sql) and [gallery](../lib/features/community_photos.dart) | Retain ordered presentation; replace access and orphan contract | Current private post-photo link checks do not establish the viewer's department/membership. Use the shared parent predicate for row, byte and realtime decisions. |
+| [Delivery/scheduling](../supabase/migrations/202612070002_schedule.sql), [notification command](../supabase/functions/campus/notifications.mjs) | Retain schedule semantics; refactor delivery | Audited idempotent outbox, recipient projection and current audience check replace implicit wide fan-out. |
+| [Realtime refresh](../lib/backend/campus_backend.dart), [Home cache](../lib/features/home_data_cache.dart) | Refactor | Current invalidations, 80 ms debounce and 60 s timer can trigger unrelated refetches. Scope topic and cursor to actor/aggregate, discard old epoch and reconcile missed events; add same-UID SQLite restart recovery. |
+| [Database test harness](../supabase/tests/database.mjs), [backend suites](../supabase/tests), [Flutter tests](../test) | Retain | Embedded serializable/action regression fixtures stay useful. Add future real policy, private Storage, provider and multi-device checks in isolation. Phase 00 results are historical. |
+
+**Request contract.** A read carries a bounded filter/cursor, verifies actor and produces the allowed projection with next cursor. A write carries typed input, operation ID and expected version where applicable. The service returns confirmed ID/revision or stable field, authorization, stale-state or transient error categories. Redact private content from telemetry; correlate with operation ID. For logout, switch, revocation or recovery, retire old repository instances and subscriptions before accepting new results. Flutter shell state can continue using existing local widget state and Navigator without a new framework.
+
+[Architecture views](Phase02/DIAGRAMS.md) · [Physical schema](Phase02/DICTIONARY.md) · [Query shapes and measures](Phase02/QUERIES.md)

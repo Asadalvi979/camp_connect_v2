@@ -1,0 +1,40 @@
+erDiagram
+    announcements {
+        uuid id PK
+        uuid author FK
+        uuid category_id FK
+        text audience
+        text state
+    }
+    announcement_cohort {
+        uuid id PK
+        uuid announcement_id FK
+        uuid member FK
+    }
+    announcement_interactions {
+        uuid id PK
+        uuid announcement_id FK
+        uuid actor FK
+    }
+    events {
+        uuid id PK
+    }
+    notifications {
+        uuid id PK
+        uuid event_id FK
+        uuid recipient FK
+    }
+    accounts {
+        uuid uid PK
+    }
+    categories {
+        uuid id PK
+    }
+    accounts ||--o{ announcements : "author"
+    categories ||--o{ announcements : "category_id"
+    announcements ||--o{ announcement_cohort : "announcement_id"
+    accounts ||--o{ announcement_cohort : "member"
+    announcements ||--o{ announcement_interactions : "announcement_id"
+    accounts ||--o{ announcement_interactions : "actor"
+    events ||--o{ notifications : "event_id"
+    accounts ||--o{ notifications : "recipient"

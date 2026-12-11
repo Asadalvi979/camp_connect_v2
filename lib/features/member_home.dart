@@ -770,7 +770,6 @@ class _HomeAnnouncementsState extends State<_HomeAnnouncements> {
   Stream<CampusRows> _stream() => campusStore
       .collection('announcements')
       .where('status', isEqualTo: 'Published')
-      .where('audience', arrayContains: widget.category)
       .orderBy('publishedAt', descending: true)
       .limit(20)
       .snapshots();

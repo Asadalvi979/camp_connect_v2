@@ -1,0 +1,59 @@
+erDiagram
+    conversations {
+        uuid id PK
+        uuid low_uid FK
+        uuid high_uid FK
+        uuid accepted_request_id FK
+        uuid mentorship_id FK
+    }
+    participants {
+        uuid id PK
+        uuid conversation_id FK
+        uuid member FK
+    }
+    message_requests {
+        uuid id PK
+        uuid conversation_id FK
+        uuid sender FK
+        uuid recipient FK
+        text state
+    }
+    messages {
+        uuid id PK
+        uuid conversation_id FK
+        uuid sender FK
+        bigint seq
+        uuid reply_to FK
+    }
+    message_hides {
+        uuid id PK
+        uuid message_id FK
+        uuid member FK
+    }
+    blocks {
+        uuid id PK
+        uuid blocker FK
+        uuid blocked FK
+    }
+    accounts {
+        uuid uid PK
+    }
+    mentorships {
+        uuid id PK
+    }
+    accounts ||--o{ conversations : "low_uid"
+    accounts ||--o{ conversations : "high_uid"
+    message_requests |o--o{ conversations : "accepted_request_id"
+    mentorships |o--o{ conversations : "mentorship_id"
+    conversations ||--o{ participants : "conversation_id"
+    accounts ||--o{ participants : "member"
+    conversations ||--o{ message_requests : "conversation_id"
+    accounts ||--o{ message_requests : "sender"
+    accounts ||--o{ message_requests : "recipient"
+    conversations ||--o{ messages : "conversation_id"
+    accounts ||--o{ messages : "sender"
+    messages |o--o{ messages : "reply_to"
+    messages ||--o{ message_hides : "message_id"
+    accounts ||--o{ message_hides : "member"
+    accounts ||--o{ blocks : "blocker"
+    accounts ||--o{ blocks : "blocked"

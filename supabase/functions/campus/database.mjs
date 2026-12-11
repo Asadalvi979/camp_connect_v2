@@ -1,5 +1,6 @@
 // Business actions use this repository on the server. Each mutation commits all
 // its record, inbox and audit writes in a single serializable Postgres transaction.
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 
 export class CampusError extends Error {
@@ -57,21 +58,21 @@ class RecordRef {
   collection(name) {
     return db.collection(this.path + '/' + name);
   }
-  async get(connection = driver) {
+  async get(connection = current()) {
     const rows = await connection.query(
-      'select data from public.campus_records where collection=$1 and id=$2',
+      'select data from campus_private.authorized_records where collection=$1 and id=$2',
       [this.group, this.id],
     );
     return snapshot(this, rows[0]?.data);
   }
   set(data, options) {
-    return write(driver, options?.merge ? 'merge' : 'set', this, data);
+    return write(current(), options?.merge ? 'merge' : 'set', this, data);
   }
   update(data) {
-    return write(driver, 'update', this, data);
+    return write(current(), 'update', this, data);
   }
   create(data) {
-    return write(driver, 'create', this, data);
+    return write(current(), 'create', this, data);
   }
 }
 
@@ -101,7 +102,7 @@ class RecordQuery {
   count() {
     return this.with({ aggregate: true });
   }
-  async get(connection = driver) {
+  async get(connection = current()) {
     const params = [this.group];
     const parameter = (value) => {
       params.push(value);
@@ -128,7 +129,7 @@ class RecordQuery {
       }
     }
     if (this.options.cursor) clauses.push('id > ' + parameter(this.options.cursor));
-    let sql = ' from public.campus_records where ' + clauses.join(' and ');
+    let sql = ' from campus_private.authorized_records where ' + clauses.join(' and ');
     if (this.options.aggregate) {
       const [row] = await connection.query('select count(*)::int as count' + sql, params);
       return { data: () => row };
@@ -167,6 +168,30 @@ async function write(connection, mode, ref, data) {
 }
 
 let driver;
+const scope = new AsyncLocalStorage();
+const current = () => scope.getStore() || driver;
+
+const adminActions = new Set(['assignReview','releaseCms','setMemberStatus','reviewAlumni','saveAnnouncement',
+  'moderatePost','moderateResource','moderateProject','moderateMessage','createCommunity']);
+export async function dispatch(actions, name, auth, data) {
+  for (let attempt=1;;attempt++) {
+    try {
+      return await driver.transaction(connection => scope.run(connection, async () => {
+        const [a] = await connection.query('select role,status,campus_private.session_current(uid,$2) as fresh from campus_private.accounts where uid=$1 for share',[auth.uid,auth.sessionId||'']);
+        if(a?.status==='Active' && !a.fresh) throw new CampusError('unauthenticated','Sign in again to renew account access.');
+        const admin = a?.role === 'Admin' && a.status === 'Active';
+        const member = ['Student','Alumni'].includes(a?.role) && a.status === 'Active';
+        if (name !== 'registerAccount' && name !== 'resubmitAlumni' && name !== 'markNotificationsRead' && !(adminActions.has(name) ? admin : member)) {
+          throw new CampusError('permission-denied','Current account access does not allow this action.');
+        }
+        return actions.get(name)({auth:{...auth,token:{admin}},data});
+      }));
+    } catch (error) {
+      if (!['40001','40P01'].includes(error.code) || attempt >= 5) throw error;
+      await new Promise(resolve => setTimeout(resolve, attempt * 20));
+    }
+  }
+}
 export function configureDatabase(connection) {
   driver = connection;
 }
@@ -195,17 +220,27 @@ export const db = {
       order by o.created_at limit 25`);
     return rows.map(row => row.name);
   },
-  async isAdministrator(uid) {
-    const [row] = await driver.query(
-      "select coalesce(raw_app_meta_data->'admin' = 'true'::jsonb, false) as admin from auth.users where id::text=$1",
-      [uid],
-    );
-    return row?.admin === true;
+  async identityCommand(name, values) {
+    const signatures = { register_identity: '$1::uuid,$2::text::jsonb', change_identity:'$1::uuid,$2::uuid,$3,$4::bigint,$5::text::jsonb' };
+    if (!Object.hasOwn(signatures,name)) throw new Error('Unknown identity command');
+    try {
+      const [row] = await current().query('select campus_private.'+name+'('+signatures[name]+') as result', values);
+      return row.result;
+    } catch (error) {
+      const reasons = {'22023':['invalid-argument','Check the required identity fields and consent.'],
+        '22P02':['invalid-argument','Invalid identity input.'], '23505':['already-exists','CMS identifier already reserved.'],
+        '42501':['permission-denied','Identity operation denied.'], '55000':['failed-precondition','Identity state does not permit this action.'],
+        '40003':['aborted','The account changed. Refresh and try again.']};
+      if (reasons[error.code]) throw new CampusError(...reasons[error.code]);
+      throw error;
+    }
   },
   async runTransaction(action) {
     for (let attempt = 1;; attempt++) {
       try {
-        return await driver.transaction(async (connection) => {
+        const enclosing = scope.getStore();
+        const run = enclosing ? fn => fn(enclosing) : fn => driver.transaction(fn);
+        return await run(async (connection) => {
           const writes = [];
           const tx = {
             async hasPostPhotos(uid, paths) {
@@ -233,7 +268,7 @@ export const db = {
           return result;
         });
       } catch (error) {
-        if (attempt >= 5 || !['40001', '40P01', '23505'].includes(error.code)) throw error;
+        if (scope.getStore() || attempt >= 5 || !['40001', '40P01', '23505'].includes(error.code)) throw error;
         await new Promise((resolve) => setTimeout(resolve, attempt * 15 + Math.random() * 20));
       }
     }

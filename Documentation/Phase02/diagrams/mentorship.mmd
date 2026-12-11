@@ -1,0 +1,25 @@
+erDiagram
+    mentorships {
+        uuid id PK
+        uuid student FK
+        uuid mentor FK
+        uuid category_id FK
+        text state
+    }
+    mentorship_history {
+        uuid id PK
+        uuid mentorship_id FK
+        uuid actor FK
+        text state
+    }
+    accounts {
+        uuid uid PK
+    }
+    categories {
+        uuid id PK
+    }
+    accounts ||--o{ mentorships : "student"
+    accounts ||--o{ mentorships : "mentor"
+    categories ||--o{ mentorships : "category_id"
+    mentorships ||--o{ mentorship_history : "mentorship_id"
+    accounts ||--o{ mentorship_history : "actor"

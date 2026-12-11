@@ -1,0 +1,20 @@
+erDiagram
+    resources {
+        uuid id PK
+        uuid owner FK
+        uuid category_id FK
+        uuid offering_id FK
+        text state
+    }
+    accounts {
+        uuid uid PK
+    }
+    categories {
+        uuid id PK
+    }
+    offerings {
+        uuid id PK
+    }
+    accounts ||--o{ resources : "owner"
+    categories ||--o{ resources : "category_id"
+    offerings ||--o{ resources : "offering_id"

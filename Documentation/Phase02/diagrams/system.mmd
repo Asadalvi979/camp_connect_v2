@@ -1,0 +1,14 @@
+flowchart LR
+  U["Mobile, desktop, web"] --> UI["Flutter shell and typed session"]
+  UI --> RP["Domain repositories and typed errors"]
+  RP --> L["UID-scoped SQLite and local files"]
+  RP --> A["Supabase Auth"]
+  A --> SMTP["Brevo SMTP"]
+  RP --> E["Authenticated reads and commands"]
+  E --> P["PostgreSQL predicates, relations and transactions"]
+  E --> F["Private file broker and trusted validator"]
+  F --> S["Private staging and validated objects"]
+  F --> P
+  P --> O["Outbox worker"]
+  O --> R["Scoped Realtime invalidations"]
+  R --> RP

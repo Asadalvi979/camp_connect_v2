@@ -7,7 +7,7 @@ export const people = [
   {
     key: 'student',
     name: 'Areeba Khan',
-    category: 'Junior Student',
+    category: 'Student',
     semester: 2,
     cmsId: 'F24-BSSE-9001',
     department: 'Software Engineering',
@@ -17,7 +17,7 @@ export const people = [
   {
     key: 'senior',
     name: 'Hamza Ahmed',
-    category: 'Senior Student',
+    category: 'Student',
     semester: 6,
     cmsId: 'F22-BSCS-9002',
     department: 'Computer Science',
@@ -54,7 +54,7 @@ export const people = [
   {
     key: 'suspended',
     name: 'Zain Ali',
-    category: 'Junior Student',
+    category: 'Student',
     semester: 3,
     cmsId: 'F24-BSAI-9005',
     department: 'Artificial Intelligence',
@@ -65,7 +65,7 @@ export const people = [
 ].map((p, i) => ({
   ...p,
   uid: '00000000-0000-4000-8000-' + String(i + 1).padStart(12, '0'),
-  email: `${p.key}@campconnect.test`,
+  email: `${p.key}@${p.category==='Student'?'student.riphahsahiwal.edu.pk':'campconnect.test'}`,
 }));
 const person = (key) => people.find((p) => p.key === key);
 
@@ -87,16 +87,8 @@ export async function seedCampus(createIdentity) {
       company: p.company || '',
       jobTitle: p.jobTitle || '',
     };
-    await db.doc('accounts/' + p.uid).create({
-      ...fields,
-      email: p.email,
-      cmsId: p.cmsId,
-      status: p.status || 'Active',
-      mentorshipAvailable: true,
-      createdAt: Timestamp.now(),
-    });
+    await db.doc('accounts/' + p.uid).update({...fields,mentorshipAvailable:true});
     await db.doc('profiles/' + p.uid).create(fields);
-    await db.doc('cmsReservations/' + p.cmsId).create({ uid: p.uid });
   }
   const call = (name, key, data) => {
     const p = person(key);
@@ -176,7 +168,6 @@ export async function seedCampus(createIdentity) {
   }
   await mentorship('student', 'alumni', true);
   await mentorship('senior', 'alumni');
-  await mentorship('student', 'senior');
   const chat = await call('openConversation', 'student', { peerId: person('alumni').uid });
   await call('sendMessage', 'student', {
     id: chat.id,
@@ -254,7 +245,7 @@ export async function seedCampus(createIdentity) {
     title: 'Welcome to the CampConnect demo',
     body:
       'Explore communities, request guidance, review project applications and try private messaging. All accounts and content in this demo are fictional review fixtures. Sign in with the admin account to review the pending alumni application and reported post.',
-    audience: ['Junior Student', 'Senior Student', 'Alumni'],
+    audience: ['Student', 'Student', 'Alumni'],
     status: 'Published',
     version: 0,
     operationId: 'demo-review-publish',
@@ -264,7 +255,7 @@ export async function seedCampus(createIdentity) {
     title: 'Draft: campus workshop',
     body:
       'This draft is visible only to administrators. Preview it, choose an audience and publish when you are ready to test delivery.',
-    audience: ['Junior Student'],
+    audience: ['Student'],
     status: 'Draft',
     version: 0,
     operationId: 'demo-review-draft',
@@ -273,7 +264,7 @@ export async function seedCampus(createIdentity) {
     uid: person('suspended').uid,
     status: 'Suspended',
     reason: 'Demo restriction only. Use the admin account to reactivate this member.',
-    version: 0,
+    version: 1,
     operationId: 'demo-review-suspend',
   });
   await marker.create({ createdAt: Timestamp.now() });

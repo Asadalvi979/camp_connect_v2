@@ -1,17 +1,7 @@
 import test from 'node:test';
-import { readFile } from 'node:fs/promises';
 import { assert, db, denied, digest, ok, sql, user } from './database.mjs';
 
 test('post photo publication, storage policies, replay, moderation and cleanup', async () => {
-  await sql.exec(`
-    create schema storage;
-    create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
-    create table storage.objects(bucket_id text,name text,owner_id text,metadata jsonb,created_at timestamptz default now(),primary key(bucket_id,name));
-    alter table storage.objects enable row level security;
-    grant usage on schema storage,auth to authenticated;
-    grant select,insert,update,delete on storage.objects to authenticated;
-  `);
-  await sql.exec(await readFile(new URL('../migrations/202612080001_community_photos.sql', import.meta.url), 'utf8'));
   const bucket = 'community-post-photos';
   const config = (await sql.query('select * from storage.buckets')).rows[0];
   assert.equal(config.public, false);

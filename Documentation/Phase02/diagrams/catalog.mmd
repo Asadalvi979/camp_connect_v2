@@ -1,0 +1,27 @@
+erDiagram
+    departments {
+        uuid id PK
+    }
+    programs {
+        uuid id PK
+        uuid department_id FK
+    }
+    semesters {
+        uuid id PK
+        uuid program_id FK
+    }
+    courses {
+        uuid id PK
+    }
+    offerings {
+        uuid id PK
+        uuid course_id FK
+        uuid semester_id FK
+    }
+    categories {
+        uuid id PK
+    }
+    departments ||--o{ programs : "department_id"
+    programs ||--o{ semesters : "program_id"
+    courses ||--o{ offerings : "course_id"
+    semesters ||--o{ offerings : "semester_id"

@@ -4,13 +4,13 @@ import { assert, checkWriteDenied, db, denied, ok, suffix, user, visible } from 
 test('notifications', async () => {
   const [student, mentor, peer, outsider, inactive, admin] = await Promise.all([
     user('Student'),
-    user('Mentor'),
+    user('Mentor','Active',false,'Alumni'),
     user('Peer'),
     user('Outsider'),
     user('Inactive', 'Pending Admin Review'),
     user('Admin', 'Active', true),
   ]);
-  await db.doc(`accounts/${mentor.uid}`).update({ category: 'Senior Student', mentorshipAvailable: true });
+  await db.doc(`accounts/${mentor.uid}`).update({ mentorshipAvailable: true });
   const inbox = (u) => db.collection(`accounts/${u.uid}/notifications`);
   const count = async (u) => (await inbox(u).get()).size;
   const unread = async (u) => (await inbox(u).where('read', '==', false).get()).size;
@@ -115,7 +115,7 @@ test('notifications', async () => {
       assert.ok(!JSON.stringify(n.data()).includes('PRIVATE'));
     }
   }
-  await db.doc(`accounts/${peer.uid}`).update({ status: 'Rejected' });
+  await ok('setMemberStatus',admin,{uid:peer.uid,status:'Suspended',version:1,reason:'Synthetic restriction'});
   assert.equal(await visible(peer, path), false);
   await denied('markNotificationsRead', peer, { ids: [ownNote.id] }, 'PERMISSION_DENIED');
 });

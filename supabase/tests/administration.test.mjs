@@ -6,7 +6,7 @@ import {
   denied,
   ok,
   sql,
-  suffix,
+  suffix, newSession,
   Timestamp,
   user,
   visible,
@@ -14,19 +14,17 @@ import {
 
 test('administration', async () => {
   const [member, senior, pending, admin, otherAdmin] = await Promise.all([
-    user('Member'),
-    user('Senior'),
-    user('Pending', 'Pending Admin Review'),
+    user('Member','Active',false,'Student','Junior Student'),
+    user('Senior','Active',false,'Student','Senior Student'),
+    user('Pending', 'Pending Admin Review',false,'Alumni'),
     user('Admin', 'Active', true),
     user('OtherAdmin', 'Active', true),
   ]);
-  await db.doc(`accounts/${senior.uid}`).update({ category: 'Senior Student' });
-  await db.doc(`accounts/${pending.uid}`).update({ category: 'Alumni' });
   const change = {
     uid: member.uid,
     status: 'Suspended',
     reason: 'Review requested by campus administration.',
-    version: 0,
+    version: 1,
     operationId: 'suspend',
   };
   await denied('setMemberStatus', member, change, 'PERMISSION_DENIED');
@@ -40,8 +38,8 @@ test('administration', async () => {
   );
   await denied('setMemberStatus', admin, { ...change, reason: '' }, 'INVALID_ARGUMENT');
   await ok('setMemberStatus', admin, change);
-  await ok('setMemberStatus', admin, change);
-  assert.equal((await db.doc(`accounts/${member.uid}`).get()).data().statusVersion, 1);
+  await denied('setMemberStatus', admin, change,'ABORTED');
+  assert.equal((await db.doc(`accounts/${member.uid}`).get()).data().statusVersion, 2);
   const updates = await db.collection(`accounts/${member.uid}/notifications`).get();
   assert.equal(updates.size, 1);
   assert.equal(await visible(member, `accounts/${member.uid}/notifications/${updates.docs[0].id}`), true);
@@ -57,20 +55,24 @@ test('administration', async () => {
     status: 'Open',
   }, 'PERMISSION_DENIED');
   await denied('setMemberStatus', admin, { ...change, status: 'Active', operationId: 'stale' }, 'ABORTED');
-  await ok('setMemberStatus', admin, { ...change, status: 'Active', version: 1, operationId: 'restore' });
+  await ok('setMemberStatus', admin, { ...change, status: 'Active', version: 2, operationId: 'restore' });
   await ok('setMemberStatus', admin, {
     ...change,
     status: 'Deactivated',
-    version: 2,
+    version: 3,
     operationId: 'deactivate',
   });
   await ok('setMemberStatus', admin, {
     ...change,
     status: 'Active',
-    version: 3,
+    version: 4,
     operationId: 'restore-again',
   });
+  assert.equal(await visible(member,'accounts/'+member.uid),false);
+  await newSession(member);
+  await ok('assignReview',admin,{uid:pending.uid,version:1});
   await ok('reviewAlumni', admin, {
+    version:2,fields:['graduationYear'],
     uid: pending.uid,
     decision: 'information',
     reason: 'Confirm your graduation year.',
@@ -80,15 +82,10 @@ test('administration', async () => {
   assert.equal(await visible(pending, notice.ref.path), true);
   await ok('markNotificationsRead', pending, { ids: [notice.id] });
   // More than one delivery page, with distinct audience/status exclusions.
-  await db.runTransaction(async (tx) => {
-    for (let i = 0; i < 105; i++) {
-      tx.set(db.doc(`accounts/broadcast-${suffix}-${String(i).padStart(3, '0')}`), {
-        status: 'Active',
-        category: 'Junior Student',
-        name: 'Delivery test',
-      });
-    }
-  });
+  let lastRecipient;
+  for (let i=0;i<105;i++) {
+    lastRecipient=await user('Broadcast'+i,'Active',false,'Student','Junior Student');
+  }
   const a = {
     id: `notice-${suffix}`,
     title: 'Campus workshop',
@@ -126,7 +123,7 @@ test('administration', async () => {
     false,
   );
   assert.ok(
-    (await db.doc(`accounts/broadcast-${suffix}-104/notifications/announcement-${a.id}`).get()).exists,
+    (await db.doc(`accounts/${lastRecipient.uid}/notifications/announcement-${a.id}`).get()).exists,
   );
   await ok('markNotificationsRead', member, { ids: [delivery.id] });
   assert.equal((await delivery.ref.get()).data().read, true);
