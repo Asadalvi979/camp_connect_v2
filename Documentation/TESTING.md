@@ -1,5 +1,11 @@
 # Testing and release acceptance
 
+## Phase 05 persistence qualification
+
+Run `flutter pub get --enforce-lockfile`, `flutter analyze --no-pub` and `flutter test --no-pub`. The local persistence suite opens real temporary SQLite files. It checks schema upgrades, corrupt or newer files, rollback, media, owner switches and receipt recovery. `node tools/phase05_browser.mjs` uses Dart, Node 22 and Chrome. It serves the checked-in worker and WASM from a temporary loopback origin and restarts Chrome with the same temporary profile. Set `CHROME_EXECUTABLE` when Chrome is outside PATH.
+
+Use the guarded Phase 03 tool to prepare, start and migrate a named disposable stack. Run its `integration`, `identity`, `drafts` and separate `acceptance` commands, then stop the stack. The drafts suite tests two synthetic owners, real Edge/Auth/Storage, concurrent submits, invisible receipt rows, membership loss, department changes, stale epochs and account restrictions. The Flutter suite injects transport interruptions. Real service replay ignores one successful response and looks up the committed result. A compiled Chrome form run also dropped a real successful response after commit and recovered through the receipt-only button after reload. [Results and limitations](CampConnect_Phase_05_Completion_Report.md)
+
 ## Actual evidence
 
 Phase 00 ran 13 backend test files against **in-memory PGlite**, using production action handlers and portions of the SQL policy/trigger logic. Result **13 passed, 0 failed**, runner exit 0. Auth identity and Realtime transport are stand-ins. Storage policy fixtures do not exercise the hosted Storage service. The harness cannot certify independent multi-connection deployment behavior, Brevo delivery, hosted Auth, cron installation or production RLS configuration. [Harness](../supabase/tests/database.mjs) · [Runner](../supabase/tests/run.mjs) · [Audit](CampConnect_Phase_00_Project_Audit.md)

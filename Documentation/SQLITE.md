@@ -1,5 +1,27 @@
 # SQLite and offline data contract
 
+## Implemented contract · Phase 05
+
+One SQLite database per application storage location has one active owner. Foreign-keyed generation identifiers scope every protected row, allowing a single SQLite transaction to fence outstanding work across tabs. SQLite stores references and structured text. The native media vault uses an app-support directory, a random generation subdirectory, SHA-256 filenames and a flushed staging file followed by rename. Web stores media in a generation-specific Cache Storage cache and the database in IndexedDB via the shared SQLite worker. Application-controlled paths use validated opaque segments. A media reference can be shared by several drafts or a download. Garbage collection checks all references under the SQLite write lock.
+
+| Relation | Integrity and lifecycle |
+|---|---|
+| `local_schema` | Version PK and completion time. SQLite user_version is checked by the opener. |
+| `owners`, `retired`, `cleanup` | A singleton row binds UID, canonical role, epoch, session identifier hash and unique generation. Retired session hashes fence stale reactivation. Pending generation IDs survive interrupted file disposal. |
+| `drafts` | PK (generation, draft ID), kind restricted to post or project, JSON allowlist, revision and updated time. One project draft and one post draft per selected community. Updates compare the saved revision. |
+| `draft_media` | Composite draft FK with cascade, ordered slot PK per draft, digest and expected bytes. Restore verifies size and digest before decoding images. |
+| `bookmarks` | PK (generation, resource), saved time and recency index. Online resource metadata and links require a fresh authorized read. |
+| `downloads` | PK (generation, resource, version), display filename, expected size, optional checksum, completion/check times and state. Pending, available, failed, missing and revoked have distinct meanings. Only verified managed bytes can become available. |
+| `operations` | Global UUID PK, unique active operation per (generation, draft), frozen payload and revision, created/updated times, lease token, expiry, attempts, state and result ID. Confirmation clears the frozen content and detaches the operation before deleting the confirmed revision. |
+
+A member can edit an incomplete draft. Debounce is 450 ms. Explicit save commits immediately. Confirmation is distinct from a local save. An interrupted or unacknowledged submit retains its draft, immutable payload and operation ID. Claiming a send uses a two-minute lease. The server checks for an existing receipt before upload and publication. After five claimed send attempts a subsequent explicit retry resolves the receipt only. Permanent rejection requires review and changed content before a fresh operation. Explicit deletion warns that an already accepted server operation survives local deletion. Publication never runs in the background.
+
+Account switching, explicit sign-out and confirmed revocation remove outgoing records and enqueue media cleanup before exposing another owner. Activation retries pending cleanup. The shared database connection remains open for cross-tab coordination. Stale generation handles cannot read or write protected records. Restart restores the same verified session. Losing connectivity after verification permits local edits to existing drafts only. A cold offline launch cannot unlock a workspace. Browser private windows, clearing site data and eviction may erase saved work. The app declines protected persistence if the required APIs or storage are unavailable. No credential, private chat history or identity evidence belongs in a draft.
+
+For Web serve `sqflite_sw.js` and `sqlite3.wasm` beside the application under one stable secure origin, with JavaScript and `application/wasm` MIME types and worker/WASM permitted by the site's content security policy. Private or low-storage contexts offer weaker durability. Cross-origin isolation headers were unnecessary for the verified Chrome path. Asset provenance, sizes, hashes and platform evidence are in the [phase report](CampConnect_Phase_05_Completion_Report.md).
+
+## Historical design and acceptance plan
+
 PostgreSQL decides shared state and access. SQLite without Drift stores app-managed state for one signed-in Auth UID on one device. No SQLite adapter, package, browser backend or cross-device bookmark sync is approved in Phase 01. [Current gap R4](RISKS.md) · [Open decisions](DECISIONS.md)
 
 | Local store | Proposed key and payload | Recovery and privacy rule |

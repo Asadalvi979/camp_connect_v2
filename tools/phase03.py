@@ -154,7 +154,7 @@ def manifest(work, profile, emulator):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["prepare", "prepare-legacy", "rehearse", "start", "stop", "manifest", "check", "health", "migrate", "integration", "acceptance", "expiry", "identity", "demo", "backup", "restore"])
+    parser.add_argument("action", choices=["prepare", "prepare-legacy", "rehearse", "start", "stop", "manifest", "check", "health", "migrate", "integration", "acceptance", "expiry", "identity", "drafts", "demo", "backup", "restore"])
     parser.add_argument("name", nargs="?")
     parser.add_argument("--profile", choices=["test", "development"], default="test")
     parser.add_argument("--emulator", action="store_true")
@@ -210,7 +210,7 @@ def main():
                 if source == work:
                     raise ValueError("Restore requires a different disposable stack.")
                 payload["snapshot"] = str(source / "backup.json")
-            scripts = {"identity": "integration/phase04.mjs", "health": "integration/health.mjs", "demo": "local-demo.mjs", "backup": "integration/recovery.mjs",
+            scripts = {"drafts": "integration/phase05.mjs", "identity": "integration/phase04.mjs", "health": "integration/health.mjs", "demo": "local-demo.mjs", "backup": "integration/recovery.mjs",
                        "restore": "integration/recovery.mjs"}
             script = scripts.get(args.action, "integration/phase03.mjs")
             result = subprocess.run(["node", str(ROOT / "supabase" / script), "--" + args.action], cwd=work,

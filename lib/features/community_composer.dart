@@ -1,3 +1,9 @@
+import 'dart:typed_data';
+
+import '../local/draft_editor.dart';
+import '../local/store.dart';
+import '../local/session.dart';
+
 import 'package:file_selector/file_selector.dart' show XFile;
 import 'package:flutter/material.dart';
 
@@ -5,12 +11,81 @@ import '../backend/campus_backend.dart';
 import 'community_photos.dart';
 import 'ui_components.dart';
 
+Future<bool?> openPostDraft(
+  BuildContext context,
+  String communityId, {
+  bool offline = false,
+}) async {
+  DraftEditor? editor;
+  try {
+    editor = await DraftEditor.open('post', 'post:$communityId');
+    final draft = editor;
+    final recovered = await draft.account.photos(draft.id);
+    final photos = <PostPhoto>[];
+    for (final bytes in recovered.whereType<Uint8List>()) {
+      photos.add(await PostPhoto.read(XFile.fromData(bytes)));
+    }
+    await draft.account.verify();
+    draft.guard();
+    if (!context.mounted) return null;
+    return await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => CommunityComposer(
+        heading: 'New post',
+        submitLabel: 'Publish',
+        title: draft.data?.fields['title'] ?? '',
+        body: draft.data?.fields['content'] ?? '',
+        allowPhotos: true,
+        allowPrompts: true,
+        editor: draft,
+        communityId: communityId,
+        offline: offline,
+        recovered: photos,
+        missing: recovered.length - photos.length,
+        onSubmit: (title, body, images, progress) async {
+          CommunityPostDraft uploader(String op) =>
+              CommunityPostDraft(communityId, draft.account.uid, op);
+          await draft.submit(
+            (op) => {
+              'communityId': communityId,
+              'title': title,
+              'content': body,
+              if (images.isNotEmpty)
+                'photoPaths': images.map(uploader(op).path).toList(),
+            },
+            prepare: (op) => uploader(op).upload(images, progress, () async {
+              if (!identical(DeviceSession.current, draft.account)) {
+                throw fenced;
+              }
+              await draft.account.verify();
+            }),
+          );
+        },
+      ),
+    );
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(localFailure(e).message)));
+    }
+    return null;
+  } finally {
+    editor?.dispose();
+  }
+}
+
 class CommunityComposer extends StatefulWidget {
   const CommunityComposer({
     super.key,
     required this.heading,
     required this.submitLabel,
     required this.onSubmit,
+    this.editor,
+    this.communityId,
+    this.recovered = const [],
+    this.offline = false,
+    this.missing = 0,
     this.title,
     this.body = '',
     this.allowPrompts = false,
@@ -19,6 +94,11 @@ class CommunityComposer extends StatefulWidget {
     this.pickPhotos = choosePostPhotos,
   });
 
+  final DraftEditor? editor;
+  final String? communityId;
+  final List<PostPhoto> recovered;
+  final int missing;
+  final bool offline;
   final String heading, submitLabel, body;
   // A null title means this is a reply, which has no title field.
   final String? title;
@@ -44,7 +124,23 @@ class _CommunityComposerState extends State<CommunityComposer> {
   final bodyFocus = FocusNode();
   bool busy = false;
   bool showValidation = false;
-  final photos = <PostPhoto>[];
+  late final photos = [...widget.recovered];
+  late int missing = widget.missing;
+  @override
+  void initState() {
+    super.initState();
+    title.addListener(changed);
+    body.addListener(changed);
+  }
+
+  void changed() {
+    widget.editor?.change({
+      'communityId': widget.communityId,
+      'title': title.text,
+      'content': body.text,
+    }, missing > 0 ? null : photos.map((p) => p.bytes).toList());
+  }
+
   String? error, progress;
 
   Future<void> addPhotos() async {
@@ -76,6 +172,7 @@ class _CommunityComposerState extends State<CommunityComposer> {
       if (mounted) {
         setState(() {
           photos.addAll(added);
+          changed();
           error = notice;
         });
       }
@@ -122,6 +219,10 @@ class _CommunityComposerState extends State<CommunityComposer> {
       error = null;
     });
     try {
+      if (widget.editor != null) {
+        changed();
+        await widget.editor!.flush();
+      }
       await widget.onSubmit(
         title.text.trim(),
         body.text.trim(),
@@ -137,6 +238,8 @@ class _CommunityComposerState extends State<CommunityComposer> {
           busy = false;
           progress = null;
           error = e is CampusException
+              ? e.message
+              : e is LocalFailure
               ? e.message
               : 'Could not save. Your draft is here. Try again.';
         });
@@ -247,13 +350,15 @@ class _CommunityComposerState extends State<CommunityComposer> {
                         ? null
                         : (i) => setState(() {
                             photos.removeAt(i);
+                            changed();
                             error = null;
                           }),
                     onMoveEarlier: busy
                         ? null
-                        : (i) => setState(
-                            () => photos.insert(i - 1, photos.removeAt(i)),
-                          ),
+                        : (i) => setState(() {
+                            photos.insert(i - 1, photos.removeAt(i));
+                            changed();
+                          }),
                   ),
                 OutlinedButton.icon(
                   onPressed: busy || photos.length >= maxPostPhotos
@@ -270,6 +375,29 @@ class _CommunityComposerState extends State<CommunityComposer> {
               ],
               if (widget.existingPhotos.isNotEmpty)
                 StoredPostGallery(paths: widget.existingPhotos),
+              if (missing > 0)
+                TextButton(
+                  onPressed: busy
+                      ? null
+                      : () {
+                          setState(() => missing = 0);
+                          changed();
+                        },
+                  child: Text(
+                    '$missing missing photo(s). Remove missing references to continue.',
+                  ),
+                ),
+              if (widget.editor != null)
+                DraftControls(
+                  widget.editor!,
+                  disabled: busy,
+                  offline: widget.offline,
+                  close: () => Navigator.pop(context),
+                ),
+              if (widget.offline)
+                const Text(
+                  'Offline editing · publication requires verified access.',
+                ),
               if (progress != null)
                 Semantics(liveRegion: true, child: Text(progress!)),
               if (error != null) CampusNotice(error!, tone: NoticeTone.error),
@@ -279,11 +407,22 @@ class _CommunityComposerState extends State<CommunityComposer> {
       ),
       actions: [
         TextButton(
-          onPressed: busy ? null : () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          onPressed: busy
+              ? null
+              : () async {
+                  try {
+                    await widget.editor?.flush();
+                    if (context.mounted) Navigator.pop(context);
+                  } catch (e) {
+                    if (mounted) {
+                      setState(() => error = localFailure(e).message);
+                    }
+                  }
+                },
+          child: Text(widget.editor == null ? 'Cancel' : 'Close'),
         ),
         FilledButton(
-          onPressed: busy ? null : submit,
+          onPressed: busy || widget.offline || missing > 0 ? null : submit,
           child: Text(busy ? 'Saving…' : widget.submitLabel),
         ),
       ],

@@ -1,3 +1,5 @@
+import '../local/draft_editor.dart';
+import '../local/store.dart';
 import '../backend/campus_backend.dart';
 
 import 'package:flutter/material.dart';
@@ -116,10 +118,7 @@ class _ProjectsPageState extends State<ProjectsPage> {
         runSpacing: 8,
         children: [
           FilledButton.icon(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ProjectEditor()),
-            ),
+            onPressed: () => openProjectDraft(context),
             icon: const Icon(Icons.add),
             label: const Text('Create project'),
           ),
@@ -240,8 +239,48 @@ class _ProjectsPageState extends State<ProjectsPage> {
   );
 }
 
+Future<void> openProjectDraft(
+  BuildContext context, {
+  bool offline = false,
+}) async {
+  DraftEditor? editor;
+  try {
+    editor = await DraftEditor.open('project', 'project');
+    editor.guard();
+    final fields = {...?editor.data?.fields};
+    if (fields['applicationDeadline'] is String) {
+      fields['applicationDeadline'] = DateTime.tryParse(
+        fields['applicationDeadline'],
+      )?.toLocal();
+    }
+    if (!context.mounted) return;
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            ProjectEditor(editor: editor, data: fields, offline: offline),
+      ),
+    );
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(localFailure(e).message)));
+    }
+  } finally {
+    editor?.dispose();
+  }
+}
+
 class ProjectEditor extends StatefulWidget {
-  const ProjectEditor({super.key, this.id, this.data});
+  const ProjectEditor({
+    super.key,
+    this.id,
+    this.data,
+    this.editor,
+    this.offline = false,
+  });
+  final DraftEditor? editor;
+  final bool offline;
   final String? id;
   final Map<String, dynamic>? data;
   @override
@@ -265,6 +304,29 @@ class _ProjectEditorState extends State<ProjectEditor> with ProjectActions {
     for (final key in ['githubUrl', 'figmaUrl', 'demoUrl'])
       key: TextEditingController(text: widget.data?[key] ?? ''),
   };
+  @override
+  void initState() {
+    super.initState();
+    for (final c in [...controllers.values, ...links.values]) {
+      c.addListener(changed);
+    }
+  }
+
+  Fields get fields => {
+    'capacity': capacity,
+    'status': status,
+    'category': category,
+    'projectType': projectType,
+    'applicationDeadline': applicationDeadline?.toUtc().toIso8601String(),
+    for (final e in [...controllers.entries, ...links.entries])
+      e.key: e.value.text,
+  };
+  void changed() => widget.editor?.change(fields);
+  void updateField(VoidCallback change) {
+    setState(change);
+    changed();
+  }
+
   Future<void> pickDeadline() async {
     final now = DateTime.now();
     final initial =
@@ -283,7 +345,7 @@ class _ProjectEditorState extends State<ProjectEditor> with ProjectActions {
       initialTime: TimeOfDay.fromDateTime(initial),
     );
     if (time != null && mounted) {
-      setState(
+      updateField(
         () => applicationDeadline = DateTime(
           date.year,
           date.month,
@@ -348,11 +410,29 @@ class _ProjectEditorState extends State<ProjectEditor> with ProjectActions {
         ),
       ),
     );
-    if (confirmed == true &&
-        mounted &&
-        await act('saveProject', payload) &&
-        mounted) {
-      Navigator.pop(context);
+    if (confirmed != true || !mounted) return;
+    final editor = widget.editor;
+    if (editor == null) {
+      if (await act('saveProject', payload) && mounted) Navigator.pop(context);
+      return;
+    }
+    setState(() => busy = true);
+    try {
+      changed();
+      await editor.submit((_) => {...fields});
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              e is CampusException ? e.message : localFailure(e).message,
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
   }
 
@@ -422,7 +502,7 @@ class _ProjectEditorState extends State<ProjectEditor> with ProjectActions {
                     ],
                     onChanged: busy
                         ? null
-                        : (v) => setState(() => category = v!),
+                        : (v) => updateField(() => category = v!),
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
@@ -437,7 +517,7 @@ class _ProjectEditorState extends State<ProjectEditor> with ProjectActions {
                     ],
                     onChanged: busy
                         ? null
-                        : (v) => setState(() => projectType = v!),
+                        : (v) => updateField(() => projectType = v!),
                   ),
                   const SizedBox(height: 16),
                   Wrap(
@@ -456,8 +536,9 @@ class _ProjectEditorState extends State<ProjectEditor> with ProjectActions {
                         TextButton(
                           onPressed: busy
                               ? null
-                              : () =>
-                                    setState(() => applicationDeadline = null),
+                              : () => updateField(
+                                  () => applicationDeadline = null,
+                                ),
                           child: const Text('No deadline'),
                         ),
                     ],
@@ -499,7 +580,7 @@ class _ProjectEditorState extends State<ProjectEditor> with ProjectActions {
                     ],
                     onChanged: busy
                         ? null
-                        : (v) => setState(() => capacity = v!),
+                        : (v) => updateField(() => capacity = v!),
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
@@ -511,15 +592,28 @@ class _ProjectEditorState extends State<ProjectEditor> with ProjectActions {
                       for (final s in ['Open', 'Closed', 'Completed'])
                         DropdownMenuItem(value: s, child: Text(s)),
                     ],
-                    onChanged: busy ? null : (v) => setState(() => status = v!),
+                    onChanged: busy
+                        ? null
+                        : (v) => updateField(() => status = v!),
                   ),
                   const SizedBox(height: 12),
                   const Text(
                     'Closed stops new applications and acceptance. Completed also makes team discussion read-only.',
                   ),
                   const SizedBox(height: 20),
+                  if (widget.editor != null)
+                    DraftControls(
+                      widget.editor!,
+                      disabled: busy,
+                      offline: widget.offline,
+                      close: () => Navigator.pop(context),
+                    ),
+                  if (widget.offline)
+                    const Text(
+                      'Offline editing · publication requires verified access.',
+                    ),
                   FilledButton(
-                    onPressed: busy ? null : previewProject,
+                    onPressed: busy || widget.offline ? null : previewProject,
                     child: Text(busy ? 'Saving…' : 'Preview project'),
                   ),
                 ],

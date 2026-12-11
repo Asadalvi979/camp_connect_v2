@@ -177,17 +177,17 @@ export async function dispatch(actions, name, auth, data) {
   for (let attempt=1;;attempt++) {
     try {
       return await driver.transaction(connection => scope.run(connection, async () => {
-        const [a] = await connection.query('select role,status,campus_private.session_current(uid,$2) as fresh from campus_private.accounts where uid=$1 for share',[auth.uid,auth.sessionId||'']);
+        const [a] = await connection.query('select role,status,epoch,campus_private.session_current(uid,$2) as fresh from campus_private.accounts where uid=$1 for share',[auth.uid,auth.sessionId||'']);
         if(a?.status==='Active' && !a.fresh) throw new CampusError('unauthenticated','Sign in again to renew account access.');
         const admin = a?.role === 'Admin' && a.status === 'Active';
         const member = ['Student','Alumni'].includes(a?.role) && a.status === 'Active';
         if (name !== 'registerAccount' && name !== 'resubmitAlumni' && name !== 'markNotificationsRead' && !(adminActions.has(name) ? admin : member)) {
           throw new CampusError('permission-denied','Current account access does not allow this action.');
         }
-        return actions.get(name)({auth:{...auth,token:{admin}},data});
+        return actions.get(name)({auth:{...auth,epoch:Number(a?.epoch),token:{admin}},data});
       }));
     } catch (error) {
-      if (!['40001','40P01'].includes(error.code) || attempt >= 5) throw error;
+      if (!( ['40001','40P01'].includes(error.code) || (name === 'submitDraft' && error.code === '23505')) || attempt >= 5) throw error;
       await new Promise(resolve => setTimeout(resolve, attempt * 20));
     }
   }

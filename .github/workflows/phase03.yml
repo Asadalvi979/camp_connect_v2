@@ -25,6 +25,11 @@ jobs:
       - run: flutter analyze --no-pub
       - name: Flutter regression and environment tests
         run: flutter test --no-pub --reporter expanded
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.22.1'
+      - name: SQLite browser restart, isolation and concurrent operation checks
+        run: node tools/phase05_browser.mjs
       - name: Compile Web debug baseline
         run: flutter build web --debug --no-pub
   embedded:
@@ -79,6 +84,8 @@ jobs:
         run: python3 tools/phase03.py integration "$SOURCE_STACK"
       - name: Phase 04 identity and stale session contracts
         run: python3 tools/phase03.py identity "$SOURCE_STACK"
+      - name: Phase 05 server receipts and authorization
+        run: python3 tools/phase03.py drafts "$SOURCE_STACK"
       - name: Back up synthetic rows and private bytes
         run: python3 tools/phase03.py backup "$SOURCE_STACK"
       - name: SRS privacy acceptance (known R1 release gate)

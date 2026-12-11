@@ -1,5 +1,11 @@
 # Identity, authorization and private-content contracts
 
+## Device privacy and retry authorization
+
+A live member identity selects a local generation bound to the Auth UUID, role, epoch and hash of the Auth session ID. Storing this identifier grants no server permission. Every protected local read or write checks the generation inside the transaction. On switch, explicit logout or confirmed loss of access, the client fences the old handle and removes its SQLite records. Managed media deletion uses a durable cleanup marker. A retired session cannot reopen its generation from a stale tab. A receipt lookup and every shared write require a live authorized bearer. Applicant, Admin and unknown identities cannot use member draft repositories.
+
+SQLite files and browser storage have ordinary OS/origin protections. They are unencrypted by this implementation. Privileged OS access, filesystem recovery, backups, exported files and compromised same-origin JavaScript remain outside local cleanup guarantees. Use a trusted HTTPS origin for release. R1 still permits unauthorized community row/object reads. Phase 05 submission checks do not close that gate. [File and session boundaries](SQLITE.md)
+
 ## Current Phase 04 enforcement
 
 Only Active Student and Alumni accounts can enter ordinary member commands. Admin management uses the active database role. Private chat and project content require their domain entitlements. Applicant identity information is readable by the subject and assigned active reviewer. Other active Admins can see queue metadata and claim an eligible case. Active member cards expose allowlisted fields. Auth metadata carries no administrative grant. A user who signs in successfully still needs a recognized account decision.

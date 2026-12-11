@@ -1,5 +1,19 @@
 # Project documentation changelog
 
+## 11 December 2026 · Phase 06A.1
+
+The owner-requested multi-image post carousel supports ordered attachments in the feed and composer review. Added a separate Academic Journal refinement, synthetic editor and gallery interactions, visual comparisons and regression tests. The original 06A review remains reproducible. [Phase 06A.1 refinement report](CampConnect_Phase_06A_Refinement_Report.md)
+
+
+## 11 December 2026 · Phase 06A
+
+Added an isolated Flutter Home design candidate, Student and Alumni variations, research, comparative boards, screen and form mapping, measured contrast, rendered evidence and regression tests. The owner decision is pending. [Phase 06A report](CampConnect_Phase_06A_Completion_Report.md)
+
+
+## 11 December 2026 · Phase 05
+
+Added the versioned SQLite device store, generation-fenced draft and media recovery, local bookmarks, managed-download inventory and immutable post/project submissions with trusted server receipts. Added native, browser and real local service qualification to the test contract. [Phase 05 report](CampConnect_Phase_05_Completion_Report.md)
+
 ## 11 December 2026 · Phase 04
 
 Introduced the Auth-linked relational identity authority, CMS ledger, versioned consent, audited reviewer actions, session revocation and a single Flutter access decision across platforms. Migrated known Student cohorts with restricted audience lineage, added a historical-data rehearsal and extended CI and synthetic regressions. Production release remains held. [Phase 04 report](CampConnect_Phase_04_Completion_Report.md)

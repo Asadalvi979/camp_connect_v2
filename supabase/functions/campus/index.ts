@@ -91,7 +91,7 @@ Deno.serve(async (request) => {
     const result = await dispatch(actions, payload.action, {
       uid: user.id, sessionId:claims.session_id, email: user.email, emailConfirmed: !!user.email_confirmed_at,
     }, payload.data);
-    if (payload.action === 'publishPhotoPost' || payload.action === 'moderatePost' ||
+    if (payload.action === 'publishPhotoPost' || (payload.action === 'submitDraft' && payload.data.kind === 'post') || payload.action === 'moderatePost' ||
       (payload.action === 'editPost' && payload.data.remove === true)) {
       EdgeRuntime.waitUntil(cleanUnusedPhotos());
     }

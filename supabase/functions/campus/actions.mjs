@@ -1,3 +1,4 @@
+import {submitDraft, resolveDraft} from './draft_submissions.mjs';
 import {
   addComment,
   createCommunity,
@@ -55,6 +56,7 @@ import {
 } from './resources.mjs';
 
 export const actions = new Map(Object.entries({
+  submitDraft, resolveDraft,
   reviewAlumni,
   saveProfile,
   resubmitAlumni,

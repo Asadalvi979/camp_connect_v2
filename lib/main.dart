@@ -1,3 +1,5 @@
+import 'local/session.dart';
+import 'local/store.dart' show DraftRepository;
 import 'design/auth_brand_panel.dart';
 import 'design/member_home_style.dart';
 import 'features/ui_components.dart';
@@ -87,7 +89,7 @@ class _AccountFlowState extends State<AccountFlow> {
   bool busy = false;
   Stream<Map<String, dynamic>?>? identityUpdates;
   StreamSubscription<dynamic>? authChanges;
-  String? sessionUid;
+  String? sessionUid, localSession;
   bool showPassword = false;
   bool feedbackSuccess = false;
   String? feedback;
@@ -99,8 +101,12 @@ class _AccountFlowState extends State<AccountFlow> {
     if (campusInitialized) {
       authChanges = campusAuth.onAuthStateChange.listen((event) {
         if (sessionUid != null &&
-            event.session?.user.id != sessionUid &&
+            (event.session?.user.id != sessionUid ||
+                DeviceSession.session != localSession) &&
             mounted) {
+          final previous = localSession;
+          localSession = null;
+          unawaited(DeviceSession.logout(previous).catchError((Object _) {}));
           account = null;
           sessionUid = null;
           identityUpdates = null;
@@ -173,8 +179,44 @@ class _AccountFlowState extends State<AccountFlow> {
 
   bool recoveryVerified = false;
 
+  Future<void> voluntaryLogout() async {
+    if (!mounted) return;
+    bool hasDrafts = false;
+    try {
+      hasDrafts = (await DeviceSession.current.drafts()).isNotEmpty;
+    } catch (_) {}
+    if (hasDrafts && mounted) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Sign out and remove device drafts?'),
+          content: const Text(
+            'Your unpublished drafts, bookmarks and managed files on this device will be removed.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Stay signed in'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Sign out'),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true) return;
+    }
+    await logout();
+  }
+
   Future<void> logout() async {
-    if (campusAuth.currentSession != null) await campusAuth.signOut();
+    final sid = DeviceSession.session;
+    try {
+      await DeviceSession.logout(sid);
+    } finally {
+      if (campusAuth.currentSession != null) await campusAuth.signOut();
+    }
     if (!mounted) return;
     for (final controller in [
       email,
@@ -225,7 +267,18 @@ class _AccountFlowState extends State<AccountFlow> {
     }
     if (!mounted || campusAuth.currentUser?.id != user.id) return;
     sessionUid = user.id;
-    identityUpdates = ref.snapshots().map((r) => r.data());
+    final sid = localSession = DeviceSession.session;
+    identityUpdates = ref.snapshots().asyncMap((r) async {
+      if (campusAuth.currentUser?.id != user.id ||
+          DeviceSession.session != sid) {
+        return null;
+      }
+      await DeviceSession.observe(user.id, sid, r.data());
+      return campusAuth.currentUser?.id == user.id &&
+              DeviceSession.session == sid
+          ? r.data()
+          : null;
+    });
     setState(() {
       account = snapshot.data();
       if (account != null) {
@@ -494,7 +547,7 @@ class _AccountFlowState extends State<AccountFlow> {
             ),
             action('Continue', register),
             TextButton(
-              onPressed: busy ? null : () => perform(logout),
+              onPressed: busy ? null : () => perform(voluntaryLogout),
               child: const Text('Back to login'),
             ),
           ],
@@ -545,7 +598,7 @@ class _AccountFlowState extends State<AccountFlow> {
               child: const Text('Resend code'),
             ),
             TextButton(
-              onPressed: busy ? null : () => perform(logout),
+              onPressed: busy ? null : () => perform(voluntaryLogout),
               child: const Text('Back to login'),
             ),
           ],
@@ -594,7 +647,7 @@ class _AccountFlowState extends State<AccountFlow> {
               });
             }),
             TextButton(
-              onPressed: busy ? null : () => perform(logout),
+              onPressed: busy ? null : () => perform(voluntaryLogout),
               child: const Text('Back to login'),
             ),
           ],
@@ -687,9 +740,11 @@ class _AccountFlowState extends State<AccountFlow> {
       return IdentityGate(
         key: ValueKey(sessionUid),
         accounts: identityUpdates!,
-        onLogout: () => perform(logout),
-        workspace: (admin, account) =>
-            CampusWorkspace(admin: admin, onLogout: () => perform(logout)),
+        onLogout: () => perform(voluntaryLogout),
+        workspace: (admin, account) => CampusWorkspace(
+          admin: admin,
+          onLogout: () => perform(voluntaryLogout),
+        ),
       );
     }
     final title = {

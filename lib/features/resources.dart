@@ -1,3 +1,6 @@
+import '../local/bookmarks.dart';
+import '../local/session.dart';
+import '../local/store.dart';
 import '../backend/campus_backend.dart';
 
 import 'package:flutter/material.dart';
@@ -39,17 +42,18 @@ class _ResourcesPageState extends State<ResourcesPage> {
       savedError = null;
     });
     try {
-      final result = (await campusAction('listSavedResources', {
-        'cursor': reset ? null : cursor,
-      }));
+      final offset = reset ? 0 : int.tryParse(cursor ?? '') ?? 0;
+      final rows = await visibleBookmarks(
+        DeviceSession.current,
+        offset: offset,
+      );
       if (mounted) {
         setState(() {
           if (reset) saved.clear();
-          for (final raw in result['resources']) {
-            final item = Map<String, dynamic>.from(raw);
-            if (!saved.any((d) => d['id'] == item['id'])) saved.add(item);
-          }
-          cursor = result['cursor'];
+          saved.addAll(
+            rows.where((row) => !saved.any((old) => old['id'] == row['id'])),
+          );
+          cursor = rows.length == 30 ? (offset + 30).toString() : null;
         });
       }
     } catch (e) {
@@ -252,10 +256,10 @@ class _ResourcesPageState extends State<ResourcesPage> {
                               ? null
                               : () async {
                                   try {
-                                    await campusAction('setResourceSaved', {
-                                      'id': d['id'],
-                                      'saved': false,
-                                    });
+                                    await DeviceSession.current.bookmark(
+                                      d['id'],
+                                      false,
+                                    );
                                     if (mounted) await loadSaved(reset: true);
                                   } catch (_) {
                                     if (mounted) {
@@ -375,6 +379,68 @@ class _ResourcesPageState extends State<ResourcesPage> {
             label: const Text('Refresh saved resources'),
           ),
         ),
+        TextButton(
+          onPressed: loadingSaved
+              ? null
+              : () async {
+                  setState(() => loadingSaved = true);
+                  try {
+                    await importBookmarks(DeviceSession.current);
+                  } catch (e) {
+                    if (mounted) {
+                      setState(
+                        () => savedError = e is LocalFailure
+                            ? e.message
+                            : 'Import interrupted. You can resume it.',
+                      );
+                    }
+                    return;
+                  } finally {
+                    if (mounted) setState(() => loadingSaved = false);
+                  }
+                  if (mounted) await loadSaved(reset: true);
+                },
+          child: const Text('Import my earlier saved resources'),
+        ),
+        TextButton(
+          onPressed: () async {
+            try {
+              final items = await DeviceSession.current.inventory();
+              if (!context.mounted) return;
+              await showDialog<void>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: const Text('Downloads on this device'),
+                  content: items.isEmpty
+                      ? const Text('No managed files on this device.')
+                      : SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (final item in items)
+                                ListTile(
+                                  title: Text(item.filename),
+                                  subtitle: Text(
+                                    '${item.state} · ${item.bytes} bytes',
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(c),
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
+              );
+            } catch (e) {
+              if (mounted) setState(() => savedError = localFailure(e).message);
+            }
+          },
+          child: const Text('Downloads on this device'),
+        ),
         listing(saved, more: cursor != null),
       ] else
         StreamBuilder<CampusRows>(
@@ -428,7 +494,11 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
       error = null;
     });
     try {
-      await campusAction(name, data);
+      if (name == 'localBookmark') {
+        await DeviceSession.current.bookmark(widget.id, data['saved'] == true);
+      } else {
+        await campusAction(name, data);
+      }
       return true;
     } catch (e) {
       if (mounted) {
@@ -557,7 +627,7 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
                       onPressed: busy
                           ? null
                           : () async {
-                              if (await call('setResourceSaved', {
+                              if (await call('localBookmark', {
                                     'id': widget.id,
                                     'saved': false,
                                   }) &&
@@ -601,27 +671,52 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
                       )
                     else
                       FilledButton.icon(
-                        onPressed: () => openCampusLink(
-                          context,
-                          file,
-                          failureMessage: 'Could not open Google Drive. Please retry or report the link.',
-                        ),
+                        onPressed: () async {
+                          try {
+                            final fresh =
+                                (await campusStore
+                                        .collection('resources')
+                                        .doc(widget.id)
+                                        .get())
+                                    .data();
+                            final url = fresh?['url'];
+                            if (fresh?['status'] != 'Published' ||
+                                url is! String ||
+                                !validDriveResource(url)) {
+                              throw const CampusException(
+                                'not-found',
+                                'This resource is unavailable.',
+                              );
+                            }
+                            if (context.mounted) {
+                              await openCampusLink(
+                                context,
+                                campusHttpsLink(url)!,
+                                failureMessage: 'Could not open Google Drive.',
+                              );
+                            }
+                          } catch (_) {
+                            if (mounted) {
+                              setState(
+                                () => error = 'Cannot verify access to this resource. Try again.',
+                              );
+                            }
+                          }
+                        },
                         icon: const Icon(Icons.open_in_new, size: 18),
                         label: const Text('Open resource'),
                       ),
-                    StreamBuilder<CampusRecord>(
-                      stream: campusStore
-                          .collection('accounts')
-                          .doc(uid)
-                          .collection('savedResources')
-                          .doc(widget.id)
-                          .snapshots(),
+                    FutureBuilder<List<String>>(
+                      future: Future.sync(
+                        () => DeviceSession.current.bookmarks(),
+                      ),
                       builder: (context, saved) {
-                        final selected = saved.data?.exists == true;
+                        final selected =
+                            saved.data?.contains(widget.id) == true;
                         return OutlinedButton.icon(
                           onPressed: busy || !saved.hasData
                               ? null
-                              : () => call('setResourceSaved', {
+                              : () => call('localBookmark', {
                                   'id': widget.id,
                                   'saved': !selected,
                                 }),

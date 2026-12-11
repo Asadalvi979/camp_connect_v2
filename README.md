@@ -8,6 +8,8 @@ Use [SRS v1.3](Documentation/SRS/CampConnect_SRS_v1.3.docx), the [Phase 00 audit
 
 Phase 04 implements database-backed roles and session revocation on disposable local infrastructure. The completion report records test evidence and open release decisions. [Phase 04 report](Documentation/CampConnect_Phase_04_Completion_Report.md)
 
+Phase 05 adds SQLite draft recovery, local bookmarks, a managed download inventory and receipt-backed creation of posts and projects. See the [device contract](Documentation/SQLITE.md) and [Phase 05 evidence](Documentation/CampConnect_Phase_05_Completion_Report.md).
+
 ## Documentation index
 
 | Document | Use it for |

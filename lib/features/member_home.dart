@@ -1,3 +1,5 @@
+import '../local/bookmarks.dart';
+import '../local/session.dart';
 import '../backend/campus_backend.dart';
 
 import 'package:flutter/material.dart';
@@ -98,13 +100,31 @@ class MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
       error = null;
     });
     try {
-      final value = await widget.cache.read(
-        'overview',
-        () async => Map<String, dynamic>.from(
-          (await campusAction('getHomeOverview', {})),
-        ),
-        force: force,
-      );
+      final value = await widget.cache.read('overview', () async {
+        final overview = Map<String, dynamic>.from(
+          await campusAction('getHomeOverview', {}),
+        );
+        overview['saved'] = [];
+        try {
+          final rows = await visibleBookmarks(DeviceSession.current, limit: 6);
+          overview['saved'] = [
+            for (final r in rows)
+              if (r['unavailable'] != true)
+                {
+                  'kind': 'resource',
+                  'id': r['id'],
+                  'title': r['title'],
+                  'subtitle': [
+                    r['subject'],
+                    r['course'],
+                  ].whereType<String>().join(' · '),
+                },
+          ];
+        } catch (_) {
+          overview['unavailable'] = [...?overview['unavailable'], 'saved'];
+        }
+        return overview;
+      }, force: force);
       if (mounted) setState(() => data = Map<String, dynamic>.from(value));
     } catch (_) {
       if (mounted) {

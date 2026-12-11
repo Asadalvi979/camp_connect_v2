@@ -1,5 +1,19 @@
 # Decision register
 
+## Phase 06A.1 · candidate decisions pending
+
+The owner requested an ordered inline carousel for community posts containing two or more images. The owner requested refinement before global integration. Proposed decisions are the existing university crest alongside CampConnect, automatic navigation breakpoints, direct mobile mentorship access, structured F04/F07 editors and community-scoped feed controls. The owner must approve the refined candidate and separately authorize 06B. [Phase 06A.1 refinement report](CampConnect_Phase_06A_Refinement_Report.md)
+
+
+## 11 December 2026 · Home design decision pending
+
+The owner accepted Phases 00–05 for progression subject to their release gates. Academic Journal is the recommended Phase 06A candidate. The owner must choose a direction, approve or amend the responsive navigation and form/status language, and explicitly authorize any Phase 06B adoption. No new runtime dependency, production routing decision or database change accompanies the preview. [Phase 06A report](CampConnect_Phase_06A_Completion_Report.md)
+
+
+## Phase 05 implementation decisions · owner review pending
+
+Use the sqflite API with native mobile/Apple plugins, desktop FFI and an IndexedDB-backed shared worker on Web. Keep existing routing and state management. Choose a single active generation per installation and conservative cleanup on switching or revocation. Retain same-session drafts across restart. Use device-local bookmarks with opt-in legacy import. Use the existing server transaction and default-denied receipt collection for exactly-once logical creation. Receipt retention and cross-device behavior still require institutional decisions. OI-15 has a qualified local Linux/Chrome adapter choice. Other target claims require their own evidence. OI-17 remains open. [Phase 05 report](CampConnect_Phase_05_Completion_Report.md)
+
 The [SRS](SRS/CampConnect_SRS_v1.3.docx) records confirmed stakeholder direction alongside open implementation and institutional matters. Named roles below are proposed accountable decision owners; individual appointments and formal sign-off remain pending. Record the decision, date, owner, evidence, scope and superseded entry when a question is settled. A suggested default has no approval status.
 
 ## Confirmed stakeholder decisions
@@ -41,7 +55,7 @@ The [SRS](SRS/CampConnect_SRS_v1.3.docx) records confirmed stakeholder direction
 | OI-12 · Closed | Admin-only creation, community suggestions and hybrid feed. | Admin creates groups; suggestions and hybrid Home approved | Closed; enforce server-side membership/audience | Product owner | FR-018, 029, 095, 110, 111 | 09/10 | Settled |
 | OI-13 · Open | Semester progression verification and procedure. | Semester is profile data | Identify evidence, responsible verifier and progression schedule; avoid automatic wall-clock promotion. | Academic office | FR-009, 011, 014, 094 | 07/08 | Blocks authoritative updates; release policy |
 | OI-14 · Open | Supabase ownership, hosting, plan/budget, backup and campus-scale targets. | Supabase selected; scale is provisional | Assign service owner, plan/budget, quotas, backup operator, restore objectives and approved load target before staging/release. | Sponsor + operations owner | NFR-001, 008, 015, 017 | 03 environment; final by 18 | Blocks owned staging/production |
-| OI-15 · Open | SQLite web/desktop adapters, persistence and multiple-tab behavior. | SQLite without Drift selected | Compare adapters and prove web persistence, competing tabs, migration and failure recovery per target. | Flutter lead + QA | FR-077–083; NFR-010 | 05 | Blocks persistence implementation choice and release |
+| OI-15 · Open | SQLite web/desktop adapters, persistence and multiple-tab behavior. | SQLite without Drift selected | Compare adapters and prove web persistence, competing tabs, migration and failure recovery per target. | Flutter lead + QA | FR-077–083; NFR-010 | 05 | Implementation selected in Phase 05; remaining target qualification blocks release |
 | OI-16 · Partly closed | Supabase Auth + Brevo SMTP selected; sender domain, OTP expiry/resend/attempt limits and testing open. | Supabase Auth and Brevo selected | Approve verified sender, expiry/resend/attempt rules and recovery policy by testing institutional delivery. Current local settings are examples. | Identity owner + campus IT | FR-002, 005, 008; NFR-013, 019 | 04 design; 07 delivery | Blocks production OTP acceptance |
 | OI-17 · Open | Exact cache retention and cross-device bookmark behavior; local bookmarks retained. | Local bookmarks approved | Set cache/file retention and cross-device behavior. Default proposal keeps saves device-local and explicitly offers owner-scoped import of legacy saves. | Product + privacy owner | FR-078–082 | 05 | Blocks migration/retention choices |
 | OI-18 · Open | Acceptable alumni evidence, authorized reviewers, review target (proposed 3 working days), secure evidence retention. | Alumni OTP plus Admin review required | Define acceptable evidence, authorized reviewers, response target and retention. Three working days is proposed only. | Campus reviewer lead + data owner | FR-084–086, 106, 109 | 07 | Blocks trusted review operation and production |

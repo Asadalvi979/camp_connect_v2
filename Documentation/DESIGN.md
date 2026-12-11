@@ -1,5 +1,15 @@
 # Preliminary Flutter design contract
 
+## Phase 06A.1 · refinement under review
+
+Academic Journal now has a denser member Home, a contained institutional crest, a dedicated F04 page and an adaptive F07 composer. The isolated review package explains layout, fields, ownership controls and receipt language. Owner approval is pending. [Phase 06A.1 refinement report](CampConnect_Phase_06A_Refinement_Report.md)
+
+
+## Phase 06A candidate · awaiting owner approval
+
+Academic Journal keeps the existing Inter and Liberation Serif families, proposes a common member shell and gives the authorized campus feed priority. Student and Alumni examples, three alternative boards, token measurements and recovery language are available in an isolated Flutter entry. The production design contract and formal adoption decision remain with the owner. [Phase 06A report](CampConnect_Phase_06A_Completion_Report.md)
+
+
 **State:** preliminary engineering/design contract. The owner approved the product direction. Final palette, fonts, breakpoints, component variants and Home preview await Phase 06 review. [Screen and form inventory](SCREENS.md)
 
 CampConnect is an English-language campus service. The interface should feel modern, classic, professional, clean and minimal. Prioritize reading discussions, responding to requests, identifying permission boundaries and completing academic forms. Use authentic campus imagery only where it helps the task. Admin queues need density, legible evidence and deliberate decisions.

@@ -1,5 +1,11 @@
 # Data preservation and migration plan
 
+## Local SQLite upgrade and recovery
+
+The first device schema records draft/media/bookmark state and owner metadata. A transaction upgrades it to version 2 with the owner role, inventory, submission operations and indexes. New installs apply both steps in order. The SQLite version update and migration markers commit with the changes. Foreign keys and a quick integrity check run on open. The app rejects a newer schema explicitly. It preserves incompatible or corrupt files and displays storage failure. Recovery requires the matching application version or an authorized, owner-private recovery copy. Before repair, close all clients and preserve the original database, SQLite sidecars and matching managed media. Browser eviction/clearing can make recovery impossible. The project includes no automatic destructive repair.
+
+An explicit same-owner import pages through visible legacy saved resources and inserts deduplicated local IDs. Repeating it resumes safely after interruption. Existing cloud rows stay in place. No shared-domain migration accompanies Phase 05. [Local migration code](../lib/local/schema.dart) · [Upgrade tests](../test/local_persistence_test.dart)
+
 ## Phase 04 local cutover and recovery
 
 The additive identity migration is the first authoritative writer for identity. Verify the original three migration files, take a recovery point, and reconcile Auth UUIDs, exact CMS reservations, roles, statuses, confirmed addresses and historical Alumni approval evidence. Holds retain the original identity and reservation for operator review. Imported identities keep their existing consent history as found. Missing historical consent calls for a separately approved reacceptance policy. Never backdate an acceptance. Historical Junior/Senior cohorts serve only their original announcement audiences. [Identity migration](../supabase/migrations/202612110001_identity.sql)

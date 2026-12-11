@@ -1,5 +1,9 @@
 # Architecture and development boundaries
 
+## Device persistence in Phase 05
+
+AccountFlow opens the device repositories after a live member identity read. Each repository call checks the current owner generation within its SQLite transaction. On a temporary transport error after verification, IdentityGate exposes only existing local drafts. Cold start requires live verification. Flutter keeps the existing navigator, widgets and HomeDataCache. DraftEditor serializes debounced saves and coordinates receipt lookup. New community posts and new projects use this flow. Replies and edits retain their existing command paths. [Device contract](SQLITE.md) · [Implementation](../lib/local/store.dart)
+
 ## Implemented identity boundary
 
 The account gate binds the Auth UUID to an RLS-protected account stream. It reevaluates role, status and authorization epoch on restoration and invalidation. A change replaces the nested Flutter route stack and its workspace-owned memory. Mobile, desktop and Web use the same gate. The Edge dispatcher validates the bearer with Auth, takes the session identifier from that validated token, and locks the current account while running the command in the same PostgreSQL transaction. Institution-wide policy and release qualification remain under review. [Session gate](../lib/features/identity_gate.dart) · [Dispatcher](../supabase/functions/campus/database.mjs)
@@ -9,7 +13,7 @@ The existing records repository still serves domain modules. Its account reads u
 
 ## Current execution path
 
-[AccountFlow](../lib/main.dart) initializes Supabase and owns session/form routing. [CampusWorkspace](../lib/features/campus_workspace.dart) selects member/admin destinations. Local widget state, streams, futures and Navigator routes drive the UI. [CampusStore](../lib/backend/campus_backend.dart) reads document-shaped PostgreSQL records through RLS. For writes it calls the [campus Edge dispatcher](../supabase/functions/campus/index.ts). The dispatcher validates the bearer with Auth, derives privileged identity from trusted app metadata and dispatches registered actions. A [PostgreSQL adapter](../supabase/functions/campus/postgres.mjs) executes serializable transactions. Private Realtime invalidations prompt fresh authorized reads. [Audit evidence](CampConnect_Phase_00_Project_Audit.md)
+[AccountFlow](../lib/main.dart) initializes Supabase and owns session/form routing. [CampusWorkspace](../lib/features/campus_workspace.dart) selects member/admin destinations. Local widget state, streams, futures and Navigator routes drive the UI. [CampusStore](../lib/backend/campus_backend.dart) reads document-shaped PostgreSQL records through RLS. For writes it calls the [campus Edge dispatcher](../supabase/functions/campus/index.ts). The dispatcher validates the bearer with Auth, checks the current private account and Auth session fence and dispatches registered actions. A [PostgreSQL adapter](../supabase/functions/campus/postgres.mjs) executes serializable transactions. Private Realtime invalidations prompt fresh authorized reads. [Audit evidence](CampConnect_Phase_00_Project_Audit.md)
 
 ## Proposed boundaries for owner review
 
@@ -34,7 +38,7 @@ Document for each new command its preconditions, allowed actor, returned project
 
 | Current component and evidence | Decision | Target boundary and reason |
 |---|---|---|
-| [AccountFlow](../lib/main.dart) session and forms, native Admin denial at line 657 | Refactor | Keep Auth session lifecycle; separate current account projection, expiration and applicant routing. Member/Admin role comes from server state. |
+| [AccountFlow](../lib/main.dart) session and forms, with Phase 04 live identity gate | Refactor | Keep Auth session lifecycle; separate current account projection, expiration and applicant routing. Member/Admin role comes from server state. |
 | [CampusWorkspace](../lib/features/campus_workspace.dart) role tabs and native gate at line 923; [shell](../lib/design/campus_shell.dart) | Refactor | One role destination registry for every approved client, bottom navigation on mobile and sidebar on desktop. Keep Navigator, local form state and accessible layout components; deep links/back resolve through same role guard. |
 | [CampusStore, CampusRef and CampusQuery](../lib/backend/campus_backend.dart) untyped maps and collection paths | Replace incrementally | Keep a versioned legacy read adapter behind typed identity, catalog, community, resource, project and messaging repositories. Return sealed success/field error/denied/conflict/offline/timeout results and typed cursors. Migrate one vertical slice at a time. |
 | [Dispatcher](../supabase/functions/campus/index.ts), [action map](../supabase/functions/campus/actions.mjs) | Retain and narrow | Verify bearer with Auth, derive UID, bind to current database role/status. Retain named commands. Stop trusting stale claims alone. Privileged SQL/file workers have capability-specific access and explicit caller checks. |

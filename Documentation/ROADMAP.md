@@ -61,6 +61,8 @@ Phase 04 local implementation and acceptance evidence are recorded for owner rev
 
 ## 05. SQLite and application architecture
 
+Local implementation is ready for owner review. [Phase 05 evidence](CampConnect_Phase_05_Completion_Report.md)
+
 | Review item | Phase contract |
 | --- | --- |
 | Prerequisites | 03 tooling, 04 UID and session boundaries, adapter spike |

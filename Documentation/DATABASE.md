@@ -1,5 +1,9 @@
 # PostgreSQL logical design for review
 
+## Phase 05 submission receipts
+
+The Edge dispatcher checks the live Auth identity, canonical role, account status, session and epoch. The existing composite primary key on `public.campus_records(collection,id)` makes `draftReceipts/<operation UUID>` globally unique. A receipt stores owner UUID, epoch, command kind, SHA-256 of canonical command content, entity ID and creation time. The mutation and receipt share one serializable PostgreSQL transaction. Concurrent key/serialization conflicts restart the transaction before returning a result. Receipt lookup checks the operation's current access. Member REST reads of this collection return zero rows. No PostgreSQL migration or new client grant was required. [Handlers](../supabase/functions/campus/draft_submissions.mjs) · [Real service checks](../supabase/integration/phase05.mjs)
+
 ## Implemented private identity schema
 
 | Relation in `campus_private` | Keys and purpose |

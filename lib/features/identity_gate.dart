@@ -1,3 +1,5 @@
+import '../local/offline_drafts.dart';
+
 import 'package:flutter/material.dart';
 
 import '../backend/session_identity.dart';
@@ -49,6 +51,9 @@ class _IdentityGateState extends State<IdentityGate> {
                       ? 'Cannot verify access. Reconnecting…'
                       : 'Account access unavailable.',
                 ),
+                if (snapshot.hasError &&
+                    temporaryTransportFailure(snapshot.error))
+                  const OfflineDrafts(),
                 TextButton(
                   onPressed: widget.onLogout,
                   child: const Text('Sign out'),

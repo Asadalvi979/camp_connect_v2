@@ -65,21 +65,7 @@ class _CommunityDiscussionState extends State<CommunityDiscussion> {
   }
 
   Future<void> publish() async {
-    final operation = campusStore.collection('operations').doc().id;
-    final draft = CommunityPostDraft(widget.communityId, uid, operation);
-    final saved = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => CommunityComposer(
-        heading: 'New post',
-        title: '',
-        allowPrompts: true,
-        submitLabel: 'Publish',
-        allowPhotos: true,
-        onSubmit: draft.publish,
-      ),
-    );
-    unawaited(draft.discardUnused());
+    final saved = await openPostDraft(context, widget.communityId);
     if (mounted && saved == true) setState(() => posts = watchPosts());
   }
 

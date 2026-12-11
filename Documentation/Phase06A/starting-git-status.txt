@@ -1,0 +1,43 @@
+## main...origin/main
+ M .github/workflows/phase03.yml
+ M Documentation/ARCHITECTURE.md
+ M Documentation/CHANGELOG.md
+ M Documentation/DATABASE.md
+ M Documentation/DECISIONS.md
+ M Documentation/MIGRATION.md
+ M Documentation/PROGRESS.md
+ M Documentation/RISKS.md
+ M Documentation/ROADMAP.md
+ M Documentation/SECURITY.md
+ M Documentation/SQLITE.md
+ M Documentation/TESTING.md
+ M Documentation/TRACEABILITY.md
+ M README.md
+ M lib/features/community_composer.dart
+ M lib/features/community_discussion.dart
+ M lib/features/community_photos.dart
+ M lib/features/identity_gate.dart
+ M lib/features/member_home.dart
+ M lib/features/projects.dart
+ M lib/features/resources.dart
+ M lib/main.dart
+ M macos/Flutter/GeneratedPluginRegistrant.swift
+ M pubspec.lock
+ M pubspec.yaml
+ M supabase/functions/campus/accounts_communities_mentorship.mjs
+ M supabase/functions/campus/actions.mjs
+ M supabase/functions/campus/database.mjs
+ M supabase/functions/campus/index.ts
+ M supabase/integration/recovery.mjs
+ M tools/phase03.py
+?? Documentation/CampConnect_Phase_04_Completion_Report.md
+?? Documentation/CampConnect_Phase_05_Completion_Report.md
+?? lib/local/
+?? supabase/functions/campus/draft_submissions.mjs
+?? supabase/integration/phase05.mjs
+?? test/local_persistence_test.dart
+?? tools/phase05_browser.dart
+?? tools/phase05_browser.mjs
+?? web/sqflite_sw.js
+?? web/sqlite-licenses.txt
+?? web/sqlite3.wasm

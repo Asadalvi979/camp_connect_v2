@@ -147,7 +147,7 @@ async function activeMember(uid) {
   return account.data();
 }
 
-async function communityAccess(uid, communityId) {
+export async function communityAccess(uid, communityId) {
   const [account, community, membership] = await Promise.all([
     activeMember(uid),
     db.doc(`communities/${communityId}`).get(),

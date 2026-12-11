@@ -70,10 +70,10 @@ async function restore(){
     assert.ok(claims.every(r=>r.uid===account.uid && r.released_by===null));
     assert.ok([...consents,...events].every(r=>r.uid===account.uid));
     await tx`insert into campus_private.accounts select * from jsonb_populate_record(null::campus_private.accounts,${tx.json(account)})`;
-    for(const claim of claims)await tx`insert into campus_private.cms_claims(uid,cms,reserved_at) values(${claim.uid},${claim.cms},${claim.reserved_at})`;
+    for(const claim of claims)await tx`insert into campus_private.cms_claims(uid,cms,reserved_at) select uid,cms,reserved_at from jsonb_populate_record(null::campus_private.cms_claims,${tx.json(claim)})`;
     for(const c of consents)await tx`insert into campus_private.consents select * from jsonb_populate_record(null::campus_private.consents,${tx.json(c)})`;
     for(const e of events)await tx`insert into campus_private.identity_events(uid,actor,action,from_status,to_status,reason,version,happened_at)
-      values(${e.uid},${e.actor},${e.action},${e.from_status},${e.to_status},${e.reason},${e.version},${e.happened_at})`;
+      select uid,actor,action,from_status,to_status,reason,version,happened_at from jsonb_populate_record(null::campus_private.identity_events,${tx.json(e)})`;
     await tx`select campus_private.project_identity(${account.uid},${tx.json(snap.rows.find(r=>r.collection==='accounts').data)})`;
     for(const row of snap.rows.filter(r=>r.collection!=='accounts')) await tx`insert into campus_records(collection,id,data) values(${row.collection},${row.id},${tx.json(row.data)})`;
 
@@ -98,5 +98,5 @@ async function restore(){
   console.log('PASSED separate-target identity, records, policy and object round trip',snap.sha256);
 }
 try{if(process.argv.includes('--backup'))await save();else if(process.argv.includes('--restore'))await restore();else throw Error();}
-catch(e){console.error('FAILED synthetic backup/restore:',e.name);process.exitCode=1;}
+catch(e){console.error('FAILED synthetic backup/restore:',e.name,e.stack?.match(/recovery\.mjs:\d+/)?.[0]||'');process.exitCode=1;}
 finally{await sql.end();}

@@ -95,19 +95,16 @@ class CommunityPostDraft {
   CommunityPostDraft(this.communityId, this.uid, this.operationId);
   final String communityId, uid, operationId;
   final _uploaded = <String>{};
-  final _attempted = <String>{};
-  final _committed = <String>{};
   late final _postId = sha256
       .convert(utf8.encode('$uid:$operationId'))
       .toString();
   String path(PostPhoto photo) =>
       '$communityId/$_postId/$uid/${photo.hash}.${photo.extension}';
 
-  Future<void> publish(
-    String title,
-    String body,
+  Future<void> upload(
     List<PostPhoto> photos,
     ValueChanged<String> onProgress,
+    Future<void> Function() verify,
   ) async {
     final paths = <String>[];
     for (final photo in photos) {
@@ -115,7 +112,7 @@ class CommunityPostDraft {
       paths.add(name);
       if (_uploaded.contains(name)) continue;
       onProgress('Uploading photo ${paths.length} of ${photos.length}…');
-      _attempted.add(name);
+      await verify();
       try {
         await campusClient.storage
             .from(_bucket)
@@ -140,34 +137,6 @@ class CommunityPostDraft {
       _uploaded.add(name);
     }
     onProgress('Publishing…');
-    try {
-      await campusAction(photos.isEmpty ? 'publishPost' : 'publishPhotoPost', {
-        'operationId': operationId,
-        'communityId': communityId,
-        'title': title,
-        'content': body,
-        if (paths.isNotEmpty) 'photoPaths': paths,
-      });
-    } on CampusException catch (error) {
-      if (error.code == 'failed-precondition') {
-        _uploaded.clear();
-        await _discard(paths);
-      }
-      rethrow;
-    }
-    _committed.addAll(paths);
-  }
-
-  Future<void> discardUnused() => _discard(_attempted.difference(_committed));
-
-  Future<void> _discard(Iterable<String> unused) async {
-    if (unused.isEmpty) return;
-    try {
-      // Storage policies also protect a post committed just before a lost response.
-      await campusClient.storage.from(_bucket).remove(unused.toList());
-    } catch (_) {
-      // The network may still be offline when a draft is closed.
-    }
   }
 }
 
