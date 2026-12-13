@@ -1,5 +1,12 @@
 # Testing and release acceptance
 
+## Phase 06B
+
+For the real browser regression, pass an owned disposable stack name, a production Web build compiled with that stack's test manifest, and the name of a joined synthetic fixture community to `node tools/phase06b_ui.cjs STACK BUILD COMMUNITY`. The standard integration fixture is `TEST private department`. The smoke test previews locally selected images and confirms a synthetic submission. It never reads a published private gallery. Use an installed Playwright runtime via `PLAYWRIGHT_MODULE` and an installed Chrome executable via `CHROME_EXECUTABLE`. The runner requires a temporary browser profile and loopback traffic. It verifies image-only post recovery from SQLite, keyboard return from the viewer and same-operation receipt reconciliation after a dropped response.
+
+Run the full Flutter suite including [production widget regressions](../test/phase06b_production_test.dart), the isolated identity and receipt runners, embedded backend suites and browser storage checks. Build lib/main.dart with the named disposable test manifest when collecting rendered evidence. Use the [Phase 06B report](CampConnect_Phase_06B_Completion_Report.md) for actual results and device qualifications. Retain the two historical preview suites separately.
+
+
 ## Phase 05 persistence qualification
 
 Run `flutter pub get --enforce-lockfile`, `flutter analyze --no-pub` and `flutter test --no-pub`. The local persistence suite opens real temporary SQLite files. It checks schema upgrades, corrupt or newer files, rollback, media, owner switches and receipt recovery. `node tools/phase05_browser.mjs` uses Dart, Node 22 and Chrome. It serves the checked-in worker and WASM from a temporary loopback origin and restarts Chrome with the same temporary profile. Set `CHROME_EXECUTABLE` when Chrome is outside PATH.
@@ -79,3 +86,33 @@ The [CI workflow](../.github/workflows/phase03.yml) separates Flutter, embedded 
 Run `npm test --prefix supabase` for the embedded SQL and application suites. Run `node supabase/integration/architecture-gates.mjs` separately so the known R1 failure remains visible. The Flutter routing regression exercises member, Admin, unknown and restricted states and removes a pushed private page after suspension.
 
 Prepare a new historical workspace with `python3 tools/phase03.py prepare-legacy`. Pass its generated name to `start`, `rehearse`, `integration`, then `identity`. The identity suite drives Auth, Mailpit, the Edge dispatcher, REST, Storage and Realtime with synthetic sessions, including the same session before suspension and after refresh. Use `acceptance` for the distinct R1 file/row gate. Use `backup` and a separate fresh target for `restore TARGET --source SOURCE`. Stop each owned stack after collecting evidence. [Service tests](../supabase/integration/phase04.mjs) · [Observed results](CampConnect_Phase_04_Completion_Report.md)
+
+## Phase 07 account workflows
+
+Run the locked Flutter suite, `node tools/phase05_browser.mjs`, and `npm test --prefix supabase`. From a fresh guarded stack run `integration`, `identity`, `drafts`, then `profiles` through `tools/phase03.py`. The profile suite requires the synthetic identities created by integration. `password-policy` exercises replacement codes and real recovery expiry. `review-mail` consumes queued notices into the stack's Mailpit inbox. `tools/phase07_ui.cjs` reads the owned fixture and local web artifact and supports public, status, member and admin captures. Run `node supabase/integration/architecture-gates.mjs` separately. [Observed results](CampConnect_Phase_07_Completion_Report.md#20-actual-flutter-and-backend-test-results)
+
+## Phase 08 academic management
+
+Use the named Phase 03 wrapper for fresh reconstruction, historical rehearsal, local sessions and Phase 08 catalog tests. The embedded suite covers role restrictions, typed foreign keys, stale revisions, import rollback and enrollment review. Flutter tests cover dependent choices, inactive values, retry, keyboard focus, responsive management, profile privacy and sidebar width. Chrome tests retain the existing SQLite and replay checks. [Verification ledger](Phase08/Verification.md)
+
+## Phase 08.1 structured registration
+
+Phase 08.1 adds structured CMS, snapshot, lifecycle, import, duplicate race, original ownership and responsive builder coverage. [Results and production screenshots](CampConnect_Phase_08A_CMS_Completion_Report.md)
+
+## Phase 09 community evidence
+
+The new guarded community suite exercises trusted publication, edit, ordered media, invalid bytes, concurrent retries, removal, reporting and member visibility. Use community-events for open-socket delivery, academic return and readmission. The verification ledger records service, Flutter and platform outcomes. [Phase 09 report](CampConnect_Phase_09_Completion_Report.md)
+
+F06 tests cover Admin staging, PNG validation, discovery eligibility and artwork removal. F07 checks cover optional selection, retirement and immutable receipts. The form and editor have independent SQLite and rendered evidence.
+
+## Phase 09B qualification
+
+Use the owned-stack `community-recovery` action for exact Broadcast-slot readiness, deliberate disconnection, idempotent receipt reconciliation and revoked access. Run `community-realtime`, `acceptance` and `drafts` independently. The Flutter lifecycle test exercises mounting, backgrounding, resuming and disposing a real subscription. Each exit, browser checkpoint and screenshot is listed in the ledger. [Final local evidence](Phase09B/Verification.md)
+
+## Phase 10 · Home and discovery
+
+The guarded feed-search command runs real Auth, REST, Edge, Storage and transaction-scoped account/academic controls. The new Flutter cases exercise window refresh, older pages, duplicate pagination calls, revocation and account switching. Use the ledger for actual exits, browser states and remaining test boundaries. The frozen build passed 126 Flutter tests, 28 embedded backend tests, 17 feed/search service groups, 15 independent FR-111 groups and 16 strict recovery groups. [Phase 10 report](CampConnect_Phase_10_Completion_Report.md)
+
+## Phase 11 · Managed academic resources
+
+The Phase 11 verification ledger distinguishes service responses, parser tests, account-owned SQLite operations, browser checks, migrations and platform builds. A successful service denial requires the expected status with a previously successful positive control. Worker failures, timeouts and interrupted wrappers are recorded separately. Browser viewport changes and native builds have different coverage from device execution. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)

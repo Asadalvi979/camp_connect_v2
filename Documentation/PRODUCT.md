@@ -17,3 +17,17 @@ CampConnect connects current Students and verified Alumni of Riphah Internationa
 [SRS v1.2](SRS/CampConnect_SRS_v1.2.docx), the [v1.2 ERD](ERD/CampConnect_ERD_v1.2.drawio), [use cases](UseCases/), [sequence diagrams](../Design/SequenceDiagrams/) and [earlier Home UX guide](../output/pdf/CampConnect-UX-Guide.pdf) describe prior iterations. The [Phase 00 audit](CampConnect_Phase_00_Project_Audit.md) records implementation evidence at commit `3f635c607f5235803fb1e2ea0d2b34160430926f`. Files remain intact. Features such as scheduled sessions already have code but remain future scope in the SRS. They do not displace Must work.
 
 Product changes need an owner decision recorded against the baseline. See [confirmed decisions and open issues](DECISIONS.md), [architecture](ARCHITECTURE.md) and [roadmap](ROADMAP.md).
+
+## Phase 08.1 structured registration
+
+F01 and F02 assemble an original admission cohort, a degree program CMS code and four ASCII digits into one permanent identity. [CMS-01 requirements amendment](Phase08A/CMS_Amendment.md)
+
+## Phase 10 · Home and discovery
+
+S07 combines General Campus, eligible joined groups and addressed notices. My communities selects joined, non-default groups. S09 searches active member profiles. Additional search categories open the existing community, resource and project destinations. [Phase 10 report](CampConnect_Phase_10_Completion_Report.md)
+
+## Phase 11 · Managed academic resources
+
+Active Students and Alumni can publish confirmed academic documents with a department, degree program, semester, course offering and resource category. The form requires a title, description, file and permission to share. Academic year is optional. A report opens a case and preserves visibility. Owner deletion and an Admin restriction or removal stop new deliveries. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)
+
+For owner review, Phase 11 interprets the SRS academic resource ceiling as decimal 10 MB, exactly 10,000,000 bytes inclusive across client, trusted validator and bucket.

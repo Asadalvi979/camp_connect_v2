@@ -1,13 +1,18 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'campus_environment.dart';
+import 'authorized_refresh.dart';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 export 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthException, OtpType, Supabase, UserAttributes;
+    show AuthChangeEvent, AuthException, OtpType, Supabase, UserAttributes;
 
 class CampusException implements Exception {
   const CampusException(this.code, this.message);
@@ -40,6 +45,9 @@ Future<dynamic> campusAction(String name, Map<String, dynamic> data) async {
     return response.data;
   } on FunctionException catch (error) {
     final details = error.details;
+    if (error.status == 0 || error.status >= 500) {
+      throw const CampusException('unavailable', 'Campus services are temporarily unavailable.');
+    }
     throw CampusException(
       details is Map
           ? (details['code'] ?? 'unavailable').toString()
@@ -49,6 +57,49 @@ Future<dynamic> campusAction(String name, Map<String, dynamic> data) async {
           : 'Could not reach CampConnect. Please retry.',
     );
   }
+}
+
+/// Reauthenticate with the same Supabase Auth instance without replacing the
+/// Flutter session or invalidating the device's account-owned work in progress.
+Future<void> changeCampusPassword(String current, String replacement) async {
+  final user = campusAuth.currentUser;
+  if (user?.email == null) {
+    throw const CampusException('expired', 'Sign in again.');
+  }
+  const environment = CampusEnvironment.fromBuild();
+  final proof = SupabaseClient(
+    environment.url,
+    environment.key,
+    authOptions: const AuthClientOptions(autoRefreshToken: false),
+  );
+  try {
+    final result = await proof.auth.signInWithPassword(
+      email: user!.email!,
+      password: current,
+    );
+    if (result.user?.id != user.id || campusAuth.currentUser?.id != user.id) {
+      throw const CampusException(
+        'expired',
+        'The account has changed. Sign in again.',
+      );
+    }
+    await proof.auth.updateUser(
+      UserAttributes(currentPassword: current, password: replacement),
+    );
+  } finally {
+    try {
+      if (proof.auth.currentSession != null) {
+        await proof.auth.signOut(scope: SignOutScope.local);
+      }
+    } finally {
+      await proof.dispose();
+    }
+  }
+}
+
+Future<Uint8List> loadIdentityFile(String path) async {
+  final result = await campusAction('readIdentityFile', {'path': path});
+  return base64Decode(result['content'] as String);
 }
 
 Map<String, dynamic> _decode(Map<String, dynamic> data) => data.map((
@@ -86,108 +137,172 @@ class CampusRows {
   int get size => docs.length;
 }
 
-// One shared set of private Broadcast subscriptions per session. Every update
-// is re-read through Postgres RLS. The periodic read also recovers missed events.
-class _Changes {
-  final events = StreamController<String?>.broadcast();
+enum CommunityConnection { connecting, live, reconnecting }
+
+/// The personal channel is available to the signed-in user. The legacy role
+/// channels have different permissions, so their status cannot report its health.
+class _Changes with WidgetsBindingObserver {
+  final events = StreamController<String?>.broadcast(sync: true);
+  final connection = ValueNotifier(CommunityConnection.connecting);
   final channels = <RealtimeChannel>[];
-  String? _uid;
-  int listeners = 0;
+  StreamSubscription<AuthState>? auth;
+  Timer? fallback;
+  String? bound;
+  int listeners = 0, generation = 0;
+  bool foreground = true;
+
+  String? get session {
+    final current = campusAuth.currentSession;
+    if (current == null) return null;
+    final claims = jsonDecode(
+      utf8.decode(
+        base64Url.decode(
+          base64Url.normalize(current.accessToken.split('.')[1]),
+        ),
+      ),
+    );
+    return '${current.user.id}:${claims['session_id']}';
+  }
 
   void attach() {
-    listeners++;
+    if (++listeners != 1) return;
+    WidgetsBinding.instance.addObserver(this);
+    final state = WidgetsBinding.instance.lifecycleState;
+    foreground = state == null || state == AppLifecycleState.resumed;
+    bind();
+    auth = campusAuth.onAuthStateChange.listen((event) {
+      if (bound != session) {
+        bind();
+        invalidate();
+      } else if (event.event == AuthChangeEvent.tokenRefreshed) {
+        invalidate();
+      }
+    });
+    scheduleFallback();
+  }
+
+  void invalidate() => events.add(null);
+
+  void scheduleFallback() {
+    fallback?.cancel();
+    if (foreground && listeners > 0) {
+      fallback = Timer.periodic(
+        const Duration(seconds: 60),
+        (_) => invalidate(),
+      );
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final resumed = state == AppLifecycleState.resumed;
+    if (resumed == foreground) return;
+    foreground = resumed;
+    scheduleFallback();
+    if (resumed) invalidate();
+  }
+
+  void bind() {
+    closeChannels();
     final user = campusAuth.currentUser;
-    if (user == null || (_uid == user.id && channels.isNotEmpty)) return;
-    _closeChannels();
-    _uid = user.id;
-    final topics = ['campus-user-${user.id}', 'campus-admin', 'campus-members'];
-    for (final topic in topics) {
-      final channel = campusClient.channel(
+    bound = session;
+    if (user == null) return;
+    final ticket = generation;
+    final personal = 'campus-user-${user.id}';
+    for (final topic in [personal, 'campus-admin', 'campus-members']) {
+      final ch = campusClient.channel(
         topic,
         opts: const RealtimeChannelConfig(private: true),
       );
-      channels.add(channel);
-      channel
+      channels.add(ch);
+      ch
           .onBroadcast(
             event: 'changed',
             callback: (payload) {
+              if (ticket != generation || session != bound) return;
               final group = payload['collection'];
-              if (_uid == user.id) events.add(group is String ? group : null);
+              events.add(group is String ? group : null);
             },
           )
           .subscribe((status, _) {
-            if (status == RealtimeSubscribeStatus.subscribed &&
-                _uid == user.id) {
-              events.add(null);
+            if (ticket != generation || session != bound) return;
+            if (topic == personal) {
+              awaitingJoin = null;
+              final next = status == RealtimeSubscribeStatus.subscribed
+                  ? CommunityConnection.live
+                  : CommunityConnection.reconnecting;
+              if (connection.value != next) {
+                connection.value = next;
+                invalidate();
+              }
+            } else if (status == RealtimeSubscribeStatus.subscribed) {
+              invalidate();
             }
           });
     }
   }
 
   void detach() {
-    if (--listeners == 0) _closeChannels();
+    if (--listeners != 0) return;
+    WidgetsBinding.instance.removeObserver(this);
+    fallback?.cancel();
+    unawaited(auth?.cancel());
+    auth = null;
+    closeChannels();
   }
 
-  void _closeChannels() {
-    for (final channel in channels) {
-      unawaited(campusClient.removeChannel(channel));
+  void closeChannels() {
+    generation++;
+    bound = null;
+    // A new widget may attach while its predecessor is being disposed.
+    // Schedule the visible status update outside that build.
+    final ticket = generation;
+    scheduleMicrotask(() {
+      if (ticket == generation && awaitingJoin == ticket) {
+        connection.value = CommunityConnection.connecting;
+      }
+    });
+    awaitingJoin = ticket;
+    for (final ch in channels) {
+      unawaited(campusClient.removeChannel(ch));
     }
     channels.clear();
-    _uid = null;
   }
+
+  int? awaitingJoin;
 }
 
 final _changes = _Changes();
+ValueListenable<CommunityConnection> get communityConnection =>
+    _changes.connection;
+void refreshCampusData() => _changes.invalidate();
+String? get campusReadSession => _changes.session;
 
-// A cached snapshots() stream may be listened to again when a list item
-// returns to the viewport. Each subscription owns its reads and cleanup.
-Stream<T> _watch<T>(String collection, Future<T> Function() fetch) =>
-    Stream<T>.multi((controller) {
-      Timer? debounce;
-      bool running = false, pending = false, closed = false;
-      Future<void> refresh() async {
-        if (running) {
-          pending = true;
-          return;
-        }
-        running = true;
-        do {
-          pending = false;
-          try {
-            final value = await fetch();
-            if (!closed) controller.add(value);
-          } catch (error, stack) {
-            if (!closed) controller.addError(error, stack);
-          }
-        } while (pending && !closed);
-        running = false;
+Stream<void> communityAccessChanges([String? collection]) {
+  return Stream<void>.multi((sink) {
+    _changes.attach();
+    final sub = _changes.events.stream.listen((group) {
+      if (group == null ||
+          collection == null ||
+          group == 'accounts' ||
+          group == collection ||
+          collection.startsWith('$group/')) {
+        sink.addSync(null);
       }
-
-      _changes.attach();
-      final subscription = _changes.events.stream.listen((group) {
-        // A parent or account change can revoke access to child records.
-        if (group != null &&
-            group != 'accounts' &&
-            group != collection &&
-            !collection.startsWith('$group/')) {
-          return;
-        }
-        debounce?.cancel();
-        debounce = Timer(const Duration(milliseconds: 80), refresh);
-      });
-      final timer = Timer.periodic(
-        const Duration(seconds: 60),
-        (_) => refresh(),
-      );
-      controller.onCancel = () {
-        closed = true;
-        timer.cancel();
-        debounce?.cancel();
-        _changes.detach();
-        return subscription.cancel();
-      };
-      unawaited(refresh());
     });
+    sink.onCancel = () {
+      _changes.detach();
+      return sub.cancel();
+    };
+  });
+}
+
+Stream<T> _watch<T>(String collection, Future<T> Function() fetch) =>
+    authorizedSnapshots(
+      read: fetch,
+      changes: communityAccessChanges(collection),
+      session: () => campusReadSession ?? 'signed-out',
+    );
 
 class CampusRef {
   const CampusRef(this.group, this.id);
@@ -286,13 +401,16 @@ class CampusQuery {
     // Supabase caps a single response. A screen that requests a larger live
     // window (or the entire session history) still receives all of its pages.
     final rows = <CampusRow>[];
+    final discussion = RegExp(r'^communities/[^/]+/posts(?:/[^/]+/comments)?$')
+        .hasMatch(group);
+    final fields = discussion ? 'id,data,campus_discussion_counts' : 'id,data';
     const pageSize = 500;
     while (maxRows == null || rows.length < maxRows!) {
       final remaining = maxRows == null
           ? pageSize
           : (maxRows! - rows.length).clamp(0, pageSize);
       PostgrestTransformBuilder<PostgrestList> query = _filter(
-        campusClient.from('campus_records').select('id,data'),
+        campusClient.from('campus_records').select(fields),
       );
       if (sort != null) {
         query = query.order('data->${sort!}', ascending: !descending);
@@ -302,10 +420,12 @@ class CampusQuery {
           .range(rows.length, rows.length + remaining - 1);
       rows.addAll(
         page.map(
-          (r) => CampusRow(
-            r['id'] as String,
-            _decode(r['data'] as Map<String, dynamic>),
-          ),
+          (r) => CampusRow(r['id'] as String, {
+            ..._decode(r['data'] as Map<String, dynamic>),
+            if (r['campus_discussion_counts']
+                case final Map<String, dynamic> counts)
+              ...counts,
+          }),
         ),
       );
       if (page.length < remaining) break;

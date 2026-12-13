@@ -1,0 +1,5 @@
+Development notice · dev-guidelines-1
+
+Use the local test environment with fictional identities and sample material. Private conversations and verification evidence are restricted to the people authorized for those workflows.
+
+The university has not approved community guidelines for a live service. The project owner must supply and approve the institutional text before public registration opens.

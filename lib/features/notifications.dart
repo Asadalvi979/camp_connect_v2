@@ -1,3 +1,4 @@
+import 'resources.dart' show ResourceDetailPage;
 import '../backend/campus_backend.dart';
 import 'administration.dart';
 
@@ -91,6 +92,7 @@ CampusRef? _alertTarget(CampusRow alert) {
   final group = switch (alert['type']) {
     'conversation' => 'conversations',
     'announcement' => 'announcements',
+    'resource' => 'resources',
     'mentorship' => 'mentorshipRequests',
     'project' || 'projectDiscussion' => 'projects',
     _ => null,
@@ -146,6 +148,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         'account' => const AccountStatusScreen(),
         _ when data == null => null,
         'announcement' => AnnouncementDetail(id: id),
+        'resource' => ResourceDetailPage(id:id),
         'conversation' => ConversationScreen(id: id),
         'mentorship' => MentorshipNotificationDetail(id: id),
         'project' => ProjectDetail(id: id),

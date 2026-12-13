@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../features/ui_components.dart';
 import 'member_home_style.dart';
+import 'journal_tokens.dart';
 
 class CampusDestination {
   const CampusDestination(
@@ -25,8 +26,6 @@ class CampusShell extends StatelessWidget {
     required this.child,
     required this.onLogout,
     this.onProfile,
-    this.onHomeSection,
-    this.onHomeRefresh,
     this.secondary = const [],
     this.actions = const [],
     this.name = 'Campus member',
@@ -41,275 +40,197 @@ class CampusShell extends StatelessWidget {
   final Widget child;
   final VoidCallback onLogout;
   final VoidCallback? onProfile;
-  final ValueChanged<HomeSection>? onHomeSection;
-  final VoidCallback? onHomeRefresh;
   final bool admin, limited, scroll;
 
-  Widget sidebar(BuildContext context) => Material(
-    color: CampusColors.surface,
-    child: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        children: [
-          const Align(alignment: Alignment.centerLeft, child: CampusBrand()),
-          if (admin) ...[
-            const SizedBox(height: 16),
-            const Text('ADMINISTRATION', style: HomeStyle.eyebrow),
-          ],
-          const SizedBox(height: 24),
-          for (final d in destinations)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                minTileHeight: 48,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                leading: Icon(d.icon, size: 22),
-                title: Text(
-                  d.label,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+  Widget navigation(BuildContext context, {bool drawer = false}) {
+    void activate(VoidCallback action) {
+      if (drawer) Navigator.pop(context);
+      action();
+    }
+
+    Widget tile(CampusDestination d) => ListTile(
+      selected:
+          d.selected &&
+          (!destinations.contains(d) || !secondary.any((s) => s.selected)),
+      selectedTileColor: JournalTokens.selected,
+      textColor: Colors.white,
+      selectedColor: Colors.white,
+      iconColor: Colors.white70,
+      leading: Icon(d.icon, color: d.selected ? JournalTokens.highlight : null),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+      minLeadingWidth: 24,
+      horizontalTitleGap: 10,
+      title: Text(
+        d.label,
+        maxLines: MediaQuery.textScalerOf(context).scale(16) > 22 ? null : 1,
+        overflow: MediaQuery.textScalerOf(context).scale(16) > 22
+            ? null
+            : TextOverflow.ellipsis,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+      minTileHeight: 48,
+      onTap: () => activate(d.onTap),
+    );
+    return Material(
+      color: JournalTokens.sidebar,
+      child: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+          children: [
+            Row(
+              children: [
+                Container(
+                  color: Colors.white,
+                  padding: const EdgeInsets.all(3),
+                  child: Image.asset(
+                    HomeStyle.logo,
+                    width: 32,
+                    height: 38,
+                    fit: BoxFit.contain,
+                    semanticLabel: 'Riphah International University, Sahiwal',
                   ),
                 ),
-                selected: d.selected,
-                onTap: () {
-                  if (Scaffold.maybeOf(context)?.isDrawerOpen ?? false) {
-                    Navigator.pop(context);
-                  }
-                  d.onTap();
-                },
-              ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    'CampConnect',
+                    style: HomeStyle.heading(25, color: Colors.white),
+                  ),
+                ),
+              ],
             ),
-          if (secondary.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            const Text(
-              'DISCOVER',
-              style: TextStyle(
-                fontSize: 10,
-                color: campusMuted,
-                fontWeight: FontWeight.w600,
+            if (admin)
+              const Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: Text(
+                  'Administration',
+                  style: TextStyle(color: Colors.white),
+                ),
               ),
+            const SizedBox(height: JournalTokens.gap),
+            ...destinations.map(tile),
+            if (secondary.isNotEmpty) const Divider(color: Colors.white30),
+            ...secondary.map(tile),
+            const Divider(color: Colors.white30),
+            ListTile(
+              key: const ValueKey('account-profile'),
+              textColor: Colors.white,
+              iconColor: Colors.white,
+              title: Text(name),
+              subtitle: Text(
+                role,
+                style: const TextStyle(color: Colors.white70),
+              ),
+              onTap: onProfile == null ? null : () => activate(onProfile!),
             ),
-            const SizedBox(height: 12),
-            for (final d in secondary)
-              ListTile(
-                leading: Icon(d.icon, size: 20),
-                title: Text(d.label, style: const TextStyle(fontSize: 13)),
-                onTap: () {
-                  if (Scaffold.maybeOf(context)?.isDrawerOpen ?? false) {
-                    Navigator.pop(context);
-                  }
-                  d.onTap();
-                },
-              ),
+            if (onProfile == null)
+              tile(CampusDestination('Log out', Icons.logout, onLogout)),
           ],
-          const Divider(height: 40),
-          ListTile(
-            key: const ValueKey('account-profile'),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            leading: MemberAvatar(name, radius: 18),
-            title: Text(
-              name,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-            ),
-            subtitle: Text(
-              role,
-              style: const TextStyle(fontSize: 11, color: campusMuted),
-            ),
-            trailing: onProfile == null
-                ? null
-                : const Icon(Icons.chevron_right, size: 18),
-            onTap: onProfile == null
-                ? null
-                : () {
-                    if (Scaffold.maybeOf(context)?.isDrawerOpen ?? false) {
-                      Navigator.pop(context);
-                    }
-                    onProfile!();
-                  },
-          ),
-          if (onProfile == null) ...[
-            const SizedBox(height: 12),
-            TextButton.icon(
-              onPressed: onLogout,
-              icon: const Icon(Icons.logout, size: 18),
-              label: const Text('Log out'),
-            ),
-          ],
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
-  Widget memberNavigation(double width, int selected) => SafeArea(
-    top: false,
-    child: NavigationBar(
-      selectedIndex: selected < 0 ? 0 : selected,
-      onDestinationSelected: (i) => destinations[i].onTap(),
-      destinations: [
-        for (final d in destinations)
-          NavigationDestination(
-            icon: Icon(d.icon),
-            label: width < 360 && d.label == 'Communities' ? 'Groups' : d.label,
-            tooltip: d.label,
-          ),
-      ],
-    ),
-  );
+  Widget memberNavigation(BuildContext context, double width, int selected) =>
+      SafeArea(
+        top: false,
+        child: NavigationBar(
+          labelBehavior: MediaQuery.textScalerOf(context).scale(16) >= 26
+              ? NavigationDestinationLabelBehavior.alwaysHide
+              : NavigationDestinationLabelBehavior.alwaysShow,
+          selectedIndex: selected < 0 ? 0 : selected,
+          onDestinationSelected: (i) => destinations[i].onTap(),
+          destinations: [
+            for (final d in destinations)
+              NavigationDestination(
+                icon: Icon(d.icon),
+                label: width < 360 && d.label == 'Communities'
+                    ? 'Groups'
+                    : d.label,
+                tooltip: d.label,
+              ),
+          ],
+        ),
+      );
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
-      final desktop = c.maxWidth >= 1100;
-      final rail = c.maxWidth >= 700 && !desktop && !limited;
+      final desktop = c.maxWidth >= JournalTokens.wide;
+      final rail = c.maxWidth >= JournalTokens.compact && !desktop && !limited;
       final showSidebar = desktop && !limited;
+      final drawer = !limited && !showSidebar && !rail;
+      final railItems = [...destinations, ...secondary];
+      final railIndex = railItems.lastIndexWhere((d) => d.selected);
       final selected = destinations.indexWhere((d) => d.selected);
       final body = scroll
           ? SingleChildScrollView(
               key: PageStorageKey('workspace-$title'),
-              padding: EdgeInsets.all(desktop ? 32 : 20),
+              padding: EdgeInsets.all(desktop ? 24 : 16),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1200),
+                  constraints: const BoxConstraints(
+                    maxWidth: JournalTokens.workspaceWidth,
+                  ),
                   child: child,
                 ),
               ),
             )
           : child;
-      final onSection = onHomeSection;
-      if (onSection != null) {
-        // Keep the approved full-width Home masthead and all workspace routes.
-        final inlineLinks =
-            c.maxWidth >= 950 &&
-            MediaQuery.textScalerOf(context).scale(16) <= 21;
-        final menuItems = [
-          if (desktop) ...destinations.where((d) => !d.selected),
-          ...secondary,
-        ];
-        return Scaffold(
-          backgroundColor: HomeStyle.paper,
-          body: SafeArea(
-            bottom: false,
-            child: Column(
-              children: [
-                Material(
-                  color: HomeStyle.card,
-                  shape: const Border(
-                    bottom: BorderSide(color: HomeStyle.line),
-                  ),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1264),
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: desktop ? 36 : 12,
-                          vertical: 6,
-                        ),
-                        child: Row(
-                          children: [
-                            const Expanded(
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: CampusBrand(),
-                              ),
-                            ),
-                            if (inlineLinks)
-                              for (final section in HomeSection.values)
-                                TextButton(
-                                  onPressed: () => onSection(section),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: HomeStyle.navy,
-                                  ),
-                                  child: Text(section.label),
-                                ),
-                            ...actions,
-                            if (desktop && onProfile != null)
-                              IconButton(
-                                tooltip: 'Open profile',
-                                onPressed: onProfile,
-                                icon: MemberAvatar(
-                                  name,
-                                  radius: 17,
-                                  backgroundColor: HomeStyle.tint,
-                                  foregroundColor: HomeStyle.navy,
-                                ),
-                              ),
-                            PopupMenuButton<VoidCallback>(
-                              tooltip: 'Account and shortcuts',
-                              icon: const Icon(Icons.more_horiz),
-                              onSelected: (action) => action(),
-                              itemBuilder: (_) => [
-                                if (c.maxWidth < 700 && onHomeRefresh != null)
-                                  PopupMenuItem(
-                                    value: onHomeRefresh,
-                                    child: const Text('Refresh overview'),
-                                  ),
-                                for (final d in menuItems)
-                                  PopupMenuItem(
-                                    value: d.onTap,
-                                    child: Text(d.label),
-                                  ),
-                                if (!desktop && onProfile != null)
-                                  PopupMenuItem(
-                                    value: onProfile,
-                                    child: const Text('Profile'),
-                                  ),
-                                if (onProfile == null)
-                                  PopupMenuItem(
-                                    value: onLogout,
-                                    child: const Text('Log out'),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(child: body),
-              ],
-            ),
-          ),
-          bottomNavigationBar: desktop
-              ? null
-              : NavigationBarTheme(
-                  data: NavigationBarTheme.of(context).copyWith(
-                    indicatorColor: HomeStyle.tint,
-                    backgroundColor: HomeStyle.card,
-                  ),
-                  child: memberNavigation(c.maxWidth, selected),
-                ),
-        );
-      }
       return Scaffold(
-        drawer: admin && !showSidebar && !rail
+        drawer: drawer
             ? Drawer(
                 child: Builder(
-                  builder: (drawerContext) => sidebar(drawerContext),
+                  builder: (drawerContext) =>
+                      navigation(drawerContext, drawer: true),
                 ),
               )
             : null,
         body: Row(
           children: [
             if (showSidebar)
-              SizedBox(width: admin ? 240 : 232, child: sidebar(context)),
+              SizedBox(
+                width: admin
+                    ? JournalTokens.adminSidebarWidth
+                    : JournalTokens.sidebarWidth,
+                child: navigation(context),
+              ),
             if (rail)
               NavigationRail(
                 scrollable: true,
-                selectedIndex: selected < 0 ? 0 : selected,
-                onDestinationSelected: (i) => destinations[i].onTap(),
-                labelType: NavigationRailLabelType.all,
+                selectedIndex: railIndex < 0 ? null : railIndex,
+                onDestinationSelected: (i) => railItems[i].onTap(),
+                backgroundColor: JournalTokens.sidebar,
+                indicatorColor: JournalTokens.selected,
+                selectedIconTheme: const IconThemeData(
+                  color: JournalTokens.highlight,
+                ),
+                unselectedIconTheme: const IconThemeData(color: Colors.white70),
+                leading: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: JournalTokens.surface,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Image.asset(
+                        HomeStyle.logo,
+                        width: 35,
+                        height: 39,
+                        fit: BoxFit.contain,
+                        semanticLabel: 'Riphah Sahiwal',
+                      ),
+                    ),
+                  ),
+                ),
+                minWidth: JournalTokens.rail,
+                labelType: NavigationRailLabelType.none,
                 destinations: [
-                  for (final d in destinations)
+                  for (final d in railItems)
                     NavigationRailDestination(
-                      icon: Icon(d.icon),
+                      icon: Tooltip(message: d.label, child: Icon(d.icon)),
                       label: Text(d.label),
                     ),
                 ],
@@ -319,10 +240,12 @@ class CampusShell extends StatelessWidget {
                 children: [
                   AppBar(
                     automaticallyImplyLeading: false,
-                    leading: admin && !showSidebar && !rail
+                    leading: drawer
                         ? Builder(
                             builder: (c) => IconButton(
-                              tooltip: 'Open administration navigation',
+                              tooltip: admin
+                                  ? 'Open administration navigation'
+                                  : 'Open campus navigation',
                               onPressed: () => Scaffold.of(c).openDrawer(),
                               icon: const Icon(Icons.menu),
                             ),
@@ -348,10 +271,10 @@ class CampusShell extends StatelessWidget {
                               ),
                             ],
                           ),
-                    toolbarHeight: desktop ? 80 : 64,
+                    toolbarHeight: 56,
                     actions: [
                       ...actions,
-                      if (!showSidebar)
+                      if (limited || admin && rail)
                         PopupMenuButton<String>(
                           tooltip: 'Account and shortcuts',
                           onSelected: (v) {
@@ -401,7 +324,7 @@ class CampusShell extends StatelessWidget {
         ),
         bottomNavigationBar: admin || showSidebar || rail || limited
             ? null
-            : memberNavigation(c.maxWidth, selected),
+            : memberNavigation(context, c.maxWidth, selected),
       );
     },
   );

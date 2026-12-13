@@ -1,3 +1,4 @@
+import {allowed} from './community_governance.mjs';
 import { CampusError, db, Timestamp } from './database.mjs';
 
 const millis = (v) => v?.toMillis?.() ?? null;
@@ -86,17 +87,18 @@ export async function getHomeOverview(r) {
       );
     }),
     section('communities', async () => {
+      // The production overview already gets its feed from campus_home_feed.
+      if (r.data?.contextOnly === true) return;
       const memberships = await db.collection(`accounts/${uid}/memberships`).orderBy('joinedAt', 'desc')
         .limit(12).get();
       await Promise.all(memberships.docs.map(async (member) => {
         const c = await db.doc(`communities/${member.id}`).get();
-        if (c.data()?.status !== 'Active') return;
-        const posts = await c.ref.collection('posts').where('status', '==', 'Published').orderBy(
-          'createdAt',
-          'desc',
-        ).limit(2).get();
-        for (const p of posts.docs) {
-          const v = p.data();
+        if (c.data()?.status !== 'Active' || !await allowed(uid,member.id)) return;
+        const posts = await db.accountQuery(`select r.data from campus_private.community_posts p
+          join public.campus_records r on r.collection='communities/'||p.community_id||'/posts' and r.id=p.id
+          where p.community_id=$1 and p.state='Published' and campus_private.community_access($2,p.community_id,true)
+          order by p.created_ms desc nulls last,p.id limit 2`,[c.id,uid]);
+        for (const {data:v} of posts) {
           result.activity.push({
             kind: 'community',
             id: c.id,
@@ -104,7 +106,7 @@ export async function getHomeOverview(r) {
             subtitle: v.content?.slice(0, 240) || v.title || (v.photoPaths?.length ?
               (v.photoPaths.length === 1 ? 'Shared a photo' : `Shared ${v.photoPaths.length} photos`) : ''),
             authorName: v.authorName,
-            createdAt: millis(v.createdAt),
+            createdAt: Number(v.createdAt),
           });
         }
       }));
@@ -160,7 +162,7 @@ export async function getHomeOverview(r) {
         .limit(6).get();
       if (bookmarks.empty) return;
       const rows = await db.getAll(...bookmarks.docs.map((d) => db.doc(`resources/${d.id}`)));
-      result.saved = rows.filter((d) => d.data()?.status === 'Published').map((d) => ({
+      result.saved = rows.filter((d) => ['Published','Under Review'].includes(d.data()?.status)).map((d) => ({
         kind: 'resource',
         id: d.id,
         title: d.data().title,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'member_home_style.dart';
+import 'journal_tokens.dart';
 
 /// Shared colors for navigation, actions, reading surfaces and feedback.
 abstract final class CampusColors {
@@ -9,25 +10,27 @@ abstract final class CampusColors {
   static const apricot = HomeStyle.gold;
   static const onApricot = Color(0xFF653719);
   static const surface = HomeStyle.card;
-  static const positive = Color(0xFF226449);
+  static const positive = JournalTokens.success;
   static const positiveBackground = Color(0xFFE3F3E9);
   static const background = HomeStyle.paper;
   static const muted = HomeStyle.muted;
   static const line = HomeStyle.line;
   static const tint = HomeStyle.tint;
-  static const danger = Color(0xFFB42318);
+  static const danger = JournalTokens.error;
   static const dangerBackground = Color(0xFFFEF0EF);
-  static const warning = Color(0xFF8A5700);
+  static const warning = JournalTokens.warning;
   static const warningBackground = Color(0xFFFFF5DD);
 }
 
 ThemeData campusTheme() {
   const shape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(6)),
+    borderRadius: BorderRadius.all(
+      Radius.circular(JournalTokens.controlRadius),
+    ),
   );
   const border = OutlineInputBorder(
     borderRadius: BorderRadius.all(Radius.circular(10)),
-    borderSide: BorderSide(color: CampusColors.line),
+    borderSide: BorderSide(color: JournalTokens.outline),
   );
   TextStyle type(double size, FontWeight weight, {Color? color}) => TextStyle(
     fontFamily: 'Inter',
@@ -38,6 +41,7 @@ ThemeData campusTheme() {
   );
   return ThemeData(
     useMaterial3: true,
+    focusColor: JournalTokens.focus.withValues(alpha: .22),
     fontFamily: 'Inter',
     scaffoldBackgroundColor: CampusColors.background,
     colorScheme: ColorScheme.fromSeed(
@@ -45,15 +49,16 @@ ThemeData campusTheme() {
       primary: CampusColors.primary,
       primaryContainer: CampusColors.tint,
       onPrimaryContainer: CampusColors.primary,
-      secondary: CampusColors.primary,
-      onSecondary: Colors.white,
+      secondary: JournalTokens.accent,
+      onSecondary: Colors.black,
       secondaryContainer: CampusColors.apricot,
       onSecondaryContainer: CampusColors.onApricot,
       onPrimary: Colors.white,
       surface: CampusColors.surface,
       onSurface: CampusColors.ink,
       onSurfaceVariant: CampusColors.muted,
-      outline: CampusColors.line,
+      outline: JournalTokens.outline,
+      outlineVariant: JournalTokens.line,
       error: CampusColors.danger,
       errorContainer: CampusColors.dangerBackground,
     ),
@@ -99,7 +104,7 @@ ThemeData campusTheme() {
       border: border,
       enabledBorder: border,
       focusedBorder: border.copyWith(
-        borderSide: const BorderSide(color: CampusColors.primary, width: 2),
+        borderSide: const BorderSide(color: JournalTokens.focus, width: 2),
       ),
       errorBorder: border.copyWith(
         borderSide: const BorderSide(color: CampusColors.danger),

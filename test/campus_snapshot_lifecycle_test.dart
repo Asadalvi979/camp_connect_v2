@@ -52,6 +52,38 @@ void main() {
   });
 
   testWidgets(
+    'foreground resume rereads once after the background fallback pauses',
+    (tester) async {
+      final group = _Group();
+      final snapshots = group.snapshots();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StreamBuilder<CampusRecord>(
+            stream: snapshots,
+            builder: (_, value) => Text('Revision ${value.data?['revision']}'),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Revision 1'), findsOneWidget);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump(const Duration(seconds: 65));
+      expect(group.reads, 1);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
+      expect(find.text('Revision 2'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 65));
+      expect(group.reads, 2);
+    },
+  );
+
+  testWidgets(
     'a cached community stream refreshes when its header scrolls back into view',
     (tester) async {
       final group = _Group();

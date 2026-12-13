@@ -69,3 +69,27 @@ A future approved inventory must enumerate every distinct collection template an
 The target keeps notifications.is_read alongside nullable read_at to represent legacy flags even when the original instant is unknown. For source notifications, actorId/type/targetId/title/body become restricted lineage plus a freshly checked safe summary and event reference. Preserve history without re-delivering it. Map project discussion authorId/content/createdAt to project_messages.sender/body/created_at. Use Auth or reliably recorded account creation evidence for accounts.created_at and the trusted confirmation route for email_kind. Where a mandatory target fact or initial review snapshot is missing, retain the source in quarantine or a restricted compatibility view until verified; do not fill in a historical field with a default.
 
 **Conversion evidence.** The legacy [Timestamp adapter](../supabase/functions/campus/database.mjs) serializes milliseconds since the Unix epoch, including fields ending in At and the explicitly listed timestamp/applicationDeadline/startsAt. Convert evidenced numeric instants to timestamptz in UTC with millisecond precision. Interpret independently evidenced offset-bearing strings with their explicit offset. Never guess seconds versus milliseconds, local timezone, missing timestamps or date-only boundaries. Unknown values go to the ledger. Validate strict integers, including legacy four-digit graduation-year strings, and bounded array elements before conversion. Preserve zero, false, NULL and absent keys distinctly in lineage. Split free-text skills or roles only when a documented source encoding or owner-reviewed mapping makes the boundaries unambiguous. Keep all source digests with the mapping revision and compare sampled round-trip values in addition to row counts.
+
+## Phase 07 account workflows
+
+Apply the Phase 07 migrations in timestamp order after Phase 04 identity. Confirm the named local target and compare every existing migration byte before staging a new file. Rehearse from a seeded pre-identity copy and separately reconstruct from empty. Compare UUIDs, CMS owners, held collisions, relationships and acknowledged edits. The second migration aligns the applicant-facing release reason with its canonical protected copy. The third confines downloads to the authorized server. On a failed rehearsal, stop promotion and preserve the failed copy for diagnosis. Production recovery requires an authorized backup and reconciliation of post-cutover writes. Reverting the application to an older profile writer can republish hidden values, so keep the protected writer and Storage policy together. [Phase 07 qualification](CampConnect_Phase_07_Completion_Report.md#18-database-migrations-and-reconciliation)
+
+## Phase 08 academic management
+
+Apply the four Phase 08 files in migration order after Phase 07. Retain exact original labels and Auth identifiers, including ambiguous labels, without populating a verified assignment. The rehearsal compares seven historical identities, four held mappings, nine related/audit records and the pre-existing announcement targeting. It asserts zero seeded catalog rows and zero inferred assignments after cutover. Correct invalid catalog changes with a forward edit or deactivation and audit reason. Preserve the audit and lineage tables throughout recovery. [Catalog stewardship and reconciliation](Phase08/Catalog_operations.md)
+
+## Phase 08.1 structured registration
+
+Apply 202612120008 and 009 forward. No original claims, Auth UUIDs or memberships are rewritten. campus_private.cms_reconciliation classifies controlled ledger and held-lineage rows; cms_origins remains empty for existing registrations. Reconcile unresolved collisions through the authorized identity process. [CMS-01 requirements amendment](Phase08A/CMS_Amendment.md)
+
+## Phase 09 community evidence
+
+Clean construction applied twenty migrations, including department eligibility, permission-checked discussion counts, optional post categories and private Admin artwork. A separate rollback and cutover rehearsal retained historical identities, relationship records and an acknowledged write. Never infer a department or private approval from a legacy label. [Phase 09 report](CampConnect_Phase_09_Completion_Report.md)
+
+## Phase 10 · Home and discovery
+
+The forward, read-only projection migration follows 202612130004. It adds an index and functions over existing data without duplicating or rewriting posts. The named local upgrade and clean reconstruction each verified all 21 migrations. The historical rehearsal passed six rollback and reconciliation groups, including twelve existing community records and an acknowledged write. [Phase 10 report](CampConnect_Phase_10_Completion_Report.md)
+
+## Phase 11 · Managed academic resources
+
+The two Phase 11 migrations preserve the original resource JSON in a private reconciliation register before rewriting the discovery projection to permitted fields. A separate private register retains historical reports whose snapshots contained URLs. No external reference is fetched. A historical listing can retain its identity, owner and readable academic context without obtaining a managed file. An eligible owner must select a real replacement and submit the current structured form. The guarded historical rehearsal verifies five classifications and transactional rollback. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)

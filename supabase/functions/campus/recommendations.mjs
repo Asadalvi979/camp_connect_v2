@@ -1,3 +1,4 @@
+import {allowed} from './community_governance.mjs';
 import { CampusError, db, Timestamp } from './database.mjs';
 
 const kinds = ['resource', 'project', 'community', 'mentor'];
@@ -128,13 +129,13 @@ export async function getRecommendations(r) {
   }
   await Promise.all([
     section('resource', async () => {
-      const q = await db.collection('resources').where('status', '==', 'Published').orderBy(
+      const q = await db.collection('resources').where('status','in',['Published','Under Review']).orderBy(
         'createdAt',
         'desc',
       ).limit(40).get();
       for (const d of q.docs) {
         const v = d.data();
-        if (v.authorId === uid || saved.has(d.id) || !v.url) continue;
+        if (v.authorId === uid || saved.has(d.id) || v.fileAvailable !== true) continue;
         add('resource', d.id, v, {
           title: v.title,
           subtitle: v.subject || v.course,
@@ -165,7 +166,7 @@ export async function getRecommendations(r) {
       const q = await db.collection('communities').where('status', '==', 'Active').limit(40).get();
       for (const d of q.docs) {
         const v = d.data();
-        if (joined.has(d.id)) continue;
+        if (joined.has(d.id) || !await allowed(r.auth.uid,d.id,false)) continue;
         add('community', d.id, v, {
           title: v.name,
           subtitle: String(v.description || '').slice(0, 180),

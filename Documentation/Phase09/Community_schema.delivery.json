@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "49f907eb-9011-4ee7-ad51-df5686ae41df",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "/tmp/cc09resume/erd.json",
+  "output": "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/Documentation/Phase09/Community_schema.html",
+  "specification": {
+    "sha256": "60b48b1bd9f183297f04315ffee4e76734c4024a671313501ea2ed031d8c6cef",
+    "bytes": 5069
+  },
+  "artifact": {
+    "sha256": "ddd807853665fb991f39899a8b774d7df0b30cabe9af4f5f2aec01d257937d05",
+    "bytes": 965769
+  }
+}

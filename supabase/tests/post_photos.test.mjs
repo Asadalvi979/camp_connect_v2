@@ -1,3 +1,4 @@
+import {configureCommunityMedia} from '../functions/campus/community_media.mjs';
 import test from 'node:test';
 import { assert, db, denied, digest, ok, sql, user } from './database.mjs';
 
@@ -10,6 +11,7 @@ test('post photo publication, storage policies, replay, moderation and cleanup',
   const author = await user('Author'), reader = await user('Reader'), admin = await user('Moderator', 'Active', true);
   const suspended = await user('Suspended', 'Suspended');
   const group = 'photo-club';
+  await sql.query("insert into campus_private.community_scopes(id,audience,privacy,active) values($1,'Campus','General',true)",[group]);
   await db.doc('communities/' + group).set({status:'Active',name:'Photo club'});
   await ok('setCommunityMembership', author, {communityId:group,join:true});
   const as = (person, statement, args) => sql.transaction(async tx => {
@@ -17,8 +19,10 @@ test('post photo publication, storage policies, replay, moderation and cleanup',
     await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[person.uid]);
     return (await tx.query(statement,args)).rows;
   });
+  const pixels=['iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGYBAAAOAAgq0OO4AAAAAElFTkSuQmCC', 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPQZWYBAACVADWDejZBAAAAAElFTkSuQmCC', 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOIYmYBAAEcAGLjYl8LAAAAAElFTkSuQmCC', 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNoZ2YBAAGjAI+BDfdsAAAAAElFTkSuQmCC', 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPYwswCAAIqALwNCs5gAAAAAElFTkSuQmCC', 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN4yMwCAAKxAOmSKaIuAAAAAElFTkSuQmCC'].map(p=>Buffer.from(p,'base64'));
+  configureCommunityMedia(async path=>pixels.find(p=>path.endsWith(digest(p)+'.png')));
   const pathsFor = op => Array.from({length:6},(_,i) =>
-    `${group}/${digest(author.uid+':'+op)}/${author.uid}/${digest(String(i))}.png`);
+    `${group}/${digest(author.uid+':'+op)}/${author.uid}/${digest(pixels[i])}.png`);
   const metadata = JSON.stringify({mimetype:'image/png',size:12000});
   const upload = (person,path,meta=metadata) => as(person,
     'insert into storage.objects(bucket_id,name,owner_id,metadata) values($1,$2,$3,$4)',[bucket,path,person.uid,meta]);
@@ -41,6 +45,8 @@ test('post photo publication, storage policies, replay, moderation and cleanup',
   assert.deepEqual((await ref.get()).data().photoPaths,photos);
   assert.deepEqual(await ok('publishPhotoPost',author,data('five',photos)),published);
   await denied('publishPhotoPost',author,data('five',[photos[1]]),'ALREADY_EXISTS');
+  assert.equal((await read(reader,photos[0])).length,0);
+  await ok('setCommunityMembership',reader,{communityId:group,join:true});
   assert.equal((await read(reader,photos[0])).length,1);
   assert.equal((await read(suspended,photos[0])).length,0);
   assert.equal((await discard(author,photos[0])).length,0);
@@ -64,10 +70,10 @@ test('post photo publication, storage policies, replay, moderation and cleanup',
   await ok('reportPost',reader,{communityId:group,postId:published.postId,reason:'Other'});
   const report = (await db.collection('reports').get()).docs[0];
   assert.deepEqual(report.data().photoPaths,photos);
-  await ok('moderatePost',admin,{reportId:report.id,decision:'remove'});
+  await ok('moderatePost',admin,{reportId:report.id,decision:'remove',reason:'Reviewed post'});
   assert.equal((await read(reader,photos[0])).length,0);
   assert.equal((await read(author,photos[0])).length,0);
   assert.deepEqual(new Set(await db.unusedPostPhotos()),new Set([...photos,staged]));
-  await db.doc('communities/'+group).update({status:'Archived'});
+  await ok('communityStatus',admin,{communityId:group,status:'Archived',revision:1,reason:'Archive synthetic group'});
   assert.equal((await read(reader,single)).length,0);
 });

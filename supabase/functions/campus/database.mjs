@@ -171,8 +171,8 @@ let driver;
 const scope = new AsyncLocalStorage();
 const current = () => scope.getStore() || driver;
 
-const adminActions = new Set(['assignReview','releaseCms','setMemberStatus','reviewAlumni','saveAnnouncement',
-  'moderatePost','moderateResource','moderateProject','moderateMessage','createCommunity']);
+const adminActions = new Set(['graduationQueue','reviewGraduation','assignReview','releaseCms','setMemberStatus','reviewAlumni','saveAnnouncement',
+  'moderatePost','moderateResource','moderateProject','moderateMessage','createCommunity','updateCommunity','communityStatus','decideMembership','communityInviteCandidates','reviewSuggestion']);
 export async function dispatch(actions, name, auth, data) {
   for (let attempt=1;;attempt++) {
     try {
@@ -181,7 +181,8 @@ export async function dispatch(actions, name, auth, data) {
         if(a?.status==='Active' && !a.fresh) throw new CampusError('unauthenticated','Sign in again to renew account access.');
         const admin = a?.role === 'Admin' && a.status === 'Active';
         const member = ['Student','Alumni'].includes(a?.role) && a.status === 'Active';
-        if (name !== 'registerAccount' && name !== 'resubmitAlumni' && name !== 'markNotificationsRead' && !(adminActions.has(name) ? admin : member)) {
+        const caseAccess = ['reviewDetail','saveIdentityFile','readIdentityFile'].includes(name) && a && (member || admin || (a.role==='Alumni' && ['Pending Admin Review','Rejected','Needs Information'].includes(a.status)));
+        if (!(name==='communityGovernance' && admin) && !caseAccess && name !== 'registerAccount' && name !== 'resubmitAlumni' && name !== 'markNotificationsRead' && !(adminActions.has(name) ? admin : member)) {
           throw new CampusError('permission-denied','Current account access does not allow this action.');
         }
         return actions.get(name)({auth:{...auth,epoch:Number(a?.epoch),token:{admin}},data});
@@ -220,6 +221,7 @@ export const db = {
       order by o.created_at limit 25`);
     return rows.map(row => row.name);
   },
+  accountQuery(sql,values=[]) { return current().query(sql,values); },
   async identityCommand(name, values) {
     const signatures = { register_identity: '$1::uuid,$2::text::jsonb', change_identity:'$1::uuid,$2::uuid,$3,$4::bigint,$5::text::jsonb' };
     if (!Object.hasOwn(signatures,name)) throw new Error('Unknown identity command');

@@ -28,3 +28,9 @@ Read the relevant installed `SKILL.md` before matching work. Names below identif
 | Emil Kowalski collection, including `emil-design-eng`, `gestures`, `review-animations` and `animation-performance` | Interaction quality, interruptibility, gesture behavior and motion review. Translate observations into Flutter semantics and measure on the supported target. |
 
 Use the SRS for product choices. HTML/CSS/React, Expo, web hero layouts and DOM assumptions have no automatic application to Flutter. Third-party skill installation, updates and hooks require authorization.
+
+## Production design governance
+
+Use `lib/design/journal_tokens.dart` and `campusTheme()` for Academic Journal colors, borders, spacing, control targets, motion, widths and typography. Body and controls use Inter. Editorial headings use Liberation Serif. Preserve the aspect of the campus crest. Keep Student and Alumni in the identity-gated CampusShell. Use five compact destinations below 680, a rail through 1119 and a labelled sidebar from 1120. At 1280 consider a Home support column when content and text scale fit. Keep Admin separate. Preview entry points and samples belong to design history.
+
+Use CommunityPostCard and PostPhotoCarousel for compatible authorized surfaces. Keep upload order, contained images, manual paging and scoped keyboard controls. Qualify private image delivery against R1 before extending it. Route completed and failed operations through DraftEditor and trusted receipts. Reuse the existing theme and Material control variants, retain 48-pixel action targets, and verify keyboard, 200% text, reduced motion, mobile and wide layouts when changing these components. [Design system](Documentation/DESIGN.md)

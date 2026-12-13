@@ -7,7 +7,9 @@
     "demo": "node local-demo.mjs"
   },
   "dependencies": {
-    "postgres": "3.4.7"
+    "pdf-lib": "1.17.1",
+    "postgres": "3.4.7",
+    "saxes": "6.0.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.3.16",

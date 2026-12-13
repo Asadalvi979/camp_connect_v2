@@ -1,0 +1,5 @@
+Development notice · dev-terms-1
+
+CampConnect is being tested with synthetic accounts in a local environment. Registration records acceptance of this version and the Community Guidelines version displayed alongside it.
+
+The university has not approved terms for a live service. The project owner must supply and approve the institutional text before public registration opens.

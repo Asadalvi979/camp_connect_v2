@@ -1,3 +1,4 @@
+import {managedFixture} from './resource-fixture.mjs';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import {
@@ -44,18 +45,12 @@ test('resources', async () => {
       subject: 'x'.repeat(101),
     }, { url: 'https://drive.google.com/drive/folders/abcdefghijk123' }]
   ) await denied('saveResource', owner, { ...input, ...invalid }, 'INVALID_ARGUMENT');
-  await ok('saveResource', owner, { ...input, authorCategory: 'Admin' });
-  const ref = db.doc(`resources/${input.id}`);
-  let d = (await ref.get()).data();
-  assert.equal(d.authorCategory, 'Student');
-  assert.deepEqual(d.tags, input.tags);
-  const legacy = { ...input };
-  for (const key of ['type', 'subject', 'department', 'academicSession', 'tags']) delete legacy[key];
-  await ok('saveResource', owner, legacy);
-  d = (await ref.get()).data();
-  assert.equal(d.subject, input.subject);
-  assert.deepEqual(d.tags, input.tags);
-  await denied('saveResource', reader, input, 'PERMISSION_DENIED');
+  await denied('saveResource',owner,input,'INVALID_ARGUMENT');
+  const {id,record}=await managedFixture(owner,'Testing notes');
+  input.id=id;
+  assert.equal(record.authorCategory,'Student');
+  assert.equal(record.url,undefined);
+  assert.equal(record.semester,4);
   await denied('setResourceSaved', inactive, { id: input.id, saved: true }, 'PERMISSION_DENIED');
   await denied('setResourceSaved', reader, { id: input.id, saved: 'yes' }, 'INVALID_ARGUMENT');
   await ok('setResourceSaved', reader, { id: input.id, saved: true });
@@ -66,19 +61,19 @@ test('resources', async () => {
   await checkWriteDenied(reader, `${bookmark}`);
   let saved = await ok('listSavedResources', reader, {});
   assert.equal(saved.resources.length, 1);
-  assert.equal(saved.resources[0].subject, input.subject);
+  assert.equal(saved.resources[0].subject, record.subject);
   assert.equal((await ok('listSavedResources', outsider, {})).resources.length, 0);
   const profile = await ok('getResourceAuthor', reader, { id: input.id });
   assert.equal(profile.name, 'Owner');
-  assert.equal(profile.bio, 'Public bio');
+  assert.equal(profile.bio, '');
   assert.equal(profile.email, undefined);
   assert.equal(profile.cmsId, undefined);
   await ok('reportResource', reader, { id: input.id, reason: 'Broken link: file was deleted.' });
   const reportId = createHash('sha256').update(`resource:${reader.uid}:${input.id}`).digest('hex');
-  await ok('moderateResource', admin, { reportId, decision: 'dismiss' });
+  await ok('moderateResource', admin, { reportId, decision: 'dismiss', reason:'Reviewed' });
   await ok('reportResource', reader, { id: input.id, reason: 'Access denied: permissions changed.' });
   assert.equal((await db.doc(`reports/${reportId}`).get()).data().status, 'Open');
-  await ok('removeResource', owner, { id: input.id });
+  await ok('removeResource', owner, { id: input.id,expectedRevision:record.revision });
   saved = await ok('listSavedResources', reader, {});
   assert.deepEqual(saved.resources, [{ id: input.id, unavailable: true }]);
   await denied('getResourceAuthor', reader, { id: input.id }, 'NOT_FOUND');

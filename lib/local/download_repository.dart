@@ -29,6 +29,42 @@ extension DownloadRepository on LocalAccount {
     return items;
   }
 
+  Future<Uint8List?> readVerifiedCopy(
+    String resource,
+    String version,
+    String digest,
+    int size,
+  ) => _transaction((tx) async {
+    final rows = await tx.query(
+      'downloads',
+      where: "g=? AND resource=? AND version=? AND state='available' AND digest=? AND size=?",
+      whereArgs: [generation, resource, version, digest, size],
+    );
+    if (rows.isEmpty) return null;
+    final bytes = await _database.media.read(generation, digest);
+    if (bytes != null && bytes.length == size && checksum(bytes) == digest) {
+      return bytes;
+    }
+    await tx.update(
+      'downloads',
+      {'state': 'missing', 'updated': nowMs},
+      where: 'g=? AND resource=? AND version=?',
+      whereArgs: [generation, resource, version],
+    );
+    return null;
+  });
+
+  Future<void> removeCopy(String resource, String version) async {
+    await _transaction(
+      (tx) => tx.delete(
+        'downloads',
+        where: 'g=? AND resource=? AND version=?',
+        whereArgs: [generation, resource, version],
+      ),
+    );
+    await _collectAfterCommit();
+  }
+
   Future<void> download(
     String resource,
     String version,

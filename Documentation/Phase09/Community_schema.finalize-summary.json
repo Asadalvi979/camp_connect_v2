@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "erd",
+  "quality": "standard",
+  "specification": {
+    "path": "/tmp/cc09resume/erd.json",
+    "sha256": "60b48b1bd9f183297f04315ffee4e76734c4024a671313501ea2ed031d8c6cef",
+    "bytes": 5069
+  },
+  "artifact": {
+    "path": "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/Documentation/Phase09/Community_schema.html",
+    "sha256": "ddd807853665fb991f39899a8b774d7df0b30cabe9af4f5f2aec01d257937d05",
+    "bytes": 965769
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/Documentation/Phase09/Community_schema.finalize.json",
+    "summaryReceipt": "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/Documentation/Phase09/Community_schema.finalize-summary.json",
+    "browserCheckReceipt": "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/Documentation/Phase09/Community_schema.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 16690,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

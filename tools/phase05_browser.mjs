@@ -74,7 +74,7 @@ try{
   assert.equal(await a.run('legacy'),'v1');
   let b=await tab();
   assert.deepEqual(await Promise.all([a.run('open','A'),b.run('open','A')]),['open','open']);
-  assert.equal(await a.run('version'),'2');pass('schema upgrade and concurrent initialization');
+  assert.equal(await a.run('version'),'3');pass('schema upgrade and concurrent initialization');
   const saves=await Promise.all([a.run('draft','0'),b.run('draft','0')]);
   assert.deepEqual(saves.sort(),['error:conflict','saved']);pass('same-owner conflicting edits preserve one revision');
   assert.deepEqual(await Promise.all([a.run('bookmark','one'),b.run('bookmark','two')]),['saved','saved']);

@@ -1,3 +1,4 @@
+import {seedSyntheticCatalog,studentSelection} from './synthetic-catalog.mjs';
 import {socketJoin,otpFor} from './transport.mjs';
 import { strict as assert } from 'node:assert';
 import { createHash, randomBytes } from 'node:crypto';
@@ -61,8 +62,16 @@ async function fixtures() {
         status,cohort:category.endsWith('Student')?category:null,details:{name:'TEST Phase 03 '+name,department:'TEST '+department}}));
     }
   }
+  // Synthetic publication replay actor has an explicitly reviewed assignment.
+  await seedSyntheticCatalog((q,v)=>sql.unsafe(q,v));
+  const {departmentId,programId,semesterId}=studentSelection();
+  await sql`insert into campus_private.academic_assignments(uid,department_id,program_id,semester_id,verified_by)
+    values(${actors.student},${departmentId},${programId},${semesterId},${actors.admin}) on conflict(uid) do nothing`;
   await record('communities','p03-private',{name:'TEST private department',status:'Active',
-    department:'TEST A',category:'Department',privacy:'Private',audience:'Department'});
+    departmentId,department:'TEST A',category:'Department',privacy:'Private',audience:'Department'});
+  // Reconcile this single owned synthetic fixture when reusing a pre-catalog stack.
+  await sql`update public.campus_records set data=data||jsonb_build_object('departmentId',${departmentId}::text)
+    where collection='communities' and id='p03-private' and data->>'name'='TEST private department'`;
   await record('accounts/'+actors.student+'/memberships','p03-private',{communityId:'p03-private'});
   // Simulate a member whose department changed after the legacy membership was created.
   await record('accounts/'+actors.moved+'/memberships','p03-private',{communityId:'p03-private'});

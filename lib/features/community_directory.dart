@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../backend/campus_backend.dart';
 import 'community_discussion.dart';
+import 'community_review.dart';
 import 'community_editor.dart';
+import 'community_composer.dart';
 import 'ui_components.dart';
 
 class CommunityDirectory extends StatefulWidget {
@@ -10,8 +12,10 @@ class CommunityDirectory extends StatefulWidget {
     super.key,
     required this.uid,
     required this.onChanged,
+    this.composerAccount,
   });
   final String uid;
+  final Map<String, dynamic>? composerAccount;
   final VoidCallback onChanged;
 
   @override
@@ -24,7 +28,43 @@ class _CommunityDirectoryState extends State<CommunityDirectory> {
   final search = TextEditingController();
   _DirectoryTab? selection;
   int visible = 12;
+  String? categoryFilter;
   String? pending;
+  Map<String, String> membershipStates = {};
+  int reviewLoad = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    refreshReviewStates();
+  }
+
+  @override
+  void didUpdateWidget(CommunityDirectory oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.uid != widget.uid) {
+      membershipStates = {};
+      memberships = memberGroups();
+      refreshReviewStates();
+    }
+  }
+
+  Future<void> refreshReviewStates() async {
+    final generation = ++reviewLoad;
+    try {
+      final result = await campusAction('communityGovernance', {});
+      if (!mounted || generation != reviewLoad) return;
+      setState(() {
+        membershipStates = {
+          for (final row in result['memberships'] as List)
+            row['communityId'] as String: row['state'] as String,
+        };
+      });
+    } on Exception {
+      // The review screen exposes retry. Joining always rechecks state on the server.
+    }
+  }
+
   late var groups = activeGroups();
   late var memberships = memberGroups();
 
@@ -58,16 +98,21 @@ class _CommunityDirectoryState extends State<CommunityDirectory> {
       pending = group.id;
     });
     try {
-      await campusAction('setCommunityMembership', {
+      final result = await campusAction('setCommunityMembership', {
         'communityId': group.id,
         'join': join,
       });
       if (!mounted) return;
       setState(() => memberships = memberGroups());
+      refreshReviewStates();
       widget.onChanged();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${join ? 'Joined' : 'Left'} ${group['name']}.'),
+          content: Text(
+            result['state'] == 'Requested'
+                ? 'Membership requested.'
+                : '${join ? 'Joined' : 'Left'} ${group['name']}.',
+          ),
         ),
       );
     } catch (e) {
@@ -90,12 +135,16 @@ class _CommunityDirectoryState extends State<CommunityDirectory> {
   Future<void> open(CampusRow group) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            CommunityDiscussion(communityId: group.id, name: group['name']),
+        builder: (_) => CommunityDiscussion(
+          communityId: group.id,
+          name: group['name'],
+          initialState: membershipStates[group.id],
+        ),
       ),
     );
     if (mounted) {
       setState(() => memberships = memberGroups());
+      refreshReviewStates();
       widget.onChanged();
     }
   }
@@ -109,7 +158,8 @@ class _CommunityDirectoryState extends State<CommunityDirectory> {
     final data = group.data();
     final metadata = [
       data['category'],
-      data['department'],
+      data['department'] ?? data['audience'],
+      data['privacy'],
     ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' · ');
     return Card(
       key: ValueKey(group.id),
@@ -129,7 +179,7 @@ class _CommunityDirectoryState extends State<CommunityDirectory> {
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
-                if (joined)
+                if (joined && data['systemDefault'] != true)
                   PopupMenuButton<String>(
                     tooltip: 'Membership options for ${data['name']}',
                     enabled: !updating,
@@ -176,12 +226,21 @@ class _CommunityDirectoryState extends State<CommunityDirectory> {
                   const StatusPill('Joined'),
                 ] else ...[
                   FilledButton.icon(
-                    onPressed: updating
+                    onPressed:
+                        updating || membershipStates[group.id] == 'Requested'
                         ? null
                         : () => changeMembership(group, true, tab),
                     icon: const Icon(Icons.add, size: 18),
                     label: Text(
-                      pending == group.id ? 'Joining…' : 'Join group',
+                      pending == group.id
+                          ? 'Saving…'
+                          : membershipStates[group.id] == 'Requested'
+                          ? 'Membership requested'
+                          : membershipStates[group.id] == 'Invited'
+                          ? 'Accept invitation'
+                          : data['privacy'] == 'Private'
+                          ? 'Request membership'
+                          : 'Join group',
                     ),
                   ),
                   TextButton(
@@ -222,11 +281,49 @@ class _CommunityDirectoryState extends State<CommunityDirectory> {
         final ids = {for (final m in mine.data!.docs) m.id};
         final all = catalog.data!.docs;
         final joined = all.where((g) => ids.contains(g.id)).toList();
+        final account = widget.composerAccount;
+        if (account != null) {
+          final eligible = joined;
+          if (eligible.isEmpty) {
+            return const EmptyPanel(
+              'No eligible communities',
+              'Join an eligible community to write a post.',
+            );
+          }
+          return Column(
+            children: [
+              for (final group in eligible)
+                Card(
+                  child: ListTile(
+                    title: Text(group['name']),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      final published = await openPostDraft(
+                        context,
+                        group.id,
+                        communityName: group['name'],
+                      );
+                      if (context.mounted && published == true) {
+                        Navigator.pop(context);
+                      }
+                    },
+                  ),
+                ),
+            ],
+          );
+        }
         final tab =
             selection ??
             (joined.isEmpty ? _DirectoryTab.discover : _DirectoryTab.mine);
         final query = search.text.trim().toLowerCase();
-        final inTab = tab == _DirectoryTab.mine ? joined : all;
+        final inTab = (tab == _DirectoryTab.mine ? joined : all).where(
+          (g) => categoryFilter == null || g['categoryId'] == categoryFilter,
+        );
+        final categories = {
+          for (final g in all)
+            if (g['categoryId'] is String)
+              g['categoryId'] as String: g['category'] as String,
+        };
         final matches =
             inTab
                 .where(
@@ -245,6 +342,42 @@ class _CommunityDirectoryState extends State<CommunityDirectory> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (categories.isNotEmpty)
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: categories.containsKey(categoryFilter)
+                    ? categoryFilter
+                    : null,
+                decoration: const InputDecoration(
+                  labelText: 'Filter by category',
+                ),
+                items: [
+                  const DropdownMenuItem(
+                    value: null,
+                    child: Text('All categories'),
+                  ),
+                  for (final c in categories.entries)
+                    DropdownMenuItem(value: c.key, child: Text(c.value)),
+                ],
+                onChanged: (v) => setState(() => categoryFilter = v),
+              ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(Icons.forum_outlined),
+                label: const Text('Requests and suggestions'),
+                onPressed: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const CommunityReview()),
+                  );
+                  if (mounted) {
+                    setState(() => memberships = memberGroups());
+                    refreshReviewStates();
+                  }
+                },
+              ),
+            ),
             Align(
               alignment: Alignment.centerLeft,
               child: Wrap(

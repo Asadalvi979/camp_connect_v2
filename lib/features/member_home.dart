@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../local/bookmarks.dart';
 import '../local/session.dart';
 import '../backend/campus_backend.dart';
@@ -9,6 +11,8 @@ import 'home_data_cache.dart';
 import 'home_feature_card.dart';
 import '../design/member_home_style.dart';
 import 'community_discussion.dart';
+import 'community_directory.dart';
+import '../design/journal_tokens.dart';
 import 'mentorship_sessions.dart';
 import 'mentorship.dart';
 import 'projects.dart';
@@ -23,16 +27,18 @@ class MemberHome extends StatefulWidget {
     required this.onDiscover,
     required this.onMessages,
     required this.onCommunities,
+    this.contextOnly = false,
   });
   final Map<String, dynamic> account;
   final HomeDataCache cache;
+  final bool contextOnly;
   final ValueChanged<String> onDiscover;
   final VoidCallback onMessages, onCommunities;
   @override
   MemberHomeState createState() => MemberHomeState();
 }
 
-class MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
+class MemberHomeState extends State<MemberHome> {
   Map<String, dynamic>? data;
   bool loading = false;
   String? error;
@@ -73,36 +79,49 @@ class MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) => reveal());
   }
 
+  String get cacheKey => widget.contextOnly ? 'campus-context' : 'overview';
+  StreamSubscription<void>? communityUpdates;
+  int accessRevision = 0;
+  Timer? refreshBatch;
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    data = widget.cache.peek('overview');
+
+    communityUpdates = communityAccessChanges().listen((_) {
+      if (!mounted) return;
+      accessRevision++;
+      widget.cache.invalidate(cacheKey);
+      setState(() => data = data == null ? null : {...data!, 'activity': []});
+      refreshBatch ??= Timer(const Duration(milliseconds: 80), () {
+        refreshBatch = null;
+        if (mounted && !loading) unawaited(load());
+      });
+    });
     load(force: false);
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
+    refreshBatch?.cancel();
+    communityUpdates?.cancel();
     search.dispose();
     super.dispose();
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) load(force: false);
-  }
-
   Future<void> load({bool force = true}) async {
     if (loading) return;
+    final revision = accessRevision;
+    final session = campusReadSession;
     setState(() {
       loading = true;
       error = null;
     });
     try {
-      final value = await widget.cache.read('overview', () async {
+      final value = await widget.cache.read(cacheKey, () async {
         final overview = Map<String, dynamic>.from(
-          await campusAction('getHomeOverview', {}),
+          await campusAction('getHomeOverview', {
+            if (widget.contextOnly) 'contextOnly': true,
+          }),
         );
         overview['saved'] = [];
         try {
@@ -125,15 +144,26 @@ class MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
         }
         return overview;
       }, force: force);
-      if (mounted) setState(() => data = Map<String, dynamic>.from(value));
+      if (mounted &&
+          revision == accessRevision &&
+          session == campusReadSession) {
+        setState(() => data = Map<String, dynamic>.from(value));
+      }
     } catch (_) {
-      if (mounted) {
+      if (mounted &&
+          revision == accessRevision &&
+          session == campusReadSession) {
         setState(
           () => error = 'Your overview could not refresh. Check your connection and try again.',
         );
       }
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) {
+        setState(() => loading = false);
+        if (revision != accessRevision && refreshBatch == null) {
+          unawaited(load());
+        }
+      }
     }
   }
 
@@ -379,9 +409,7 @@ class MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
         sessions = rows('sessions'),
         activity = rows('activity');
     final unavailable = List<String>.from(data?['unavailable'] ?? const []);
-    final hero = sessions.isEmpty && unavailable.contains('mentorship')
-        ? null
-        : feature(sessions.firstOrNull);
+    final hero = sessions.isEmpty ? null : feature(sessions.first);
     final requestSection = requests(actions, unavailable);
     final remainingSessions = sessions.length > 1
         ? group('More upcoming sessions', sessions.sublist(1))
@@ -456,12 +484,33 @@ class MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
         ),
       ),
     );
+    if (widget.contextOnly) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 16,
+        children: [
+          if (unavailable.isNotEmpty)
+            CampusNotice(
+              'Some campus information could not refresh.',
+              action: TextButton(
+                onPressed: loading ? null : () => load(),
+                child: const Text('Retry'),
+              ),
+            ),
+          ?hero,
+          requestSection,
+          ?remainingSessions,
+          work,
+        ],
+      );
+    }
     final updates = _HomeAnnouncements(
       category: widget.account['category'] ?? '',
     );
     return LayoutBuilder(
       builder: (context, c) {
         final wide =
+            MediaQuery.sizeOf(context).width >= JournalTokens.aside &&
             c.maxWidth >= 715 &&
             MediaQuery.textScalerOf(context).scale(16) < 22;
         return Column(
@@ -528,17 +577,22 @@ class MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final name = (widget.account['name'] ?? '')
-        .toString()
-        .trim()
-        .split(' ')
-        .first;
     final now = DateTime.now();
-    final greeting = now.hour < 12
-        ? 'Good morning'
-        : now.hour < 17
-        ? 'Good afternoon'
-        : 'Good evening';
+    if (widget.contextOnly) {
+      if (error != null) {
+        return CampusNotice(
+          error!,
+          action: TextButton(
+            onPressed: loading ? null : () => load(),
+            child: const Text('Retry'),
+          ),
+        );
+      }
+      if (data == null) {
+        return const CampusLoading(label: 'Loading your overview…');
+      }
+      return dashboard();
+    }
     final matches = <Map<String, dynamic>>[];
     if (query.isNotEmpty) {
       final seen = <String>{};
@@ -582,9 +636,9 @@ class MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    name.isEmpty ? greeting : '$greeting, $name.',
+                    'Campus feed',
                     style: HomeStyle.heading(
-                      MediaQuery.sizeOf(context).width >= 900 ? 58 : 32,
+                      MediaQuery.sizeOf(context).width >= 900 ? 38 : 30,
                     ),
                   ),
                 ],
@@ -621,15 +675,64 @@ class MemberHomeState extends State<MemberHome> with WidgetsBindingObserver {
                 ),
                 icon: Icon(searching ? Icons.close : Icons.search),
               ),
-            if (MediaQuery.sizeOf(context).width >= 700)
-              IconButton(
-                tooltip: 'Refresh overview',
-                onPressed: loading ? null : () => load(),
-                icon: const Icon(Icons.refresh),
-              ),
+            IconButton(
+              tooltip: 'Refresh overview',
+              onPressed: loading ? null : () => load(),
+              icon: const Icon(Icons.refresh),
+            ),
           ],
         ),
         const SizedBox(height: 16),
+        if (!searching)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                FilledButton.icon(
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Write a post'),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => Scaffold(
+                        appBar: AppBar(title: const Text('Choose community')),
+                        body: SafeArea(
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                maxWidth: JournalTokens.readingWidth,
+                              ),
+                              child: ListView(
+                                padding: const EdgeInsets.all(16),
+                                children: [
+                                  CommunityDirectory(
+                                    uid: campusAuth.currentUser!.id,
+                                    composerAccount: widget.account,
+                                    onChanged: () {},
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.school_outlined),
+                  label: const Text('Mentorship requests'),
+                  onPressed: () => openMyMentorships(
+                    context,
+                    widget.account,
+                    incoming: widget.account['category'] == 'Alumni',
+                  ),
+                ),
+              ],
+            ),
+          ),
         if (searching) ...[
           TextField(
             autofocus: true,

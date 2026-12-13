@@ -1,3 +1,4 @@
+import {seedSyntheticCatalog} from '../integration/synthetic-catalog.mjs';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -43,6 +44,26 @@ await sql.exec(await readFile(new URL('../migrations/202612070001_campus.sql', i
   `);
   await sql.exec(await readFile(new URL('../migrations/202612080001_community_photos.sql', import.meta.url), 'utf8'));
 await sql.exec(await readFile(new URL('../migrations/202612110001_identity.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612120001_account_management.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612120002_case_reference.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612120003_private_file_delivery.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612120004_academic_catalog.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612120005_academic_projection.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612120006_academic_chain_trigger.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612120007_catalog_selection_snapshot.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612120008_structured_cms.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612120009_cms_catalog_import.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612120010_community_authority.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612120011_community_discussions.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612120012_community_events.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612130001_community_eligibility_and_counts.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612130002_optional_post_category.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612130003_community_artwork.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612130004_community_artwork_staging.sql', import.meta.url), 'utf8'));
+for (const name of ['202612130005_home_and_discovery','202612130006_academic_resources','202612130007_academic_discovery_indexes']) {
+  await sql.exec(await readFile(new URL('../migrations/'+name+'.sql', import.meta.url), 'utf8'));
+}
+await seedSyntheticCatalog(sql.query.bind(sql));
 const connection = (target) => ({ query: async (q, values) => (await target.query(q, values)).rows });
 configureDatabase({ ...connection(sql), transaction: (run) => sql.transaction((tx) => run(connection(tx))) });
 
@@ -82,7 +103,7 @@ export async function denied(name, auth, data, code) {
   const response = await call(name, auth, data);
   assert.equal(response.error?.status, code, JSON.stringify(response));
 }
-async function asMember(auth, run) {
+export async function asMember(auth, run) {
   return sql.transaction(async (tx) => {
     await tx.exec('set local role authenticated');
     await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [auth.uid]);

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:camp_connect_v2/backend/campus_backend.dart';
 import 'package:camp_connect_v2/local/draft_editor.dart';
+import 'package:camp_connect_v2/features/academic_document.dart';
 import 'package:camp_connect_v2/local/platform_native.dart';
 import 'package:camp_connect_v2/local/schema.dart';
 import 'package:camp_connect_v2/local/store.dart';
@@ -67,12 +68,12 @@ void main() {
   test(
     'versioned schema enables foreign keys and rejects duplicate records',
     () async {
-      expect(await db.db.getVersion(), 2);
+      expect(await db.db.getVersion(), schemaVersion);
       expect(
         (await db.db.rawQuery('PRAGMA foreign_keys')).single.values.single,
         1,
       );
-      expect(await db.db.query('local_schema'), hasLength(2));
+      expect((await db.db.query('local_schema')).map((r)=>r['version']), [1,2,3]);
       await a.bookmark('r', true);
       await expectLater(
         db.db.insert('bookmarks', {
@@ -166,6 +167,89 @@ void main() {
       expect(await a.bookmarks(), ['r']);
     },
   );
+  test('resource delivery returning after an account switch leaves the new inventory empty', () async {
+    var current = a;
+    final entered = Completer<void>(), result = Completer<Uint8List>();
+    final read = retrieveAcademicDocument('guide', {
+      'version':'first','format':'pdf','title':'Guide','bytes':photo.length,'sha256':checksum(photo),
+    }, 'download', true, () => current, (name, args) async {
+      expect(name, 'academicDelivery');
+      entered.complete();
+      return result.future;
+    });
+    await entered.future;
+    current = await db.activate('B', 1, 'secondSession');
+    result.complete(photo);
+    await expectLater(read, throwsA(fenced));
+    expect(await current.inventory(), isEmpty);
+  });
+  test('unconfirmed resource reopens after restart with its original operation and frozen payload', () async {
+    final fields = {'title':'Durable seminar document'};
+    final requests = <Fields>[];
+    var committed = false, online = true, submissions = 0;
+    Future<dynamic> transport(String command, Fields envelope) async {
+      requests.add(envelope);
+      if (command == 'submitDraft') {
+        submissions++;
+        committed = true;
+        online = false;
+      }
+      if (!online) throw const CampusException('unavailable', 'Local interruption');
+      return {'confirmed':committed, if(committed) 'id':envelope['operation']};
+    }
+    var editor = await DraftEditor.restore(a, 'guide', 'resource', transport, () {});
+    editor.change(fields);
+    await expectLater(editor.submit((_) => fields), throwsA(isA<CampusException>()));
+    expect(requests, hasLength(4));
+    expect(editor.unconfirmed, isTrue);
+    editor.dispose();
+    await db.db.close();
+    db = await LocalDatabase.open(databaseFactoryFfi, path, vault);
+    a = await db.activate('A', 4, 'sessionA');
+    online = true;
+    editor = await DraftEditor.restore(a, 'guide', 'resource', transport, () {});
+    expect(editor.unconfirmed, isTrue);
+    await editor.submit((_) => throw StateError('Frozen envelope expected'), lookupOnly:true);
+    for(final request in requests) { expect(request,requests.first); }
+    expect(submissions, 1);
+    expect(await a.draft('guide'), isNull);
+    editor.dispose();
+  });
+  test('resource draft bytes, verified local read and explicit copy removal stay account scoped',()async{
+    final fields={'title':'Local notes','format':'pdf','size':photo.length,'digest':checksum(photo)};
+    final saved=await a.save('notes','resource',0,fields,[photo]);
+    expect((await a.photos('notes')).single,photo);
+    await expectLater(a.save('notes','resource',saved.revision,fields,[photo,second]),throwsArgumentError);
+    await a.download('guide','first','guide.pdf',photo.length,digest:checksum(photo));
+    expect(await a.readVerifiedCopy('guide','first',checksum(photo),photo.length),isNull);
+    expect(await a.inspectDownload('guide','first',completed:photo),'available');
+    expect(await a.readVerifiedCopy('guide','first',checksum(photo),photo.length),photo);
+    await a.removeCopy('guide','first');
+    expect(await a.inventory(),isEmpty);
+    expect((await a.photos('notes')).single,photo);
+    final other=await db.activate('B',1,'different-session');
+    expect(await other.draft('notes'),isNull);
+    expect(await other.inventory(),isEmpty);
+  });
+  test('post edit restores its revision and category, including a saved clear', () async {
+    const id = 'edit:software:original';
+    final fields = <String, dynamic>{
+      ...post, 'editPostId': 'original', 'expectedUpdate': 12345,
+      'categoryId': 'catalog-entry', 'categoryName': 'Student life',
+    };
+    await a.save(id, 'post', 0, fields, null);
+    await db.db.close();
+    db = await LocalDatabase.open(databaseFactoryFfi, path, vault);
+    a = await db.activate('A', 4, 'sessionA');
+    final recovered = (await a.draft(id))!;
+    expect(recovered.fields, fields);
+    final cleared = {...recovered.fields, 'categoryId': null}..remove('categoryName');
+    await a.save(id, 'post', recovered.revision, cleared, null);
+    await db.db.close();
+    db = await LocalDatabase.open(databaseFactoryFfi, path, vault);
+    a = await db.activate('A', 4, 'sessionA');
+    expect((await a.draft(id))!.fields, cleared);
+  });
   test('compare-and-set rejects stale edit; quota rolls back both fields and media', () async {
     await a.save('draft', 'post', 0, post, [photo]);
     await expectLater(a.save('draft', 'post', 0, {}, []), throwsA(conflict));

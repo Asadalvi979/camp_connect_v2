@@ -1,6 +1,8 @@
+import 'design/journal_tokens.dart';
 import 'local/session.dart';
 import 'local/store.dart' show DraftRepository;
-import 'design/auth_brand_panel.dart';
+import 'backend/academic_catalog.dart';
+import 'features/cms_registration.dart';
 import 'design/member_home_style.dart';
 import 'features/ui_components.dart';
 
@@ -27,7 +29,7 @@ Future<void> main() async {
         home: Scaffold(
           body: Center(
             child: Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(JournalTokens.sectionGap),
               child: Text(
                 'CampConnect setup required. $problem See the README.',
               ),
@@ -64,27 +66,18 @@ class _AccountFlowState extends State<AccountFlow> {
   final email = TextEditingController();
   final password = TextEditingController();
   final name = TextEditingController();
-  final cms = TextEditingController();
   final cmsNumber = TextEditingController();
+  CatalogItem? admissionSession;
+  final department = TextEditingController();
+  final confirmation = TextEditingController();
+  AcademicSelection academic = const AcademicSelection();
+  bool historical = false;
   final degree = TextEditingController();
   final year = TextEditingController();
   final code = TextEditingController();
   String page = 'login';
   String category = 'Student';
-  int semester = 1;
-  String? selectedSession;
-  String? selectedCourse;
-  static const courses = <String, String>{
-    'BSSE': 'BS Software Engineering',
-    'BSCS': 'BS Computer Science',
-    'BSAI': 'BS Artificial Intelligence',
-    'BSIT': 'BS Information Technology',
-    'BBA': 'Business Administration',
-    'PHARMD': 'Pharm-D',
-    'DPT': 'Doctor of Physical Therapy',
-  };
-  String get completeCmsId =>
-      '${selectedSession ?? ''}-${selectedCourse ?? ''}-${cmsNumber.text.trim()}';
+
   bool terms = false;
   bool busy = false;
   Stream<Map<String, dynamic>?>? identityUpdates;
@@ -100,6 +93,21 @@ class _AccountFlowState extends State<AccountFlow> {
     super.initState();
     if (campusInitialized) {
       authChanges = campusAuth.onAuthStateChange.listen((event) {
+        if (!mounted) return;
+        if (event.event == AuthChangeEvent.passwordRecovery &&
+            event.session != null) {
+          final user = event.session!.user;
+          recoveryUid = user.id;
+          email.text = user.email ?? '';
+          password.clear();
+          confirmation.clear();
+          Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
+          go('recover');
+          return;
+        }
+        if (recoveryUid != null && recoveryUid != event.session?.user.id) {
+          recoveryUid = null;
+        }
         if (sessionUid != null &&
             (event.session?.user.id != sessionUid ||
                 DeviceSession.session != localSession) &&
@@ -121,7 +129,7 @@ class _AccountFlowState extends State<AccountFlow> {
         if (!mounted) return;
         perform(() async {
           final user = campusAuth.currentUser;
-          if (user != null) {
+          if (user != null && page != 'recover') {
             email.text = user.email ?? '';
             await refreshAccount();
           }
@@ -133,12 +141,14 @@ class _AccountFlowState extends State<AccountFlow> {
   @override
   void dispose() {
     authChanges?.cancel();
+    resendTimer?.cancel();
     for (final controller in [
       email,
       password,
       name,
-      cms,
       cmsNumber,
+      department,
+      confirmation,
       degree,
       year,
       code,
@@ -149,11 +159,19 @@ class _AccountFlowState extends State<AccountFlow> {
   }
 
   void go(String next) => setState(() {
+    if (next != 'recover') recoveryUid = null;
+    if (page != next) {
+      confirmation.clear();
+      password.clear();
+      code.clear();
+      showPassword = false;
+    }
     page = next;
     feedback = null;
   });
 
   Future<void> perform(Future<void> Function() action) async {
+    if (busy || !mounted) return;
     setState(() {
       busy = true;
       feedback = null;
@@ -164,7 +182,23 @@ class _AccountFlowState extends State<AccountFlow> {
     } on CampusException catch (error) {
       if (mounted) setState(() => feedback = error.message);
     } on AuthException catch (error) {
-      if (mounted) setState(() => feedback = error.message);
+      if (!mounted) return;
+      setState(
+        () => feedback = switch (error.code) {
+          'over_email_send_rate_limit' || 'over_request_rate_limit' =>
+            'Too many requests. Wait a minute and retry.',
+          'otp_expired' =>
+            'This code is invalid or has expired. Request a new code.',
+          _ when page == 'register' &&
+                  (error.code == 'unexpected_failure' ||
+                      error.statusCode == '500') =>
+            'Registration could not be saved. The CMS ID may already be reserved or the catalog may have changed. Check your details before retrying.',
+          'weak_password' =>
+            'Choose a stronger password of at least eight characters.',
+          _ =>
+            page == 'login' ? 'Sign-in failed. Check your email and password.' : 'The request could not be completed. Check your details and try again.',
+        },
+      );
     } catch (_) {
       if (mounted) {
         setState(
@@ -177,7 +211,41 @@ class _AccountFlowState extends State<AccountFlow> {
     }
   }
 
-  bool recoveryVerified = false;
+  String? recoveryUid;
+  Timer? resendTimer;
+  int resendSeconds = 0;
+  void startResendTimer() {
+    resendTimer?.cancel();
+    final until = DateTime.now().add(const Duration(seconds: 60));
+    setState(() => resendSeconds = 60);
+    resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      final seconds = (until.difference(DateTime.now()).inMilliseconds / 1000)
+          .ceil()
+          .clamp(0, 60);
+      setState(() => resendSeconds = seconds);
+      if (seconds == 0) timer.cancel();
+    });
+  }
+
+  String get maskedAddress {
+    final parts = email.text.trim().split('@');
+    return parts.length == 2 && parts.first.isNotEmpty
+        ? '${parts.first[0]}•••@${parts.last}'
+        : 'your mailbox';
+  }
+
+  Widget confirmPassword() => field(
+    'Confirm password',
+    confirmation,
+    secret: true,
+    check: (value) => value == password.text && value.isNotEmpty
+        ? null
+        : 'Passwords must match.',
+  );
 
   Future<void> voluntaryLogout() async {
     if (!mounted) return;
@@ -223,8 +291,9 @@ class _AccountFlowState extends State<AccountFlow> {
       password,
       code,
       name,
-      cms,
       cmsNumber,
+      department,
+      confirmation,
       degree,
       year,
     ]) {
@@ -235,11 +304,13 @@ class _AccountFlowState extends State<AccountFlow> {
     identityUpdates = null;
     showPassword = false;
     terms = false;
-    recoveryVerified = false;
-    selectedCourse = null;
-    selectedSession = null;
+    recoveryUid = null;
+    resendTimer?.cancel();
+    resendSeconds = 0;
     category = 'Student';
-    semester = 1;
+    academic = const AcademicSelection();
+    admissionSession = null;
+    historical = false;
     go('login');
   }
 
@@ -265,7 +336,11 @@ class _AccountFlowState extends State<AccountFlow> {
       await campusAction('registerAccount', Map<String, dynamic>.from(saved));
       snapshot = await ref.get();
     }
-    if (!mounted || campusAuth.currentUser?.id != user.id) return;
+    if (!mounted ||
+        campusAuth.currentUser?.id != user.id ||
+        page == 'recover' && recoveryUid == user.id) {
+      return;
+    }
     sessionUid = user.id;
     final sid = localSession = DeviceSession.session;
     identityUpdates = ref.snapshots().asyncMap((r) async {
@@ -283,10 +358,10 @@ class _AccountFlowState extends State<AccountFlow> {
       account = snapshot.data();
       if (account != null) {
         name.text = account!['name'] ?? '';
-        cms.text = account!['cmsId'] ?? '';
+        department.text = account!['department'] ?? '';
         degree.text = account!['degree'] ?? '';
         year.text = account!['graduationYear'] ?? '';
-        semester = account!['semester'] ?? 1;
+
         category = account!['category'] == 'Alumni' ? 'Alumni' : 'Student';
       }
       page = account == null
@@ -317,10 +392,20 @@ class _AccountFlowState extends State<AccountFlow> {
       final fields = {
         'name': name.text.trim(),
         'acceptPolicies': terms,
-        'cmsId': completeCmsId,
+        'cmsId': generatedCms(
+          admissionSession,
+          academic.program,
+          cmsNumber.text,
+        ),
+        'registrationNumber': cmsNumber.text,
+        'admissionSessionId': admissionSession!.id.value,
+        ...academic.ids,
         'category': category,
-        'semester': semester,
-        'degree': degree.text.trim(),
+        if (category == 'Alumni' && historical) ...{
+          'historicalAcademic': true,
+          'department': department.text.trim(),
+          'degree': degree.text.trim(),
+        },
         'graduationYear': year.text.trim(),
       };
       if (campusAuth.currentUser == null) {
@@ -330,7 +415,10 @@ class _AccountFlowState extends State<AccountFlow> {
           data: {'registration': fields},
         );
         if (result.session == null) {
-          if (mounted) go('otp');
+          if (mounted) {
+            go('otp');
+            startResendTimer();
+          }
           return;
         }
       }
@@ -353,26 +441,45 @@ class _AccountFlowState extends State<AccountFlow> {
     TextInputType? keyboard,
     String? Function(String)? check,
   }) => Padding(
-    padding: const EdgeInsets.only(bottom: 18),
+    padding: const EdgeInsets.only(bottom: JournalTokens.inset),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(label, style: const TextStyle(fontSize: 13)),
-        const SizedBox(height: 8),
         TextFormField(
           key: ValueKey(label),
           controller: controller,
           obscureText: secret && !showPassword,
+          enabled: !busy,
+          autofillHints: [
+            if (keyboard == TextInputType.emailAddress)
+              AutofillHints.email
+            else if (controller == code)
+              AutofillHints.oneTimeCode
+            else if (secret)
+              page == 'login'
+                  ? AutofillHints.password
+                  : AutofillHints.newPassword
+            else if (controller == name)
+              AutofillHints.name,
+          ],
+          inputFormatters: controller == code
+              ? [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(6),
+                ]
+              : null,
+          textInputAction: TextInputAction.next,
           autocorrect: !secret,
           enableSuggestions: !secret,
           keyboardType: keyboard,
           decoration: InputDecoration(
+            labelText: label,
             hintText: secret
                 ? 'Enter your password'
                 : label == 'Email address'
                 ? 'you@example.com'
                 : label,
-            suffixIcon: secret
+            suffixIcon: secret && controller != confirmation
                 ? IconButton(
                     tooltip: showPassword ? 'Hide password' : 'Show password',
                     onPressed: () =>
@@ -386,7 +493,7 @@ class _AccountFlowState extends State<AccountFlow> {
                 : null,
           ),
           validator: (value) =>
-              check?.call(value?.trim() ?? '') ??
+              check?.call(secret ? value ?? '' : value?.trim() ?? '') ??
               ((value ?? '').trim().isEmpty ? 'This field is required.' : null),
         ),
       ],
@@ -396,6 +503,10 @@ class _AccountFlowState extends State<AccountFlow> {
   Widget action(String label, VoidCallback onPressed) =>
       FilledButton(onPressed: busy ? null : onPressed, child: Text(label));
 
+  Widget section(String title) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: JournalTokens.inset),
+    child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+  );
   Widget content() {
     switch (page) {
       case 'register':
@@ -405,7 +516,7 @@ class _AccountFlowState extends State<AccountFlow> {
             const Text(
               'Create your account to learn, connect and collaborate.',
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: JournalTokens.sectionGap),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: SegmentedButton<String>(
@@ -419,75 +530,59 @@ class _AccountFlowState extends State<AccountFlow> {
                     ? null
                     : (value) => setState(() {
                         category = value.first;
-                        semester = 1;
+                        admissionSession = null;
+                        academic = const AcademicSelection();
+                        historical = false;
                       }),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: JournalTokens.sectionGap),
+            section('Personal information'),
             field('Full name', name),
-            DropdownButtonFormField<String>(
-              key: const ValueKey('Session'),
-              initialValue: selectedSession,
-              decoration: const InputDecoration(labelText: 'Session'),
-              items: [
-                for (
-                  var year = DateTime.now().year + 1;
-                  year >= (category == 'Alumni' ? 1950 : 2022);
-                  year--
-                )
-                  for (final term in ['F', 'S'])
-                    DropdownMenuItem(
-                      value: '$term${(year % 100).toString().padLeft(2, '0')}',
-                      child: Text(
-                        '$term${(year % 100).toString().padLeft(2, '0')}',
-                      ),
-                    ),
-              ],
-              onChanged: (value) => setState(() => selectedSession = value),
-              validator: (value) =>
-                  value == null ? 'Select your session.' : null,
-            ),
-            const SizedBox(height: 18),
-            DropdownButtonFormField<String>(
-              key: const ValueKey('Course'),
-              isExpanded: true,
-              initialValue: selectedCourse,
-              decoration: const InputDecoration(labelText: 'Course'),
-              items: [
-                for (final entry in courses.entries)
-                  DropdownMenuItem(
-                    value: entry.key,
-                    child: Text(entry.key == 'PHARMD' ? 'Pharm-D' : entry.key),
-                  ),
-              ],
-              onChanged: (value) => setState(() => selectedCourse = value),
-              validator: (value) =>
-                  value == null ? 'Select your course.' : null,
-            ),
-            const SizedBox(height: 18),
-            TextFormField(
-              key: const ValueKey('CMS number'),
-              controller: cmsNumber,
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(4),
-              ],
-              decoration: InputDecoration(
-                labelText: 'CMS number',
-                prefixText: selectedSession == null || selectedCourse == null
+            section('Academic information'),
+            if (category == 'Alumni')
+              CheckboxListTile(
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+                value: historical,
+                onChanged: busy
                     ? null
-                    : '$selectedSession-$selectedCourse-',
+                    : (v) => setState(() {
+                        historical = v!;
+                        academic = const AcademicSelection();
+                        admissionSession = null;
+                      }),
+                title: const Text('Use historical admission records'),
               ),
-              onChanged: (_) => setState(() {}),
-              validator: (value) => RegExp(r'^\d{4}$').hasMatch(value ?? '')
-                  ? null
-                  : 'Enter your four-digit CMS number.',
+            CmsRegistration(
+              selection: academic,
+              session: admissionSession,
+              number: cmsNumber,
+              student: category == 'Student',
+              historical: historical,
+              enabled: !busy,
+              onSelection: (v) => setState(() => academic = v),
+              onSession: (v) => setState(() => admissionSession = v),
+              onNumber: (_) => setState(() {}),
             ),
-            Text(
-              'Complete CMS ID: ${selectedSession ?? '___'}-${selectedCourse ?? '____'}-${cmsNumber.text.isEmpty ? '____' : cmsNumber.text}',
-            ),
-            const SizedBox(height: 18),
+            if (historical && category == 'Alumni') ...[
+              field('Recorded department', department),
+              field('Recorded degree program', degree),
+              const Text(
+                'Choose the approved code for your original program. Your recorded details go to Alumni review. An unlisted code requires catalog review before registration.',
+              ),
+            ],
+            if (category == 'Alumni') ...[
+              field(
+                'Graduation year',
+                year,
+                keyboard: TextInputType.number,
+                check: (value) => RegExp(r'^\d{4}$').hasMatch(value)
+                    ? null
+                    : 'Enter a four-digit year.',
+              ),
+            ],
+            section('Account security'),
             field(
               category == 'Alumni' ? 'Personal email' : 'University email',
               email,
@@ -502,6 +597,7 @@ class _AccountFlowState extends State<AccountFlow> {
                   ? null
                   : 'Enter a valid ${category == 'Alumni' ? 'personal' : 'university'} email.',
             ),
+
             field(
               'Password',
               password,
@@ -509,41 +605,51 @@ class _AccountFlowState extends State<AccountFlow> {
               check: (value) =>
                   value.length >= 8 ? null : 'Use at least 8 characters.',
             ),
-            if (category != 'Alumni') ...[
-              DropdownButtonFormField<int>(
-                key: ValueKey(category),
-                isExpanded: true,
-                initialValue: semester,
-                decoration: const InputDecoration(labelText: 'Semester'),
-                items: List.generate(
-                  8,
-                  (index) => DropdownMenuItem(
-                    value: index + 1,
-                    child: Text('Semester ${index + 1}'),
-                  ),
-                ),
-                onChanged: (value) => setState(() {
-                  semester = value!;
-                }),
-              ),
-            ] else ...[
-              field('Degree', degree),
-              field(
-                'Graduation year',
-                year,
-                keyboard: TextInputType.number,
-                check: (value) => RegExp(r'^\d{4}$').hasMatch(value)
-                    ? null
-                    : 'Enter a four-digit year.',
-              ),
-            ],
+            confirmPassword(),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
               value: terms,
               onChanged: (value) => setState(() => terms = value!),
               title: const Text(
                 'I agree to the Terms and Community Guidelines',
               ),
+            ),
+            Wrap(
+              children: [
+                for (final title in ['Terms of Use', 'Community Guidelines'])
+                  TextButton(
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: Text(title),
+                        content: FutureBuilder<String>(
+                          future: rootBundle.loadString(
+                            title == 'Terms of Use'
+                                ? 'assets/policies/development_terms.txt'
+                                : 'assets/policies/development_guidelines.txt',
+                          ),
+                          builder: (context, snapshot) => SingleChildScrollView(
+                            child: snapshot.hasError
+                                ? const Text(
+                                    'Policy document unavailable. Close and retry.',
+                                  )
+                                : snapshot.hasData
+                                ? SelectableText(snapshot.requireData)
+                                : const LinearProgressIndicator(),
+                          ),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(c),
+                            child: const Text('Close'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    child: Text(title),
+                  ),
+              ],
             ),
             action('Continue', register),
             TextButton(
@@ -556,8 +662,10 @@ class _AccountFlowState extends State<AccountFlow> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Enter your six-digit email verification code.'),
-            const SizedBox(height: 24),
+            Text(
+              'Enter the six-digit code sent to $maskedAddress. It expires after five minutes.',
+            ),
+            const SizedBox(height: JournalTokens.sectionGap),
             field(
               'Verification code',
               code,
@@ -580,7 +688,7 @@ class _AccountFlowState extends State<AccountFlow> {
               }
             }),
             TextButton(
-              onPressed: busy
+              onPressed: busy || resendSeconds > 0
                   ? null
                   : () => perform(() async {
                       await campusAuth.resend(
@@ -593,9 +701,15 @@ class _AccountFlowState extends State<AccountFlow> {
                           feedback =
                               'A new verification code has been requested.';
                         });
+                        code.clear();
+                        startResendTimer();
                       }
                     }),
-              child: const Text('Resend code'),
+              child: Text(
+                resendSeconds > 0
+                    ? 'Resend in ${resendSeconds}s'
+                    : 'Resend code',
+              ),
             ),
             TextButton(
               onPressed: busy ? null : () => perform(voluntaryLogout),
@@ -607,14 +721,15 @@ class _AccountFlowState extends State<AccountFlow> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            field(
-              'Recovery code',
-              code,
-              keyboard: TextInputType.number,
-              check: (value) => RegExp(r'^\d{6}$').hasMatch(value)
-                  ? null
-                  : 'Enter the six-digit recovery code.',
-            ),
+            if (recoveryUid == null)
+              field(
+                'Recovery code',
+                code,
+                keyboard: TextInputType.number,
+                check: (value) => RegExp(r'^\d{6}$').hasMatch(value)
+                    ? null
+                    : 'Enter the six-digit recovery code.',
+              ),
             field(
               'New password',
               password,
@@ -622,19 +737,30 @@ class _AccountFlowState extends State<AccountFlow> {
               check: (value) =>
                   value.length >= 8 ? null : 'Use at least 8 characters.',
             ),
+            confirmPassword(),
             action('Update password', () {
               if (!form.currentState!.validate()) return;
               perform(() async {
-                if (!recoveryVerified) {
-                  await campusAuth.verifyOTP(
+                final nextPassword = password.text;
+                final address = email.text.trim().toLowerCase();
+                if (recoveryUid == null) {
+                  final verified = await campusAuth.verifyOTP(
                     email: email.text.trim(),
                     token: code.text.trim(),
                     type: OtpType.recovery,
                   );
-                  recoveryVerified = true;
+                  recoveryUid = verified.user?.id;
+                }
+                if (recoveryUid == null ||
+                    campusAuth.currentUser?.id != recoveryUid ||
+                    campusAuth.currentUser?.email?.toLowerCase() != address) {
+                  throw const CampusException(
+                    'expired',
+                    'Request a new recovery code.',
+                  );
                 }
                 await campusAuth.updateUser(
-                  UserAttributes(password: password.text),
+                  UserAttributes(password: nextPassword),
                 );
                 await logout();
                 if (mounted) {
@@ -659,7 +785,7 @@ class _AccountFlowState extends State<AccountFlow> {
             const Text(
               'Enter your account email. We will send a recovery code.',
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: JournalTokens.sectionGap),
             field('Email address', email, keyboard: TextInputType.emailAddress),
             action('Send recovery code', () {
               if (form.currentState!.validate()) {
@@ -678,6 +804,14 @@ class _AccountFlowState extends State<AccountFlow> {
               }
             }),
             TextButton(
+              onPressed: busy
+                  ? null
+                  : () {
+                      if (form.currentState!.validate()) go('recover');
+                    },
+              child: const Text('I already have a recovery code'),
+            ),
+            TextButton(
               onPressed: busy ? null : () => go('login'),
               child: const Text('Back to login'),
             ),
@@ -687,8 +821,6 @@ class _AccountFlowState extends State<AccountFlow> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Your campus community is waiting.'),
-            const SizedBox(height: 28),
             field('Email address', email, keyboard: TextInputType.emailAddress),
             field('Password', password, secret: true),
             Align(
@@ -718,16 +850,6 @@ class _AccountFlowState extends State<AccountFlow> {
             TextButton(
               onPressed: busy ? null : () => go('register'),
               child: const Text('New here? Create an account'),
-            ),
-            const SizedBox(height: 20),
-            const Card(
-              color: CampusColors.tint,
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  'Campus members only\nRiphah International University, Sahiwal',
-                ),
-              ),
             ),
           ],
         );
@@ -762,20 +884,25 @@ class _AccountFlowState extends State<AccountFlow> {
           ? Alignment.topCenter
           : Alignment.center,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
+        constraints: BoxConstraints(maxWidth: page == 'register' ? 680 : 480),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(JournalTokens.sectionGap),
           child: Form(
             key: form,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: CampusBrand(),
+                ),
+                const SizedBox(height: JournalTokens.sectionGap),
                 Text(title, style: HomeStyle.heading(36)),
-                const SizedBox(height: 14),
+                const SizedBox(height: JournalTokens.inset),
                 content(),
                 if (busy)
                   const Padding(
-                    padding: EdgeInsets.all(16),
+                    padding: EdgeInsets.all(JournalTokens.inset),
                     child: LinearProgressIndicator(),
                   ),
                 if (feedback != null)
@@ -794,47 +921,6 @@ class _AccountFlowState extends State<AccountFlow> {
         ),
       ),
     );
-    return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            if (constraints.maxWidth < 900) {
-              return Column(
-                children: [
-                  const Material(
-                    color: Colors.white,
-                    child: SizedBox(
-                      height: 64,
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 20),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: CampusBrand(),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: formWidget,
-                    ),
-                  ),
-                ],
-              );
-            }
-            return Row(
-              children: [
-                Expanded(flex: 43, child: const AuthBrandPanel()),
-                Expanded(
-                  flex: 57,
-                  child: Material(color: Colors.white, child: formWidget),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
+    return Scaffold(body: SafeArea(child: formWidget));
   }
 }

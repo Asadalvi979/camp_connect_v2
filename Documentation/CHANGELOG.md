@@ -1,5 +1,10 @@
 # Project documentation changelog
 
+## 12 December 2026 · Phase 06B
+
+Integrated Academic Journal into the production member shell, Home, project page and community editor. Production post cards and ordered image galleries use existing content and actions. No database migration, dependency or authentication change. [Implementation report](CampConnect_Phase_06B_Completion_Report.md)
+
+
 ## 11 December 2026 · Phase 06A.1
 
 The owner-requested multi-image post carousel supports ordered attachments in the feed and composer review. Added a separate Academic Journal refinement, synthetic editor and gallery interactions, visual comparisons and regression tests. The original 06A review remains reproducible. [Phase 06A.1 refinement report](CampConnect_Phase_06A_Refinement_Report.md)
@@ -36,3 +41,33 @@ Documentation-only change. No schema, configuration, dependency, client, backend
 ## 10 December 2026 · Baseline and Phase 00
 
 [Version 1.3](SRS/CampConnect_SRS_v1.3.docx) is the project-directed baseline, with formal sign-off pending. [Phase 00](CampConnect_Phase_00_Project_Audit.md) records the existing implementation, test limits, historical artifacts and release blockers.
+
+## Phase 07 account workflows
+
+Added Appendix F registration fields, OTP and recovery improvements, account settings, role-specific profiles, per-field visibility, private file delivery, assigned corrections and same-UUID graduation verification. Introduced three forward migrations, candidate Auth templates, a transactional review-mail outbox and local acceptance checks. [Phase 07 report](CampConnect_Phase_07_Completion_Report.md)
+
+## Phase 08 academic management
+
+Added four additive catalog migrations, authenticated academic reviews and A08 management. Registration and profile corrections now use scoped relational identifiers. Academic declarations preserve history and require review before departmental privileges. Refined account layout and registry navigation, supplied the empty-install import procedure and added regression/real-session evidence. [Phase 08 completion report](CampConnect_Phase_08_Completion_Report.md)
+
+## Phase 08.1 structured registration
+
+Added structured CMS registration, original admission cohorts, protected degree CMS codes, case-insensitive cross-role reservation and immutable origin snapshots through two forward migrations. The existing CMS ledger and private academic-eligibility contract continue to apply. [CMS-01 requirements amendment](Phase08A/CMS_Amendment.md)
+
+## Phase 09 community evidence
+
+Added relational community governance, scoped discussion access, ordered private media, author edits, replies, reactions and community report boundaries. Added Admin invitations and eligible-member search, live discussion counts, and fresh admission after department transfers. Updated PNG validation to preserve valid image publication in the pinned Edge runtime. [Phase 09 report](CampConnect_Phase_09_Completion_Report.md)
+
+Implemented the owner’s F07 community-category decision, including SQLite edit recovery and a nullable PostgreSQL catalog reference. Added F06 Admin-selected directory artwork with separate Storage access and bounded PNG validation.
+
+## December 13, 2026 · Phase 09B local verification
+
+Added bounded foreground reconciliation, lifecycle and stale-read coverage, exact-slot recovery probes, and privacy-preserving Edge failure correlation for community verification. The database remains at migration 202612130004. The original strict publication failure is retained in the acceptance record. [Phase 09B closure report](CampConnect_Phase_09B_Realtime_Closure_Report.md)
+
+## Phase 10 · Home and discovery
+
+Added current-session hybrid feed and discovery projections, cursor windows, the shared interactive post surface, a production Home composer and public-directory filtering. Prior Phase 09 engineering findings and the subsequent qualified owner decision are retained. [Phase 10 report](CampConnect_Phase_10_Completion_Report.md)
+
+## Phase 11 · Managed academic resources
+
+Added managed academic file staging, content validation, protected delivery, relational resource revisions, private reconciliation and publication receipts. Added the F05 editor, S18–S21 library workflows, SQLite v3 resource drafts, per-device file inventory and resource moderation. Historical migrations through 202612130005 are preserved. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)

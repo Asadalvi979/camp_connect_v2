@@ -1,6 +1,6 @@
 import 'package:camp_connect_v2/features/campus_links.dart';
 import 'package:camp_connect_v2/features/project_presentation.dart';
-import 'package:camp_connect_v2/features/resource_presentation.dart';
+import 'package:camp_connect_v2/features/academic_document.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,20 +22,14 @@ void main() {
       campusHttpsLink(' https://campus.example/notes?q=joins#page '),
       Uri.parse('https://campus.example/notes?q=joins#page'),
     );
-    expect(
-      validDriveResource('https://drive.google.com/open?id=abcdef123456'),
-      isTrue,
-    );
-    expect(
-      validDriveResource(
-        'https://drive.google.com/file/d/abcdef123456/view?usp=sharing',
-      ),
-      isTrue,
-    );
-    expect(
-      validDriveResource('https://example.org/file/d/abcdef123456/view'),
-      isFalse,
-    );
+  });
+
+  test('FR-040 resources accept bounded document names and reject external links', () {
+    expect(academicFormat('campus.pdf',10000000),'pdf');
+    expect(academicFormat('campus.pdf',10000001),isNull);
+    expect(academicFormat('seminar.PPTX',9999999),'pptx');
+    expect(academicFormat('https://drive.google.com/open?id=example',1),isNull);
+    expect(academicFormat('slides.pptm',40),isNull);
   });
 
   testWidgets('Project details only offer buttons with usable destinations', (

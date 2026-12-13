@@ -88,7 +88,7 @@ export async function seedCampus(createIdentity) {
       jobTitle: p.jobTitle || '',
     };
     await db.doc('accounts/' + p.uid).update({...fields,mentorshipAvailable:true});
-    await db.doc('profiles/' + p.uid).create(fields);
+    await db.doc('profiles/' + p.uid).set(fields);
   }
   const call = (name, key, data) => {
     const p = person(key);
@@ -100,6 +100,7 @@ export async function seedCampus(createIdentity) {
   const communities = [];
   for (const [i, name] of ['Demo Flutter Lab', 'Demo Career Circle', 'Demo Campus Life'].entries()) {
     const c = await call('createCommunity', 'admin', {
+      rules:'Follow the Community Guidelines.',categoryId:'08000000-0000-4000-8000-000000000052',audience:'Campus',privacy:'General',
       name,
       description: [
         'Build Flutter apps, ask questions and join study sessions.',
@@ -229,10 +230,10 @@ export async function seedCampus(createIdentity) {
     await db.doc('resources/demo-review-' + slug).create({
       title,
       description:
-        'Demo listing only. The owner can choose Edit and add a real Google Drive file link to try opening a resource.',
+        'Historical sample metadata. No managed document is attached.',
       course,
       semester,
-      url: '',
+      fileAvailable: false,
       authorId: person(who).uid,
       authorName: person(who).name,
       status: 'Published',

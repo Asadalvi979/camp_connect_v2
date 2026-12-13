@@ -1,5 +1,12 @@
 # Preliminary Flutter design contract
 
+## Approved production system · Phase 06B
+
+The production tokens live in [JournalTokens](../lib/design/journal_tokens.dart) and [campusTheme](../lib/design/campus_theme.dart). Primary #173A4A, accent #A66D2A, paper #F7F7F2, white surfaces, ink #192F39, selected navigation #2C4D59, sidebar #153544, muted #53656A, boundary #73827F, focus #966016 and divider #D8DED9. Success #246749, warning #784F13, error #A13831. Serif headings and Inter body. The crest uses contained rendering. Branding approval remains open.
+
+Use level surfaces, 7-pixel controls, 10-pixel cards, 8-pixel gaps, 16-pixel mobile insets and 24-pixel sections. Theme buttons and icon buttons reserve at least 48 pixels. Forms use labelled, growing inputs and inline validation. Restrict the reading area to 790 and workspace to 1160 where compatible. Navigation changes at 680 and 1120. A second Home column requires 1280 and sufficient local space. Carousel page settling takes 180 ms with ease-out cubic and jumps for reduced motion. Gallery focus returns to the originating image. [Component inventory and boundaries](CampConnect_Phase_06B_Completion_Report.md)
+
+
 ## Phase 06A.1 · refinement under review
 
 Academic Journal now has a denser member Home, a contained institutional crest, a dedicated F04 page and an adaptive F07 composer. The isolated review package explains layout, fields, ownership controls and receipt language. Owner approval is pending. [Phase 06A.1 refinement report](CampConnect_Phase_06A_Refinement_Report.md)
@@ -37,3 +44,29 @@ CampConnect is an English-language campus service. The interface should feel mod
 | Irreversible action | Identify target and consequence, require deliberate confirmation and a reason when policy calls for one. |
 
 UI UX Pro Max is the primary Flutter reference. Impeccable supports native audits, Taste supplies visual principles, and Emil skills inform gesture/motion quality. [Agent responsibilities](../AGENTS.md) · [Acceptance plan](TESTING.md)
+
+## Phase 07 account workflows
+
+Authentication uses a centered, scrollable Academic Journal form on compact and wide screens. S03 uses a single pasteable numeric field, destination masking and a resend countdown. S06 previews a portrait before upload. S34 explains the audience next to each visibility switch. The production routes inherit Inter, Liberation Serif, Material focus and control sizing from `campusTheme()`. The default crest retains its existing aspect and approval dependency. See the [rendered evidence](Phase07/screenshots/) and [Phase 07 report](CampConnect_Phase_07_Completion_Report.md).
+
+## Phase 08 academic management
+
+S02 groups personal, academic and security controls and presents the two versioned provisional consent notices. S06 uses a constrained profile, role-specific section cards and adjacent edit/settings actions. Profile editing keeps academic display separate from a reviewed change request. Searchable selectors support parent changes, paging, inactive history and retry. A08 keeps lifecycle controls beside their records on wide screens and below the record on narrow screens. Desktop navigation uses compact spacing and 48-pixel targets. [Rendered evidence](Phase08/screenshots/)
+
+## Phase 08.1 structured registration
+
+On wide screens registration places degree program and admission cohort side by side; compact widths and large text stack them. A numeric field accepts four ASCII digits and a read-only live preview retains leading zeros. The private owner profile shows the recorded CMS identity below its actions. Empty catalog searches offer Clear filters. [CMS-01 requirements amendment](Phase08A/CMS_Amendment.md)
+
+## Phase 09 community evidence
+
+Community discussion reuses the Academic Journal shells, contained-image carousel, scoped arrow keys and full-screen gallery. Rendered evidence records desktop and compact Web separately. [Phase 09 report](CampConnect_Phase_09_Completion_Report.md)
+
+F06 shows approved artwork with a contained aspect ratio and a semantic label. The F07 picker, composer preview and post card share the category label.
+
+## Phase 10 · Home and discovery
+
+Home follows the approved 06A.1 reading order. The date, Campus feed heading, compact composer and filters precede a bounded, lazy feed. At wide widths an adjacent column shows actual campus information. Compact users can open the overview above the feed. Post cards and their contained, manually paged galleries are shared with discussion. [Phase 10 report](CampConnect_Phase_10_Completion_Report.md)
+
+## Phase 11 · Managed academic resources
+
+The resource library, details, editor and device inventory use the Academic Journal theme and existing shell. Course and category selection reuses the central catalog picker. The upload form is a full page with four field groups. File selection and progress have text equivalents. Web PDF controls include page navigation, zoom, page text and an exit through the enclosing Flutter route. Native clients offer an authorized export to a local document reader. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)

@@ -1,28 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'campus_links.dart';
 import 'ui_components.dart';
-
-const resourceTypes = [
-  'Notes',
-  'Slides',
-  'Past Papers',
-  'Assignment Guide',
-  'Books / References',
-  'Other',
-];
-bool validDriveResource(String value) {
-  final uri = campusHttpsLink(value);
-  if (uri == null || uri.host != 'drive.google.com' || uri.hasPort) {
-    return false;
-  }
-  final match = RegExp(r'^/file/d/([\w-]+)(?:/view|/preview)?/?$')
-      .firstMatch(uri.path);
-  final id =
-      match?.group(1) ??
-      (uri.path == '/open' ? uri.queryParameters['id'] : null);
-  return id != null && RegExp(r'^[\w-]{10,200}$').hasMatch(id);
-}
+import '../design/journal_tokens.dart';
 
 IconData resourceIcon(String type) => switch (type) {
   'Slides' => Icons.slideshow_outlined,
@@ -36,6 +15,110 @@ DateTime? resourceDate(dynamic value) => value is DateTime
     : value is num
     ? DateTime.fromMillisecondsSinceEpoch(value.toInt())
     : null;
+
+String documentSize(num bytes) {
+  if(bytes>0 && bytes<1000) return '<1 KB';
+  final divisor = bytes >= 1000000 ? 1000000 : 1000;
+  final value = bytes / divisor;
+  return '${value.toStringAsFixed(value >= 10 || value == value.roundToDouble() ? 0 : 1)} ${divisor == 1000 ? 'KB' : 'MB'}';
+}
+
+class ResourceLibraryCard extends StatelessWidget {
+  const ResourceLibraryCard({
+    super.key,
+    required this.data,
+    required this.onOpen,
+  });
+  final Map<String, dynamic> data;
+  final VoidCallback onOpen;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme,
+        date = resourceDate(data['createdAt']);
+    final format = data['format'], size = data['bytes'];
+    final managed = data['fileAvailable'] == true;
+    final icon = switch (format) {
+      'pdf' => Icons.picture_as_pdf_outlined,
+      'xlsx' => Icons.table_chart_outlined,
+      'pptx' => Icons.slideshow_outlined,
+      _ => Icons.description_outlined,
+    };
+    final details = [
+      data['type'],
+      data['program'],
+      if (data['semester'] != null) 'Semester ${data['semester']}',
+      data['subject'],
+    ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' · ');
+    final byline = [
+      if (managed && format is String) format.toUpperCase(),
+      if (managed && size is num) documentSize(size),
+      if (!managed) 'File unavailable',
+      data['authorName'],
+      if (date != null)
+        MaterialLocalizations.of(context).formatCompactDate(date),
+    ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' · ');
+    return Card(
+      child: InkWell(
+        onTap: onOpen,
+        borderRadius: BorderRadius.circular(JournalTokens.radius),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: JournalTokens.tint,
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(9),
+                  child: Icon(icon, color: JournalTokens.primary),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      data['title'] ?? 'Academic resource',
+                      style: theme.titleLarge,
+                    ),
+                    if (details.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(details, style: theme.bodyMedium),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        byline,
+                        style: theme.bodySmall?.copyWith(
+                          color: JournalTokens.muted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (data['saved'] == true)
+                const Icon(
+                  Icons.bookmark,
+                  semanticLabel: 'Bookmarked',
+                  size: 20,
+                ),
+              const Icon(
+                Icons.chevron_right,
+                semanticLabel: 'View resource details',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class ResourceOverview extends StatelessWidget {
   const ResourceOverview({super.key, required this.data, this.compact = false});
@@ -88,8 +171,10 @@ class ResourceOverview extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  StatusPill(data['course'] ?? ''),
-                  StatusPill('Semester ${data['semester']}'),
+                  if ((data['course'] ?? '').toString().isNotEmpty)
+                    StatusPill(data['course']),
+                  if (data['semester'] != null)
+                    StatusPill('Semester ${data['semester']}'),
                   if ((data['academicSession'] ?? '').toString().isNotEmpty)
                     StatusPill(data['academicSession']),
                 ],
@@ -126,10 +211,11 @@ class ResourceOverview extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        Text(
-          'Shared by ${data['authorName'] ?? 'You'}${data['authorCategory'] == null ? '' : ' · ${data['authorCategory']}'}',
-          style: const TextStyle(color: campusMuted),
-        ),
+        if ((data['authorName'] ?? '').toString().isNotEmpty)
+          Text(
+            'Shared by ${data['authorName'] ?? 'You'}${data['authorCategory'] == null ? '' : ' · ${data['authorCategory']}'}',
+            style: const TextStyle(color: campusMuted),
+          ),
         if (date != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),

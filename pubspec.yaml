@@ -71,6 +71,7 @@ flutter:
   assets:
     - assets/images/riphah-sahiwal.png
     - assets/images/home-study.webp
+    - assets/policies/
   fonts:
     - family: Liberation Serif
       fonts:

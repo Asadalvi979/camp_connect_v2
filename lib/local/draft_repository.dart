@@ -18,7 +18,15 @@ extension DraftRepository on LocalAccount {
     )).map(DraftData.new).toList(),
   );
 
-  static const _postKeys = {'communityId', 'title', 'content'};
+  static const _postKeys = {
+    'communityId',
+    'title',
+    'content',
+    'categoryId',
+    'categoryName',
+    'expectedUpdate',
+    'editPostId',
+  };
   static const _projectKeys = {
     'title',
     'description',
@@ -33,6 +41,21 @@ extension DraftRepository on LocalAccount {
     'figmaUrl',
     'demoUrl',
   };
+  static const _resourceKeys = {
+    'title',
+    'description',
+    'academicSession',
+    'selection',
+    'category',
+    'sharingConfirmed',
+    'filename',
+    'format',
+    'size',
+    'digest',
+    'editId',
+    'expectedRevision',
+    'keepVersion',
+  };
   Future<DraftData> save(
     String id,
     String kind,
@@ -44,10 +67,12 @@ extension DraftRepository on LocalAccount {
         ? _postKeys
         : kind == 'project'
         ? _projectKeys
+        : kind == 'resource'
+        ? _resourceKeys
         : null;
     if (keys == null ||
         fields.keys.any((k) => !keys.contains(k)) ||
-        (photos?.length ?? 0) > 5) {
+        (photos?.length ?? 0) > (kind == 'resource' ? 1 : 5)) {
       throw ArgumentError('Unsupported draft fields');
     }
     final payload = jsonEncode(fields);
@@ -57,7 +82,10 @@ extension DraftRepository on LocalAccount {
         where: 'g=? AND id=?',
         whereArgs: [generation, id],
       )).firstOrNull;
-      if ((old?['revision'] ?? 0) != revision) throw conflict;
+      if ((old != null && old['kind'] != kind) ||
+          (old?['revision'] ?? 0) != revision) {
+        throw conflict;
+      }
       final media = await tx.query(
         'draft_media',
         where: 'g=? AND draft=?',
@@ -106,8 +134,10 @@ extension DraftRepository on LocalAccount {
           whereArgs: [generation, id],
         );
         for (var i = 0; i < photos.length; i++) {
-          if (photos[i].isEmpty || photos[i].length > 5 * 1024 * 1024) {
-            throw const FormatException('Invalid draft image size');
+          if (photos[i].isEmpty ||
+              photos[i].length >
+                  (kind == 'resource' ? 10000000 : 5 * 1024 * 1024)) {
+            throw const FormatException('Invalid draft attachment size');
           }
           await _database.media.put(generation, digests[i], photos[i]);
           await tx.insert('draft_media', {

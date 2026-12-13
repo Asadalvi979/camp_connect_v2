@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "4cc04e47-9372-4cb2-8853-5269d2136efc",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/tmp/cc09resume/architecture.json",
+  "output": "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/Documentation/Phase09/Community_authorization.html",
+  "specification": {
+    "sha256": "e69248e4d0cd55bcf4dbbb07b6e1fd70d2bd9e1583d2071e12cc696e36fa7fbd",
+    "bytes": 2189
+  },
+  "artifact": {
+    "sha256": "144ba5d56ab1ebcb3dc056ff82ca27a563fd37cec0df60ab81f7f072b0ca79d8",
+    "bytes": 940732
+  }
+}

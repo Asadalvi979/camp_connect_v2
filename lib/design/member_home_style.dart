@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'journal_tokens.dart';
+
 enum HomeSection {
   overview('Overview'),
   activity('Community activity'),
@@ -10,14 +12,14 @@ enum HomeSection {
 }
 
 abstract final class HomeStyle {
-  static const navy = Color(0xff103b54);
-  static const gold = Color(0xffffcc64);
-  static const ink = Color(0xff172f3b);
-  static const muted = Color(0xff536670);
-  static const paper = Color(0xfff7f6f0);
-  static const card = Color(0xfffffefb);
-  static const line = Color(0xffcbd2ce);
-  static const tint = Color(0xffdce9e7);
+  static const navy = JournalTokens.primary;
+  static const gold = JournalTokens.highlight;
+  static const ink = JournalTokens.ink;
+  static const muted = JournalTokens.muted;
+  static const paper = JournalTokens.paper;
+  static const card = JournalTokens.surface;
+  static const line = JournalTokens.line;
+  static const tint = JournalTokens.tint;
   static const logo = 'assets/images/riphah-sahiwal.png';
   static const photo = 'assets/images/home-study.webp';
   static TextStyle heading(double size, {Color color = ink}) => TextStyle(

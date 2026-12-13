@@ -1,6 +1,11 @@
 # Development roadmap and approval gates
 
-Phases are authorization boundaries. Phase 00 was reviewed and the owner accepted Phase 01 for architecture planning. The owner accepted the [Phase 02 design](CampConnect_Phase_02_Completion_Report.md) for environment work. The [Phase 03 report](CampConnect_Phase_03_Completion_Report.md) records the current gates. Phases 04–19 remain pending. Each gate requires explicit owner approval before work advances. The primary delivery phases below retain their later integration and release checks. Essential Admin controls ship with their domains.
+## Current gate · 12 December 2026
+
+The owner authorized Phase 06B integration of the refined Academic Journal system. [Current evidence](CampConnect_Phase_06B_Completion_Report.md). Phase 07 remains a separate owner decision.
+
+
+Phases are authorization boundaries. Phase 00 was reviewed and the owner accepted Phase 01 for architecture planning. The owner accepted the [Phase 02 design](CampConnect_Phase_02_Completion_Report.md) for environment work. The [Phase 03 report](CampConnect_Phase_03_Completion_Report.md) records the current gates. The current Phase 06B gate is recorded above. Phases 07–19 remain pending. Each gate requires explicit owner approval before work advances. The primary delivery phases below retain their later integration and release checks. Essential Admin controls ship with their domains.
 
 ## 00. Existing project audit
 
@@ -227,3 +232,33 @@ Local implementation is ready for owner review. [Phase 05 evidence](CampConnect_
 | Approval and recovery | Owner authorizes release after verified gates; stop rollout, isolate, reconcile accepted writes and recover last safe release. |
 
 [Requirement-level assignments](TRACEABILITY.md) · [Progress](PROGRESS.md) · [Risk closure](RISKS.md)
+
+## Phase 07 account workflows
+
+Phase 07 has an implementation and local qualification record for owner review. The proposed next scope is a verified academic catalog and its department/program/semester relationships. Phase 08 requires separate owner authorization, catalog owners and reconciliation decisions for existing labels. [Phase 07 handoff](CampConnect_Phase_07_Completion_Report.md#27-recommended-phase-08-scope)
+
+## Phase 08 academic management
+
+Phase 08 engineering evidence is ready for owner review. Phase 09 remains a separately authorized phase. Its first acceptance boundary is FR-111 across direct row reads, participant/membership changes, object delivery and Realtime. Bind community audience and category IDs in that work. Preserve independent resource, mentorship and project ownership in Phases 11–13. [Phase 08 completion report](CampConnect_Phase_08_Completion_Report.md)
+
+## Phase 09 community evidence
+
+The owner authorized the current Phase 09 community work. The next phase awaits acceptance and separate authorization. [Phase 09 report](CampConnect_Phase_09_Completion_Report.md)
+
+## Phase 09B handoff
+
+Keep Phase 09 open until the strict publication exception is resolved or isolated and the remaining mandatory gates have supporting evidence. Phase 10 Home and hybrid feed work awaits owner acceptance and separate authorization. [Phase 09B closure report](CampConnect_Phase_09B_Realtime_Closure_Report.md)
+
+## Owner decision · December 13, 2026
+
+> Approve qualified local acceptance and proceed with Phase 10. Preserve unresolved publication HTTP 500 and deployment-runtime reliability as mandatory production release blockers. Additional feedback: None.
+
+Phase 09 is accepted for local development progression. Both release blockers require independent production qualification.
+
+## Phase 10 · Home and discovery
+
+The owner approved Phase 09 for local progression. Phase 10 integrates Home and Explore. Phase 11 academic-resource work requires a separate owner decision and managed file delivery qualification. [Phase 10 report](CampConnect_Phase_10_Completion_Report.md)
+
+## Phase 11 · Managed academic resources
+
+Phase 11 is authorized for local implementation and owner review. Its release decision requires the R2 evidence and platform qualification in the current report. No subsequent phase is authorized by this entry. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)

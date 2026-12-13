@@ -1,27 +1,12 @@
+import '../backend/academic_catalog.dart';
+import 'academic_selectors.dart';
 import '../backend/campus_backend.dart';
 
 import 'package:flutter/material.dart';
 
 import 'ui_components.dart';
+import 'community_photos.dart';
 
-const communityCategories = [
-  'Academic',
-  'Programming',
-  'Career',
-  'Sports',
-  'Society',
-  'General',
-];
-const communityDepartments = [
-  'All Departments',
-  'BSSE',
-  'BSCS',
-  'BSAI',
-  'BSIT',
-  'BBA',
-  'PHARMD',
-  'DPT',
-];
 const communityIcons = <String, IconData>{
   'groups': Icons.groups_outlined,
   'school': Icons.school_outlined,
@@ -38,12 +23,37 @@ class CommunityIdentity extends StatelessWidget {
   Widget build(BuildContext context) => CircleAvatar(
     backgroundColor: CampusColors.tint,
     foregroundColor: campusPrimary,
-    child: Icon(communityIcons[data['icon']] ?? Icons.groups_outlined),
+    child: data['imagePath'] is String
+        ? CommunityArtwork(path: data['imagePath'], label: 'Community image')
+        : Icon(communityIcons[data['icon']] ?? Icons.groups_outlined),
+  );
+}
+
+class CommunityArtwork extends StatelessWidget {
+  const CommunityArtwork({super.key, required this.path, required this.label});
+  final String path, label;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    image: true,
+    label: label,
+    child: StoredPostPhoto(
+      key: ValueKey(path),
+      path: path,
+      load: loadCommunityArtwork,
+    ),
   );
 }
 
 class CommunityEditor extends StatefulWidget {
-  const CommunityEditor({super.key});
+  const CommunityEditor({
+    super.key,
+    this.suggestion,
+    this.record,
+    this.repository = const CatalogRepository(),
+  });
+  final Map<String, dynamic>? suggestion;
+  final CampusRow? record;
+  final CatalogRepository repository;
   @override
   State<CommunityEditor> createState() => _CommunityEditorState();
 }
@@ -53,7 +63,39 @@ class _CommunityEditorState extends State<CommunityEditor> {
       description = TextEditingController(),
       rules = TextEditingController();
   final form = GlobalKey<FormState>();
-  String category = 'General', department = 'All Departments', icon = 'groups';
+  CatalogItem? category, department;
+  String audience = 'Campus', privacy = 'General', icon = 'groups';
+  PostPhoto? image, cover;
+  String? imagePath, coverPath;
+  final decisionReason = TextEditingController();
+  @override
+  void initState() {
+    super.initState();
+    final original = widget.record?.data() ?? widget.suggestion ?? {};
+    name.text = original['name'] ?? '';
+    description.text = original['description'] ?? original['purpose'] ?? '';
+    rules.text = original['rules'] ?? '';
+    audience = original['audience'] ?? 'Campus';
+    privacy = original['privacy'] ?? 'General';
+    imagePath = original['imagePath'];
+    coverPath = original['coverPath'];
+    icon = original['icon'] ?? 'groups';
+    if (original['categoryId'] != null) {
+      category = CatalogItem.fromJson({
+        'id': original['categoryId'],
+        'kind': 'category',
+        'name': original['category'] ?? 'Proposed category',
+      });
+    }
+    if (original['departmentId'] != null) {
+      department = CatalogItem.fromJson({
+        'id': original['departmentId'],
+        'kind': 'department',
+        'name': original['department'],
+      });
+    }
+  }
+
   int step = 0;
   bool busy = false;
   String? error;
@@ -61,8 +103,10 @@ class _CommunityEditorState extends State<CommunityEditor> {
   Map<String, dynamic> get values => {
     'name': name.text.trim(),
     'description': description.text.trim(),
-    'category': category,
-    'department': department,
+    'categoryId': category?.id.value,
+    'departmentId': audience == 'Department' ? department?.id.value : null,
+    'audience': audience,
+    'privacy': privacy,
     'icon': icon,
     'rules': rules.text.trim(),
   };
@@ -71,7 +115,89 @@ class _CommunityEditorState extends State<CommunityEditor> {
     name.dispose();
     description.dispose();
     rules.dispose();
+    decisionReason.dispose();
     super.dispose();
+  }
+
+  Widget artworkField({required bool isCover}) {
+    final label = isCover ? 'cover' : 'image';
+    final selection = isCover ? cover : image;
+    final stored = isCover ? coverPath : imagePath;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (selection != null || stored != null)
+          SizedBox(
+            height: isCover ? 100 : 64,
+            child: selection != null
+                ? Semantics(
+                    image: true,
+                    label: 'Selected community $label',
+                    child: PostPhotoImage(bytes: selection.bytes),
+                  )
+                : CommunityArtwork(
+                    path: stored!,
+                    label: 'Current community $label',
+                  ),
+          ),
+        Wrap(
+          spacing: 8,
+          children: [
+            OutlinedButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      try {
+                        final chosen = await choosePostPhotos();
+                        if (chosen.isEmpty || !mounted) return;
+                        if (chosen.length != 1) {
+                          throw CampusException(
+                            'selection',
+                            'Choose one community $label.',
+                          );
+                        }
+                        final item = await PostPhoto.read(chosen.single);
+                        if (mounted) {
+                          setState(() {
+                            if (isCover) {
+                              cover = item;
+                            } else {
+                              image = item;
+                            }
+                            error = null;
+                          });
+                        }
+                      } catch (e) {
+                        if (mounted) {
+                          setState(
+                            () => error = e is CampusException
+                                ? e.message
+                                : 'Unable to open that image.',
+                          );
+                        }
+                      }
+                    },
+              child: Text('Choose community $label'),
+            ),
+            if (selection != null || stored != null)
+              TextButton(
+                onPressed: busy
+                    ? null
+                    : () => setState(() {
+                        if (isCover) {
+                          cover = null;
+                          coverPath = null;
+                        } else {
+                          image = null;
+                          imagePath = null;
+                        }
+                      }),
+                child: Text('Remove $label'),
+              ),
+          ],
+        ),
+      ],
+    );
   }
 
   Future<void> create() async {
@@ -82,10 +208,38 @@ class _CommunityEditorState extends State<CommunityEditor> {
     });
     operationId ??= campusStore.collection('communities').doc().id;
     try {
-      await campusAction('createCommunity', {
+      final id =
+          widget.record?.id ??
+          communityCreationId(
+            campusAuth.currentUser!.id,
+            widget.suggestion?['id'] ?? operationId!,
+          );
+      final community = {
         ...values,
         'operationId': operationId,
-      });
+        'imagePath': image == null
+            ? imagePath
+            : await stageCommunityArtwork(id, image!),
+        'coverPath': cover == null
+            ? coverPath
+            : await stageCommunityArtwork(id, cover!),
+      };
+      if (widget.suggestion != null) {
+        await campusAction('reviewSuggestion', {
+          'id': widget.suggestion!['id'],
+          'decision': 'approve',
+          'reason': decisionReason.text.trim(),
+          'community': community,
+        });
+      } else if (widget.record != null) {
+        await campusAction('updateCommunity', {
+          ...community,
+          'communityId': widget.record!.id,
+          'revision': widget.record!['revision'] ?? 1,
+        });
+      } else {
+        await campusAction('createCommunity', community);
+      }
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
@@ -121,7 +275,15 @@ class _CommunityEditorState extends State<CommunityEditor> {
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
     child: Scaffold(
-      appBar: AppBar(title: const Text('Create community')),
+      appBar: AppBar(
+        title: Text(
+          widget.record != null
+              ? 'Edit community'
+              : widget.suggestion != null
+              ? 'Approve suggestion'
+              : 'Create community',
+        ),
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
@@ -161,17 +323,12 @@ class _CommunityEditorState extends State<CommunityEditor> {
                       const SizedBox(height: 16),
                       field(description, 'Description', 1000, lines: 4),
                       const SizedBox(height: 16),
-                      DropdownButtonFormField<String>(
-                        isExpanded: true,
-                        initialValue: category,
-                        decoration: const InputDecoration(
-                          labelText: 'Category',
-                        ),
-                        items: [
-                          for (final v in communityCategories)
-                            DropdownMenuItem(value: v, child: Text(v)),
-                        ],
-                        onChanged: (v) => setState(() => category = v!),
+                      CatalogPicker(
+                        kind: CatalogKind.category,
+                        domain: 'community',
+                        selected: category,
+                        repository: widget.repository,
+                        onChanged: (v) => setState(() => category = v),
                       ),
                       const SizedBox(height: 24),
                       const Text(
@@ -197,31 +354,64 @@ class _CommunityEditorState extends State<CommunityEditor> {
                         ],
                       ),
                     ],
+                    if (step == 0) ...[
+                      const SizedBox(height: 16),
+                      Text(
+                        'Optional community artwork',
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const Text(
+                        'Choose artwork approved for the community directory.',
+                      ),
+                      artworkField(isCover: false),
+                      artworkField(isCover: true),
+                    ],
                     if (step == 1) ...[
                       DropdownButtonFormField<String>(
                         isExpanded: true,
-                        initialValue: department,
+                        initialValue: audience,
                         decoration: const InputDecoration(
-                          labelText: 'Department / course',
+                          labelText: 'Audience',
                         ),
-                        items: [
-                          for (final v in communityDepartments)
-                            DropdownMenuItem(value: v, child: Text(v)),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'Campus',
+                            child: Text('Campus-wide'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'Department',
+                            child: Text('Department-specific'),
+                          ),
                         ],
-                        onChanged: (v) => setState(() => department = v!),
+                        onChanged: (v) => setState(() => audience = v!),
+                      ),
+                      if (audience == 'Department')
+                        CatalogPicker(
+                          kind: CatalogKind.department,
+                          selected: department,
+                          repository: widget.repository,
+                          onChanged: (v) => setState(() => department = v),
+                        ),
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: privacy,
+                        decoration: const InputDecoration(labelText: 'Privacy'),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'General',
+                            child: Text('Open membership'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'Private',
+                            child: Text('Approval required'),
+                          ),
+                        ],
+                        onChanged: (v) => setState(() => privacy = v!),
                       ),
                       const SizedBox(height: 16),
-                      const CampusNotice(
-                        'Department describes the community’s focus. All active campus members can still join.',
-                      ),
-                      const SizedBox(height: 20),
-                      field(
-                        rules,
-                        'Community rules (optional)',
-                        2000,
-                        lines: 5,
-                        required: false,
-                      ),
+                      field(rules, 'Community rules', 2000, lines: 5),
+                      if (widget.suggestion != null)
+                        field(decisionReason, 'Review reason', 500),
                       const Text(
                         'For example: be respectful, avoid spam, and keep discussions relevant.',
                         style: TextStyle(color: campusMuted),
@@ -234,7 +424,25 @@ class _CommunityEditorState extends State<CommunityEditor> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              CommunityIdentity(data: values),
+                              if (cover != null || coverPath != null)
+                                SizedBox(
+                                  height: 120,
+                                  child: cover != null
+                                      ? PostPhotoImage(bytes: cover!.bytes)
+                                      : CommunityArtwork(
+                                          path: coverPath!,
+                                          label: 'Community cover',
+                                        ),
+                                ),
+                              if (image != null)
+                                SizedBox(
+                                  height: 64,
+                                  child: PostPhotoImage(bytes: image!.bytes),
+                                )
+                              else
+                                CommunityIdentity(
+                                  data: {...values, 'imagePath': imagePath},
+                                ),
                               const SizedBox(height: 16),
                               Text(
                                 name.text.trim(),
@@ -247,8 +455,12 @@ class _CommunityEditorState extends State<CommunityEditor> {
                                 spacing: 8,
                                 runSpacing: 8,
                                 children: [
-                                  StatusPill(category),
-                                  StatusPill(department),
+                                  StatusPill(category?.name ?? 'Category'),
+                                  StatusPill(
+                                    audience == 'Department'
+                                        ? department!.name
+                                        : 'Campus-wide',
+                                  ),
                                 ],
                               ),
                               const SizedBox(height: 20),
@@ -269,8 +481,10 @@ class _CommunityEditorState extends State<CommunityEditor> {
                                 style: const TextStyle(height: 1.6),
                               ),
                               const SizedBox(height: 20),
-                              const Text(
-                                'Open joining · Member discussions',
+                              Text(
+                                privacy == 'Private'
+                                    ? 'Private · Approval required'
+                                    : 'Open joining · Member discussions',
                                 style: TextStyle(color: campusMuted),
                               ),
                             ],
@@ -311,7 +525,11 @@ class _CommunityEditorState extends State<CommunityEditor> {
                         busy
                             ? 'Creating…'
                             : step == 2
-                            ? 'Create community'
+                            ? (widget.record != null
+                                  ? 'Save changes'
+                                  : widget.suggestion != null
+                                  ? 'Approve and create'
+                                  : 'Create community')
                             : 'Continue',
                       ),
                     ),

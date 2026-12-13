@@ -47,3 +47,9 @@ The current photo composer accepts up to five JPEG, PNG or WebP images at 5 MiB 
 ## Verification reference
 
 The existing commands are `flutter analyze`, `flutter test` and `npm test --prefix supabase` after dependencies are prepared. Embedded PostgreSQL tests exercise application handlers and selected policies, using stand-ins for Auth and Realtime. See [testing](Documentation/TESTING.md) for results, contradictions and acceptance gates. Hosted setup, deployment and privileged provisioning require the environment owner's approval.
+
+Production visual and responsive navigation decisions are in the [Phase 06B report](Documentation/CampConnect_Phase_06B_Completion_Report.md). The two design previews remain available through `lib/main_preview06a.dart` and `lib/main_preview06a1.dart`.
+
+The [Phase 07 account and privacy report](Documentation/CampConnect_Phase_07_Completion_Report.md) includes the guarded local verification commands, screenshots and remaining release gates.
+
+For academic catalog setup and A08 verification, see the [Phase 08 report](Documentation/CampConnect_Phase_08_Completion_Report.md) and [stewardship guide](Documentation/Phase08/Catalog_operations.md).

@@ -1,5 +1,10 @@
 # Architecture and development boundaries
 
+## Phase 06B presentation boundaries
+
+IdentityGate selects the member, restricted or administrative route stack. CampusWorkspace maps authorized destinations to existing screens. CampusShell owns responsive layout. CommunityPostCard receives content and action widgets from the domain screen. PostPhotoCarousel takes an ordered indexed builder without credentials or queries. DraftEditor remains responsible for the SQLite revision, frozen operation, retry and confirmed receipt. The production entry has no dependency on either design preview. [Navigation and component map](Phase06B/production-navigation.html)
+
+
 ## Device persistence in Phase 05
 
 AccountFlow opens the device repositories after a live member identity read. Each repository call checks the current owner generation within its SQLite transaction. On a temporary transport error after verification, IdentityGate exposes only existing local drafts. Cold start requires live verification. Flutter keeps the existing navigator, widgets and HomeDataCache. DraftEditor serializes debounced saves and coordinates receipt lookup. New community posts and new projects use this flow. Replies and edits retain their existing command paths. [Device contract](SQLITE.md) · [Implementation](../lib/local/store.dart)
@@ -52,3 +57,31 @@ Document for each new command its preconditions, allowed actor, returned project
 **Request contract.** A read carries a bounded filter/cursor, verifies actor and produces the allowed projection with next cursor. A write carries typed input, operation ID and expected version where applicable. The service returns confirmed ID/revision or stable field, authorization, stale-state or transient error categories. Redact private content from telemetry; correlate with operation ID. For logout, switch, revocation or recovery, retire old repository instances and subscriptions before accepting new results. Flutter shell state can continue using existing local widget state and Navigator without a new framework.
 
 [Architecture views](Phase02/DIAGRAMS.md) · [Physical schema](Phase02/DICTIONARY.md) · [Query shapes and measures](Phase02/QUERIES.md)
+
+## Phase 07 account workflows
+
+Supabase Auth owns credentials and mailbox challenges. PostgreSQL owns identity, claim, role, reviewer, authorization epoch and revocation. `personalProfile` reads private optional values for the authenticated owner. `saveProfile` updates the private preferences and the sanitized account/member projections in one serializable dispatch. File reads return bytes through the trusted account service after a live viewer, owner, session and case check. The SQLite layer receives no credentials, identity documents or profile-edit drafts. [Account access diagram](Phase07/account-access.html) · [Phase 07 report](CampConnect_Phase_07_Completion_Report.md)
+
+## Phase 08 academic management
+
+Flutter routes F01, F02, S06 and A08 through the typed CatalogRepository. Supabase exposes scoped read, lifecycle, import and assignment-review RPCs. Canonical identity and the existing serializable Edge writer remain responsible for account and profile projections. Department eligibility requires a reviewed assignment and a bound community UUID. Legacy module writers retain their receipt contracts. [Implemented ERD](Phase08/catalog.html)
+
+## Phase 08.1 structured registration
+
+Flutter submits catalog UUIDs and a text registration number. The Auth insertion trigger and authenticated registration command call the same database function. The function reconstructs the identifier, locks the permitted catalog generation and invokes the existing identity/consent writer in the same transaction. Catalog changes do not regenerate stored identifiers. [CMS-01 requirements amendment](Phase08A/CMS_Amendment.md)
+
+## Phase 09 community evidence
+
+The trusted Edge writer and transactional PostgreSQL projection share current community eligibility. The publisher supplies an empty object. The transport attaches a random message ID. Clients fetch protected rows under their current session. [Phase 09 report](CampConnect_Phase_09_Completion_Report.md)
+
+## Phase 09B community reconciliation
+
+One shared, foreground-only timer and opaque personal-channel signals invalidate authorized reads. Each visible query serializes reads, discards superseded results and fences its account and session. The draft operation and its receipt remain the source of publication identity across retries. [Client coordinator](../lib/backend/authorized_refresh.dart) · [Phase 09B closure report](CampConnect_Phase_09B_Realtime_Closure_Report.md)
+
+## Phase 10 · Home and discovery
+
+The production member shell mounts CampusFeed. PostgreSQL projects ordered record keys and enriches one bounded page. CampusPages uses the shared authorized refresh stream and revalidates its entire visible window. CampusDiscovery debounces input for 300 ms and disposes superseded queries. Admin retains a separate shell. [Phase 10 report](CampConnect_Phase_10_Completion_Report.md)
+
+## Phase 11 · Managed academic resources
+
+Flutter stores an incomplete F05 and its file in the account-scoped draft store. The existing draft operation identifies a private upload intent. The member writes once to the generated stage. The campus broker validates bytes and attaches the version in the same serializable publication transaction as the member-facing projection and receipt. The same shared refresh coordinator reloads current library results. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)

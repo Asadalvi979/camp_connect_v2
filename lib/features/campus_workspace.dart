@@ -1,7 +1,13 @@
+import 'campus_feed.dart';
+import 'campus_discovery.dart';
+import 'academic_management.dart';
+import 'academic_correction.dart';
+import 'account_settings.dart';
+import 'account_profile.dart';
+import 'verification_case.dart';
 import '../backend/campus_backend.dart';
 import '../design/campus_shell.dart';
 import 'people_directory.dart';
-import 'profile_components.dart';
 import 'member_home.dart';
 import 'recommendations.dart';
 import 'home_data_cache.dart';
@@ -13,6 +19,7 @@ import 'messaging.dart';
 import 'ui_components.dart';
 import 'mentorship.dart';
 import 'community_directory.dart';
+import 'community_review.dart';
 import 'community_photos.dart';
 import 'community_editor.dart';
 
@@ -35,7 +42,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
   final homeCache = HomeDataCache();
   int selected = 0;
   bool showMessageRequests = false;
-  String exploreSection = 'For you';
+  String exploreSection = 'People';
   int pageSize = 50;
   bool busy = false;
   String? error;
@@ -51,6 +58,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
           'Audit activity',
           'Users',
           'Announcements',
+          'Academic management',
         ]
       : ['Home', 'Communities', 'Explore', 'Messages', 'Profile'];
   List<IconData> get icons => widget.admin
@@ -62,6 +70,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
           Icons.history,
           Icons.manage_accounts_outlined,
           Icons.campaign_outlined,
+          Icons.school_outlined,
         ]
       : [
           Icons.home_outlined,
@@ -230,6 +239,19 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
               label: const Text('Create community'),
             ),
           ),
+        if (widget.admin && !dashboard)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const CommunityReview(manager: true),
+                ),
+              ),
+              child: const Text('Memberships and suggestions'),
+            ),
+          ),
         if (communities.isEmpty)
           const Padding(
             padding: EdgeInsets.all(24),
@@ -271,6 +293,66 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                       const SizedBox(height: 8),
                       if (community.data()['description'] is String)
                         Text(community.data()['description']),
+                      if (widget.admin &&
+                          !dashboard &&
+                          community['systemDefault'] != true)
+                        Wrap(
+                          children: [
+                            TextButton(
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      CommunityEditor(record: community),
+                                ),
+                              ),
+                              child: const Text('Edit community'),
+                            ),
+                            if (community['privacy'] == 'Private')
+                              TextButton(
+                                onPressed: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => CommunityInvitation(
+                                      community: community,
+                                    ),
+                                  ),
+                                ),
+                                child: const Text('Invite member'),
+                              ),
+                            for (final status in [
+                              'Archived',
+                              'Restricted',
+                              'Removed',
+                            ])
+                              TextButton(
+                                onPressed: busy
+                                    ? null
+                                    : () async {
+                                        final r = await edit(
+                                          'Confirm ${status.toLowerCase()} community',
+                                          {'Reason': ''},
+                                        );
+                                        if (r != null) {
+                                          await call('communityStatus', {
+                                            'communityId': community.id,
+                                            'revision':
+                                                community['revision'] ?? 1,
+                                            'status': status,
+                                            'reason': r['Reason'],
+                                          });
+                                        }
+                                      },
+                                child: Text(
+                                  {
+                                    'Archived': 'Archive',
+                                    'Restricted': 'Restrict',
+                                    'Removed': 'Remove',
+                                  }[status]!,
+                                ),
+                              ),
+                          ],
+                        ),
                     ],
                   ),
                 ),
@@ -324,6 +406,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
               ],
             ),
           ),
+          const GraduationReviews(),
           if (queue.isEmpty)
             const Text('There are no alumni applications awaiting review.'),
           for (final account in queue)
@@ -344,6 +427,16 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                       '${account.data()['degree']} · ${account.data()['graduationYear']}',
                     ),
                     Text(account.data()['status']),
+                    if (account.data()['createdAt'] is DateTime)
+                      Text(
+                        'Submitted ${(account.data()['createdAt'] as DateTime).toLocal().toString().split('.').first} · ${DateTime.now().difference(account.data()['createdAt']).inDays} days ago',
+                      ),
+                    if (account.data()['reviewerId'] == memberUid)
+                      VerificationCase(
+                        uid: account.id,
+                        revision: account.data()['statusVersion'],
+                        reviewer: true,
+                      ),
                     if (account.data()['reviewReason'] != null)
                       Text(account.data()['reviewReason']),
                     const SizedBox(height: 16),
@@ -384,6 +477,20 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                               onPressed: busy
                                   ? null
                                   : () async {
+                                      if (entry.key == 'information') {
+                                        final correction =
+                                            await requestCorrections(context);
+                                        if (correction != null && mounted) {
+                                          await call('reviewAlumni', {
+                                            'uid': account.id,
+                                            'decision': 'information',
+                                            'version': account
+                                                .data()['statusVersion'],
+                                            ...correction,
+                                          });
+                                        }
+                                        return;
+                                      }
                                       final values = await edit(
                                         '${entry.value} application',
                                         {
@@ -399,11 +506,6 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                                           'decision': entry.key,
                                           'version': account
                                               .data()['statusVersion'],
-                                          if (entry.key == 'information')
-                                            'fields': [
-                                              'degree',
-                                              'graduationYear',
-                                            ],
                                           'reason':
                                               values['Reason'] ??
                                               values['Verification reference'] ??
@@ -453,29 +555,36 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                 ? account['statusReason'] ??
                       'Contact campus administration about your access.'
                 : account['reviewReason'] ??
-                      'Your graduation details are awaiting review.'),
+                      (account['status'] == 'Rejected'
+                          ? 'Your application was rejected. Contact campus administration for the decision details.'
+                          : account['status'] == 'Needs Information'
+                          ? 'Open the requested corrections before resubmitting.'
+                          : 'Your graduation details are awaiting review.')),
           ),
+          if ([
+            'Pending Admin Review',
+            'Needs Information',
+            'Rejected',
+          ].contains(account['status']))
+            VerificationCase(
+              uid: memberUid!,
+              revision: account['statusVersion'],
+              reviewer: false,
+            ),
           if (account['status'] == 'Needs Information')
             FilledButton(
               onPressed: busy
                   ? null
                   : () async {
-                      final values = await edit('Update graduation details', {
-                        'Degree': account['degree'] ?? '',
-                        'Graduation year': account['graduationYear'] ?? '',
-                      });
+                      final values = await showDialog<Map<String, dynamic>>(
+                        context: context,
+                        builder: (_) => AcademicCorrection(
+                          account: account,
+                          applicant: true,
+                        ),
+                      );
                       if (values != null && mounted) {
-                        await call('resubmitAlumni', {
-                          'version': account['statusVersion'],
-                          if ((account['requestedFields'] as List).contains(
-                            'degree',
-                          ))
-                            'degree': values['Degree'],
-                          if ((account['requestedFields'] as List).contains(
-                            'graduationYear',
-                          ))
-                            'graduationYear': values['Graduation year'],
-                        });
+                        await call('resubmitAlumni', values);
                       }
                     },
               child: const Text('Submit information'),
@@ -539,97 +648,47 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
       return MessagesWorkspace(showRequests: showMessageRequests);
     }
     if (selected == 4) {
-      return CampusColumns(
-        primary: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CampusProfileHeader(
-              name: account['name'],
-              role:
-                  "${account['category']}${account['semester'] == null ? '' : ' · Semester ${account['semester']}'}",
-              department: account['department'] ?? 'Add your department',
-              education: account['category'] == 'Alumni'
-                  ? [
-                      account['degree'],
-                      if (account['graduationYear'] != null)
-                        "Class of ${account['graduationYear']}",
-                    ].whereType<String>().where((v) => v.isNotEmpty).join(' · ')
-                  : '',
-              verified: true,
-            ),
-            const SizedBox(height: 20),
-            const SectionHeading('About'),
-            Text(
-              (account['bio'] ?? '').toString().isEmpty
-                  ? 'Add a short introduction to help your campus get to know you.'
-                  : account['bio'],
-              style: const TextStyle(height: 1.6),
-            ),
-            const SizedBox(height: 18),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final skill
-                    in (account['skills'] ?? '')
-                        .toString()
-                        .split(',')
-                        .where((s) => s.trim().isNotEmpty))
-                  StatusPill(skill.trim()),
-              ],
-            ),
-            if (account['category'] == 'Alumni')
-              Text('${account['jobTitle'] ?? ''} ${account['company'] ?? ''}'),
-            const SizedBox(height: 20),
-            OutlinedButton(
-              onPressed: busy
-                  ? null
-                  : () async {
-                      final values = await edit('Edit profile', {
-                        'Name': account['name'],
-                        'Department': account['department'] ?? '',
-                        'Bio': account['bio'] ?? '',
-                        'Skills': account['skills'] ?? '',
-                        if (account['category'] == 'Alumni') ...{
-                          'Company': account['company'] ?? '',
-                          'Job title': account['jobTitle'] ?? '',
-                        },
-                      });
-                      if (values != null && mounted) {
-                        await call('saveProfile', {
-                          'name': values['Name'],
-                          'department': values['Department'],
-                          'bio': values['Bio'],
-                          'skills': values['Skills'],
-                          'company': values['Company'] ?? '',
-                          'jobTitle': values['Job title'] ?? '',
-                        });
-                      }
-                    },
-              child: const Text('Edit profile'),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Your academic details were saved during registration. Contact an administrator to correct them.',
-            ),
-            const Divider(height: 40),
-            logoutButton(),
-          ],
-        ),
-        aside: contextPanel(account),
+      return OwnProfile(
+        key: ValueKey(memberUid),
+        account: account,
+        onSettings: openSettings,
       );
     }
-    return MemberHome(
-      key: memberHomeKey,
-      cache: homeCache,
+    return CampusFeed(
       account: account,
-      onDiscover: discover,
-      onMessages: () => setState(() {
-        homeCache.invalidate('overview');
-        showMessageRequests = true;
-        selected = 3;
-      }),
-      onCommunities: () => setState(() => selected = 1),
+      discover: discover,
+      overview: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: const Text('Campus overview')),
+            body: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                CampusContext(account: account, discover: discover),
+                MemberHome(
+                  contextOnly: true,
+                  key: memberHomeKey,
+                  account: account,
+                  cache: homeCache,
+                  onDiscover: (section) {
+                    Navigator.pop(context);
+                    discover(section);
+                  },
+                  onCommunities: () {
+                    Navigator.pop(context);
+                    setState(() => selected = 1);
+                  },
+                  onMessages: () {
+                    Navigator.pop(context);
+                    setState(() => selected = 3);
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -739,6 +798,15 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
     (items) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        ExpansionTile(title:const Text('Resource moderation history'),children:[
+          records(db.collection('reports').where('type',isEqualTo:'resource').where('status',whereIn:['Actioned','Restored','Dismissed']).limit(pageSize),(history)=>Column(children:[
+            for(final report in history)ListTile(title:Text(report.data()['snapshot']??'Resource'),subtitle:Text('${report.data()['status']} · ${report.data()['reasonForDecision']??''}'),
+              trailing:report.data()['status']!='Actioned'?null:TextButton(onPressed:busy?null:()async{
+                final response=await edit('Restore resource',{'Reason':''});
+                if(response!=null)await call('moderateResource',{'reportId':report.id,'decision':'restore','reason':response['Reason']});
+              },child:const Text('Restore')))
+          ]))
+        ]),
         if (items.isEmpty) const Text('There are no open reports.'),
         for (final report in items)
           Card(
@@ -770,34 +838,77 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                       OutlinedButton(
                         onPressed: busy
                             ? null
-                            : () => call(
-                                report.data()['type'] == 'message'
-                                    ? 'moderateMessage'
-                                    : report.data()['type'] == 'resource'
-                                    ? 'moderateResource'
-                                    : report.data()['type'] == 'project'
-                                    ? 'moderateProject'
-                                    : 'moderatePost',
-                                {'reportId': report.id, 'decision': 'dismiss'},
-                              ),
+                            : () async {
+                                final communityReport =
+                                    report['communityId'] != null || report.data()['type']=='resource';
+                                String? reason;
+                                if (communityReport) {
+                                  final result = await edit(
+                                    'Moderation decision',
+                                    {'Reason': ''},
+                                  );
+                                  if (result == null) return;
+                                  reason = result['Reason'];
+                                }
+                                await call(
+                                  report.data()['type'] == 'message'
+                                      ? 'moderateMessage'
+                                      : report.data()['type'] == 'resource'
+                                      ? 'moderateResource'
+                                      : report.data()['type'] == 'project'
+                                      ? 'moderateProject'
+                                      : 'moderatePost',
+                                  {
+                                    'reportId': report.id,
+                                    'decision': 'dismiss',
+                                    if (communityReport) 'reason': reason,
+                                  },
+                                );
+                              },
                         child: const Text('Dismiss'),
                       ),
+                      if(report.data()['type']=='resource' && report.data()['decision']!='review')
+                        TextButton(onPressed:busy?null:()async{
+                          final response=await edit('Review resource',{'Reason':''});
+                          if(response!=null)await call('moderateResource',{'reportId':report.id,'decision':'review','reason':response['Reason']});
+                        },child:const Text('Mark under review')),
+                      if(report.data()['type']=='resource')OutlinedButton(onPressed:busy?null:()async{
+                        final response=await edit('Restrict resource',{'Reason':''});
+                        if(response!=null)await call('moderateResource',{'reportId':report.id,'decision':'restrict','reason':response['Reason']});
+                      },child:const Text('Restrict resource')),
                       FilledButton(
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(130, 44),
                         ),
                         onPressed: busy
                             ? null
-                            : () => call(
-                                report.data()['type'] == 'message'
-                                    ? 'moderateMessage'
-                                    : report.data()['type'] == 'resource'
-                                    ? 'moderateResource'
-                                    : report.data()['type'] == 'project'
-                                    ? 'moderateProject'
-                                    : 'moderatePost',
-                                {'reportId': report.id, 'decision': 'remove'},
-                              ),
+                            : () async {
+                                final communityReport =
+                                    report['communityId'] != null || report.data()['type']=='resource';
+                                String? reason;
+                                if (communityReport) {
+                                  final result = await edit(
+                                    'Moderation decision',
+                                    {'Reason': ''},
+                                  );
+                                  if (result == null) return;
+                                  reason = result['Reason'];
+                                }
+                                await call(
+                                  report.data()['type'] == 'message'
+                                      ? 'moderateMessage'
+                                      : report.data()['type'] == 'resource'
+                                      ? 'moderateResource'
+                                      : report.data()['type'] == 'project'
+                                      ? 'moderateProject'
+                                      : 'moderatePost',
+                                  {
+                                    'reportId': report.id,
+                                    'decision': 'remove',
+                                    if (communityReport) 'reason': reason,
+                                  },
+                                );
+                              },
                         child: Text(
                           report.data()['type'] == 'message'
                               ? 'Remove message'
@@ -819,6 +930,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
   );
 
   Widget adminBody() {
+    if (selected == 7) return const AcademicManagement();
     if (selected == 5) return const MembersAdminPage(embedded: true);
     if (selected == 6) {
       return const AnnouncementsPage(admin: true, embedded: true);
@@ -915,6 +1027,13 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
     style: OutlinedButton.styleFrom(foregroundColor: CampusColors.danger),
   );
 
+  void openSettings() => Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) =>
+          AccountSettings(admin: widget.admin, onLogout: widget.onLogout),
+    ),
+  );
   void openProfile() {
     if (!widget.admin) {
       setState(() => selected = 4);
@@ -1008,18 +1127,25 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
               : account?['name'] ?? 'Campus member',
           role: widget.admin ? 'Administration' : account?['category'] ?? '',
           admin: widget.admin,
-          onHomeRefresh: () => memberHomeKey.currentState?.load(),
-          onHomeSection: !widget.admin && !limited && selected == 0
-              ? (section) => memberHomeKey.currentState?.goToSection(section)
-              : null,
           limited: limited,
           onLogout: widget.onLogout,
           onProfile: limited ? null : openProfile,
-          scroll: !(widget.admin && selected >= 5),
-          actions: [if (!widget.admin && !limited) const NotificationsBell()],
+          scroll:
+              limited ||
+              (widget.admin ? selected != 5 && selected != 6 : selected != 0),
+          actions: [
+            if (!widget.admin && !limited) ...[
+              IconButton(
+                tooltip: 'Search campus',
+                onPressed: () => openCampusSearch(context),
+                icon: const Icon(Icons.search),
+              ),
+              const NotificationsBell(),
+            ],
+          ],
           destinations: [
             for (final i
-                in widget.admin ? [0, 5, 2, 6, 3, 4, 1] : [0, 1, 2, 3, 4])
+                in widget.admin ? [0, 5, 1, 7, 2, 6, 3, 4] : [0, 1, 2, 3, 4])
               CampusDestination(
                 labels[i],
                 icons[i],
@@ -1037,16 +1163,34 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                     'Mentorship',
                     Icons.school_outlined,
                     () => discover('Mentorship'),
+                    selected: selected == 2 && exploreSection == 'Mentorship',
                   ),
                   CampusDestination(
                     'Resources',
                     Icons.menu_book_outlined,
                     () => discover('Resources'),
+                    selected: selected == 2 && exploreSection == 'Resources',
                   ),
                   CampusDestination(
                     'Projects',
                     Icons.work_outline,
                     () => discover('Projects'),
+                    selected: selected == 2 && exploreSection == 'Projects',
+                  ),
+                  CampusDestination(
+                    'Notifications',
+                    Icons.notifications_outlined,
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const NotificationsPage(),
+                      ),
+                    ),
+                  ),
+                  CampusDestination(
+                    'Settings',
+                    Icons.settings_outlined,
+                    openSettings,
                   ),
                   CampusDestination(
                     'Announcements',
@@ -1060,7 +1204,9 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                     ),
                   ),
                 ],
-          child: widget.admin && selected >= 5
+          child:
+              (!widget.admin && !limited && selected == 0) ||
+                  widget.admin && (selected == 5 || selected == 6)
               ? content
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

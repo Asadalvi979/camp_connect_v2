@@ -1,3 +1,4 @@
+import {cmsParts,studentSelection} from '../integration/synthetic-catalog.mjs';
 import test from 'node:test';
 import {assert,call,db,denied,identity,ok,sql,user,visible} from './database.mjs';
 
@@ -8,13 +9,13 @@ test('identity domains, projections, trusted grants and fail-closed roles',async
     ['@student.riphahsahiwal.edu.pk',false],
   ])assert.equal((await sql.query('select campus_private.student_address($1) ok',[address])).rows[0].ok,valid);
   const typed=await identity('applicant');
-  const fields={category:'Student',semester:8,cmsId:'My-Historical-ID',name:'Test member',acceptPolicies:true};
+  const fields={category:'Student',...studentSelection(8),...cmsParts('1987'),name:'Test member',acceptPolicies:true};
   for(const overrides of [{category:'Unknown'},{category:'Admin'},{acceptPolicies:false},{acceptedAt:1},{reviewer:'self'}]){
     await denied('registerAccount',typed,{...fields,...overrides},'INVALID_ARGUMENT');
   }
   await ok('registerAccount',typed,fields);
   const other=await identity('other');
-  await denied('registerAccount',other,{...fields,cmsId:'my-historical-id'},'ALREADY_EXISTS');
+  await denied('registerAccount',other,{...fields,cmsId:'f24-bsse-1987'},'ALREADY_EXISTS');
   const member=await user('observer');
   await db.doc('profiles/'+typed.uid).set({name:'Safe name',category:'Student'});
   assert.ok(await visible(member,'profiles/'+typed.uid));

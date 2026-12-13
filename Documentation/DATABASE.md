@@ -83,3 +83,29 @@ The earlier Phase 01 table is a conceptual inventory. The [column dictionary](Ph
 **Transactions.** Cross-row eligibility, content-or-image publication, verified role transitions, consent pairs, seats and caps, irreversible case evidence capture, blocked-pair writes and typed-object binding need trusted transactions. Pure CHECK constraints cannot query changing permissions or another table. [State machines](Phase02/LIFECYCLES.md) identify the actor, preconditions, failure and event for each transition. Prioritize key/constraint indexes and the measured query patterns. No migration or database operation accompanies this design.
 
 **Cardinality and version details.** Mutable aggregate roots carry a server-owned monotone revision. New resource publication stores sharing consent, bound verified version and revision in one transaction. operations.intent_descriptor supplies immutable intended parent and slot data for staged uploads. The effective owner of a staged object must match the command actor, target type and eventual bound parent; verified objects require exactly one class-compatible parent. A digest alone is insufficient as proof of ownership. Reactions and file slots use a finite class/target allowlist. For posts and project/DM messages verify text-or-attachment only at commit. On terminal projects preserve authorized team history, make ordinary discussion read-only, and revoke leaving/removed participants immediately. Approval of graduation changes current identity and role, retaining role history in the restricted audit trail. Never trust a self-asserted departmental affiliation for access.
+
+## Phase 07 account workflows
+
+The forward migrations `202612120001_account_management.sql`, `202612120002_case_reference.sql` and `202612120003_private_file_delivery.sql` build on the existing identity ledger. Five private RLS tables hold profile preferences, account requests, file references, correction instructions and review mail. Authenticated clients have no direct grants to them. Unique partial indexes enforce one open request per owner and kind, and one current file per owner and kind. Public profiles have an explicit field allowlist. Legacy records retain their UUIDs, claims and optional values. An active member with no existing public profile receives a safe projected profile. [Migration and test results](CampConnect_Phase_07_Completion_Report.md#18-database-migrations-and-reconciliation)
+
+## Phase 08 academic management
+
+The private catalog_items relation has six disjoint kinds. Composite foreign keys enforce parent types and course references. Scoped indexes protect normalized names, codes, semester ordinals and course offerings. catalog_availability computes effective activity across ancestors, courses and fixture provenance. catalog_events records lifecycle changes. academic_assignments, academic_requests and academic_lineage separate declaration, decision and original history. A private fixture-mode table starts empty. The 004–007 forward migrations add the schema, projection synchronization a shared-trigger correction and post-lock selection revalidation. [Catalog stewardship and reconciliation](Phase08/Catalog_operations.md)
+
+## Phase 08.1 structured registration
+
+The 008 and 009 migrations add session records, validated admission years, a protected program CMS code, private claim-origin snapshots, an operator reconciliation view and import support. The existing partial unique indexes on active claims and their case-folded spellings remain the global reservation authority. [CMS-01 requirements amendment](Phase08A/CMS_Amendment.md)
+
+## Phase 09 community evidence
+
+Forward migrations 010–012 add community scopes, memberships, suggestions, ordered media, post/comment/reaction indexes and private event triggers. Historical data stays available for reconciliation. [Phase 09 report](CampConnect_Phase_09_Completion_Report.md)
+
+The nullable post category foreign key points to the community domain of the academic catalog. An optional community image and cover are referenced by immutable Storage paths on the discovery record.
+
+## Phase 10 · Home and discovery
+
+Migration 202612130005 adds a partial published-post ordering index, public.campus_home_feed, public.campus_search and a narrowly scoped academic-filter predicate. The feed cursor contains timestamp, kind, community and record ID in descending order. Directory results use their existing (collection, id) index and ascending IDs. Each RPC limits page size to 1–50. [Phase 10 report](CampConnect_Phase_10_Completion_Report.md)
+
+## Phase 11 · Managed academic resources
+
+Forward migrations 202612130006 and 202612130007 add private academic_resources, academic_files and two reconciliation registers. The resource references its current file by (file ID, owner ID). The immutable file row records operation, epoch, size, SHA-256, format and stage expiry. Keys to catalog_items record the selected academic chain. Bookmarks remain account-owned ID records. Moderation reuses reports, auditLog and recipient notifications. Projection indexes support chronological pages, academic filters and category selection. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)

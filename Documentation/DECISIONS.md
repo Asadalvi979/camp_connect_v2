@@ -1,11 +1,16 @@
 # Decision register
 
-## Phase 06A.1 · candidate decisions pending
+## 12 December 2026 · Academic Journal approved for production integration
+
+The project owner selected the refined Academic Journal system and authorized Phase 06B, including the ordered, manually navigated Instagram-style post carousel. Adopt the light palette, two font families, original-proportion crest, five mobile destinations, intermediate rail, wide sidebar, focused project page and responsive post editor. The decision supersedes the historical candidate reviews below. University crest authorization, release devices and formal institutional sign-off remain open. Existing state management, Navigator, Auth, Storage, SQLite and publication receipts continue to own their respective contracts. No new dependency or schema transition. [Integration and qualifications](CampConnect_Phase_06B_Completion_Report.md)
+
+
+## Historical Phase 06A.1 candidate review
 
 The owner requested an ordered inline carousel for community posts containing two or more images. The owner requested refinement before global integration. Proposed decisions are the existing university crest alongside CampConnect, automatic navigation breakpoints, direct mobile mentorship access, structured F04/F07 editors and community-scoped feed controls. The owner must approve the refined candidate and separately authorize 06B. [Phase 06A.1 refinement report](CampConnect_Phase_06A_Refinement_Report.md)
 
 
-## 11 December 2026 · Home design decision pending
+## Historical 11 December 2026 Home candidate review
 
 The owner accepted Phases 00–05 for progression subject to their release gates. Academic Journal is the recommended Phase 06A candidate. The owner must choose a direction, approve or amend the responsive navigation and form/status language, and explicitly authorize any Phase 06B adoption. No new runtime dependency, production routing decision or database change accompanies the preview. [Phase 06A report](CampConnect_Phase_06A_Completion_Report.md)
 
@@ -42,7 +47,7 @@ The [SRS](SRS/CampConnect_SRS_v1.3.docx) records confirmed stakeholder direction
 | Issue / SRS status | Recorded decision or remaining question (SRS) | Approved portion | Recommendation or disposition | Proposed owner | Affected requirements | Decision needed by phase | Blocking effect |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | OI-01 · Closed | Alumni personal OTP plus Admin review. | Alumni identity route | Closed; use OTP plus trusted review | Product owner | FR-002–004, 084 | 07 | Settled |
-| OI-02 · Partly closed | Domain confirmed; no official source. CMS ID format and independent ownership verification remain open. | Student domain confirmed; no official CMS source | Campus registrar validates syntax and disputed-claim process. Treat existing regex as provisional. | Registrar + product owner | FR-001, 003, 007, 087, 092 | 04 | Blocks canonical validation; release |
+| OI-02 · Partly closed | Domain confirmed; no official source. CMS-01 format is owner-approved; independent ownership verification remains open. | Student domain confirmed; no official CMS source | Implement CMS-01; registrar supplies authoritative mappings and disputed-claim process. | Registrar + product owner | FR-001, 003, 007, 087, 092 | 04 | Ownership assurance blocks release |
 | OI-03 · Open | Official departments, programs, semesters and courses; Student/Senior merged. | Academic catalogs required and Student categories merged | Obtain official source list, parent relations, stable IDs and steward approval. | Academic office | FR-011, 014, 042, 118, 120 | 08; registration dependency in 07 | Blocks production catalog binding; release |
 | OI-04 · Open | Exact Android, native desktop, web browser and iOS targets; cross-platform Admin confirmed. | Mobile, native desktop, web and all-platform Admin confirmed | Prioritize Android baseline; select supported versions/browsers, desktop OSes, iOS inclusion and packaging before claims. | Product owner + QA | FR-069, 077, 082, 108; NFR-010 | 03 for harness; final by 17 | Blocks qualification/release |
 | OI-05 · Closed | Admin on mobile, desktop and web. | Admin on every supported target | Closed; carry into native acceptance | Product owner | FR-069, 077, 108 | 16 | Settled |
@@ -106,3 +111,46 @@ The project owner accepted the Phase 02 deliverables for environment work. This 
 - New local registrations require affirmative consent to server-selected `dev-terms-1` and `dev-guidelines-1`. The institution must publish and approve actual texts and a reacceptance rule for missing legacy records.
 - Alumni review uses assignment, a reason, allowed corrections and an expected version. The institution must define accepted evidence, reviewer staffing and retention. Graduation finalization remains closed until verified personal-email rebinding and review can complete on the original UUID.
 - Development Auth settings select six digits, 300-second expiry, a 60-second resend interval and minimum password length eight. Five attempts per challenge and a 15-minute Admin-only inactivity timeout require further trusted enforcement and approval. [Phase 04 report](CampConnect_Phase_04_Completion_Report.md)
+
+## Phase 07 account workflows
+
+| Engineering choice | Reason and approval boundary |
+|---|---|
+| Keep Supabase Auth, AccountFlow, the identity gate, SQLite and existing navigation | The current ownership and revocation contracts support Phase 07. |
+| Accept the recorded CMS ID verbatim after trimming, retain case-collision reservation, require academic labels | F01/F02 require these fields. The institution has not approved a rigid CMS pattern or a program catalog. |
+| Numeric Auth challenges through Mailpit and isolated reauthentication for a password change | Credentials remain with the existing Supabase Auth service. |
+| Authorize each private file read through Edge and strip avatar metadata by creating a new PNG | Keeps viewer revocation and case reassignment effective for subsequent byte reads. |
+| Support an exact synthetic case attachment, a 128-pixel square avatar canvas, and private-by-default professional links | Development engineering choices. Real evidence formats, size, retention, institutional consent and branding need owner decisions. |
+| Queue review notifications transactionally and exercise the transport with local Mailpit | Staging SMTP, production outbox scheduling and delivery operations require separate authorization. |
+
+The project owner retains release sign-off. [Phase 07 disposition](CampConnect_Phase_07_Completion_Report.md#26-remaining-decisions-and-blockers)
+
+## Phase 08 academic management
+
+Adopt one typed catalog relation with composite foreign keys for six record kinds. This shares lifecycle, audit, normalized uniqueness and import behavior while retaining relational constraints. Keep categories domain-scoped and courses reusable across offerings. Keep recorded labels and verified membership separate. Use the existing state management, shell and Supabase SDK. No new runtime dependency or SQLite replica is needed. The registrar must supply official records, approve the steward, correction/semester rules and enrollment evidence. The two provisional consent documents still require institutional approval. [Catalog stewardship and reconciliation](Phase08/Catalog_operations.md)
+
+## Phase 08.1 structured registration
+
+The owner approved CMS-01. Original admission session, authorized degree code and a four-digit text number resolve the syntax portion of OI-02. Keep prior adjudicated claims and historic spelling. No phase approval establishes institutional data or ownership evidence. [CMS-01 requirements amendment](Phase08A/CMS_Amendment.md)
+
+## Phase 09 community evidence
+
+The owner accepted the original Phase 08/08.1 pre-fix evidence. Active members retain automatic General Campus enrollment. Authorized clients retrieve protected image bytes using a current session. The Phase 02 lifecycle requires fresh private approval after department eligibility returns. The owner chose the existing community category domain for optional F07 post categorization. FR-118 remains the source of the managed entries. A new post can omit the category. An unchanged historical selection retains its label after retirement. [Phase 09 report](CampConnect_Phase_09_Completion_Report.md)
+
+## Phase 09B · community recovery
+
+Use PostgreSQL as the authority for publication and reads. A confirmed draft receipt establishes success. The shared foreground 60-second read and 80-millisecond invalidation batch bound missed-event recovery while the same authorized session remains active. Keep socket delivery, protected read recovery and hosted runtime qualification as separately measured outcomes. [Phase 09B closure report](CampConnect_Phase_09B_Realtime_Closure_Report.md)
+
+## Owner decision · December 13, 2026
+
+> Approve qualified local acceptance and proceed with Phase 10. Preserve unresolved publication HTTP 500 and deployment-runtime reliability as mandatory production release blockers. Additional feedback: None.
+
+Phase 09 is accepted for local development progression. Both release blockers require independent production qualification.
+
+## Phase 10 · Home and discovery
+
+Use a provisional 20 visible items per page and one lookahead row, with a bounded three-page in-memory window. Advancing past three pages removes the first displayed page as the window advances to older records and offers return to newest. Alphabetical relevance ranking and external search infrastructure are unnecessary for this phase. [Phase 10 report](CampConnect_Phase_10_Completion_Report.md)
+
+## Phase 11 · Managed academic resources
+
+Phase 11 uses the existing decimal file limit of 10,000,000 bytes. One generated private object remains immutable from staging to publication. A trusted database association controls delivery. A new file replaces the pointer atomically. Office documents use download/export. Web PDF preview uses locally shipped Mozilla PDF.js 5.6.205. Structural validation uses pinned pdf-lib and saxes, native bounded ZIP inflation and an explicit conservative PDF subset. Institutional scanning, retention and hosted qualification remain owner decisions. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)

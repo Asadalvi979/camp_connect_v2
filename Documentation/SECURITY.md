@@ -94,3 +94,33 @@ Reports enter Open/In Review and do not automatically hide content. Admin record
 **R2 resource decision.** Current external Drive links have no validated managed bytes. Restrict imported listings to a migration queue. An authorized rights-holder can upload through the normal private file flow and consent. Published and Under Review use the same allowed read/preview/download predicate. Only a reasoned restriction/removal or owner removal revokes ordinary access. System and case logs exclude URLs, raw identity material, OTPs and message bodies.
 
 Current account role authorizes the broad class of operation. Scoped reviewer/provisioner capabilities must additionally come from an explicitly managed server-side IAM assignment, with case assignment in reviews.assigned_to or reports.assigned_to. Revalidate this assignment against the trusted authority when a case is opened or served. A user-editable profile cannot carry these rights. Do not ship privileged workflows until the IAM authority, operators and session-expiry enforcement have been approved and tested. Protect final Admin approval from self-review. Use fresh proof for sensitive actions and redact sensitive labels from logs, notifications and URL paths.
+
+## Phase 07 account workflows
+
+F01/F02 require a canonical claim, department, degree and consent. Student address syntax and exact domain are checked independently in Flutter and PostgreSQL. Optional biography and links are withheld from all member copies when hidden. Internal approval and CMS-release references stay in protected records. The private `identity-files` bucket denies direct authenticated reads and client writes. The Edge service normalizes avatar pixels and compares evidence with an exact nonpersonal fixture. Every download checks current eligibility. Direct Auth attempt limits, trusted Admin inactivity, retention decisions and hosted delivery still require release qualification. [Phase 07 controls and blockers](CampConnect_Phase_07_Completion_Report.md)
+
+## Phase 08 academic management
+
+Anonymous and limited applicants can list available registration options. Current active members can also list courses, offerings and domain categories. A08 management, import, audit writes and decisions verify active Admin authority on the server. Catalog tables have RLS and no direct privileges for app roles. A profile save rejects academic fields. A reviewed correction records actor, reason, prior assignment and the identity epoch change. Department joins and shared discussion commands check the reviewed department UUID. Direct restricted community row and file reads remain covered by the failed R1 gate. Catalog administration grants no access to private messages or evidence.
+
+## Phase 08.1 structured registration
+
+Public registration options expose configured cohort and degree labels, codes and availability. They expose no reservation lookup or owner IDs. A current Active Admin controls catalog changes. Only a separately authorized and audited release can free a reserved ID. Historic applicant declarations never grant verified departmental membership. [CMS-01 requirements amendment](Phase08A/CMS_Amendment.md)
+
+## Phase 09 community evidence
+
+R1 original local gate passed for both authorized reads and the six expected denials. Rows, objects and commands check current eligibility. A signed URL request failed for an otherwise authorized reader. On a department transfer, the new trigger ends old department memberships. Returning requires fresh private approval. An open socket lost protected content and row access after removal, transfer and suspension. Startup delivery reliability and hosted incident status remain separate gates. [Phase 09 report](CampConnect_Phase_09_Completion_Report.md)
+
+F06 artwork is group discovery metadata and is uploaded by a current Admin. The trusted writer verifies the uploader, group-scoped object name, digest and decoded PNG. Current discovery eligibility controls authenticated downloads from the private community-artwork bucket. Published discussion attachments continue to require membership.
+
+## Phase 09B refresh and diagnostic boundaries
+
+Personal-channel signals invalidate cached views. Each refresh reads through the current Auth session and PostgreSQL policies. The original independent row and private-file controls passed all 15 groups on the staged function. Token refresh, approval removal, academic reassignment, archive and suspension have separate real-service assertions. Unexpected function errors return a server-generated request ID. Logs retain the execution boundary, validated action, optional draft operation UUID and bounded error code. Synthetic operation journals reside in the guarded local workspace with owner-only permissions. [Final local evidence](Phase09B/Verification.md)
+
+## Phase 10 · Home and discovery
+
+Home derives the actor from the JWT and verifies the current member session before any projection. The public-schema feed RPC uses definer privileges, a fixed empty search path and restricted execution grants. It reapplies community_access for every page. Search runs with invoker privileges, reads approved profile fields, and exposes no total count. Direct media reads retain existing Storage policies. [Phase 10 report](CampConnect_Phase_10_Completion_Report.md)
+
+## Phase 11 · Managed academic resources
+
+The academic-files bucket is private. Authenticated inserts require a current epoch, a live member, the exact generated stage and its expiry. Object reads, listing, updates and deletes have no ordinary client grant. Each new preview or download goes through live Auth, identity/session checks, publication status and the exact current version. Bytes and metadata must agree. Historical external URLs are held under restricted reconciliation. Delivered or exported copies cannot be recalled. The local R2 disposition and residual PDF/Office and hosted-runtime risks are recorded in the report. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)

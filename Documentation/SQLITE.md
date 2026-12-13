@@ -68,3 +68,17 @@ One private database per UID where the adapter allows it. Also store and check t
 Compare-and-set draft revision on save. Report “saved” only after transaction commit. Serialize operation claim with an expiring lease and compare-and-set; after restart a new worker queries authoritative receipt before replaying identical input. The backend's stable op key protects against two tabs with skewed clocks. Editing a submitted draft creates a new revision, never overwrites the frozen payload. For cleanup unlink confirmed operation from draft or remove its child row before deleting draft; preserve receipt for its approved retry horizon. SQLite upgrades run in one transaction with version and integrity checks, retaining a recoverable last-known-good copy in private storage. Disk-full or incompatible schema leaves previous data intact and reports failure. Encrypted-at-rest capability and OS/browser file protections need evidence on each selected host.
 
 Restart during the same authenticated session restores only that account's work. On logout or account switch cancel requests, revoke old generation, clear outgoing DB rows, temp media and app-managed downloads, clear memory and subscriptions, and complete pending cleanup before any subsequent open. An explicit user export is outside app control. Browser tabs coordinate invalidation and leases; when persistence, locking or capacity cannot be proven, use a clearly labeled volatile draft and disable durable retry/download promises. [Android, desktop and Web spike above](#phase-05-compatibility-spike) · [Device/server view](Phase02/diagrams/local-cloud.mmd)
+
+## Phase 09 community evidence
+
+Photo-post reconciliation uses the owner/epoch-scoped frozen envelope. A missing upload is recoverable using the same operation ID. Clear the draft after trusted confirmation or explicit discard. [Phase 09 report](CampConnect_Phase_09_Completion_Report.md)
+
+Post edit drafts retain the original post ID, expected update timestamp and ordered image bytes. The optional category ID and its display label survive reopening. Only the ID enters the publication envelope. An explicit clear survives restarting the editor.
+
+## Phase 10 · Home and discovery
+
+Phase 10 stores no feed pages, search history or social bookmarks in SQLite. The post and project shortcuts reuse the account-owned draft editors and established receipt paths. Feed windows and search results are transient and tied to the authorized session. [Phase 10 report](CampConnect_Phase_10_Completion_Report.md)
+
+## Phase 11 · Managed academic resources
+
+Version 3 rebuilds drafts and draft_media transactionally, retaining identifiers, attachments, operations and foreign keys. Resource drafts accept exactly one selected document of at most 10,000,000 bytes; an incomplete draft may omit it. A completed download records the verified size and SHA-256. Inventory checks actual app-owned bytes. Opening or exporting rechecks live entitlement. Leaving the account fences stale callbacks. Removing a managed copy preserves shared referenced content and any separately exported copy. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)

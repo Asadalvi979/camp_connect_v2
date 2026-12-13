@@ -1,0 +1,39 @@
+[
+  {
+    "id": "00000000-0000-4000-9000-000000000001",
+    "kind": "department",
+    "name": "<Approved department name>",
+    "code": "<Code>"
+  },
+  {
+    "id": "00000000-0000-4000-9000-000000000002",
+    "kind": "program",
+    "parentId": "00000000-0000-4000-9000-000000000001",
+    "name": "<Approved program name>"
+  },
+  {
+    "id": "00000000-0000-4000-9000-000000000003",
+    "kind": "semester",
+    "parentId": "00000000-0000-4000-9000-000000000002",
+    "ordinal": 1,
+    "name": "<Approved term name>"
+  },
+  {
+    "id": "00000000-0000-4000-9000-000000000004",
+    "kind": "course",
+    "name": "<Approved course name>",
+    "description": "<Optional description>"
+  },
+  {
+    "id": "00000000-0000-4000-9000-000000000005",
+    "kind": "offering",
+    "parentId": "00000000-0000-4000-9000-000000000003",
+    "courseId": "00000000-0000-4000-9000-000000000004"
+  },
+  {
+    "id": "00000000-0000-4000-9000-000000000006",
+    "kind": "category",
+    "domain": "resource",
+    "name": "<Approved resource category>"
+  }
+]

@@ -1,6 +1,6 @@
 import 'package:sqflite_common/sqlite_api.dart';
 
-const schemaVersion = 2;
+const schemaVersion = 3;
 Future<void> migrateLocal(Database db, int old, int next) async {
   if (old < 1) {
     for (final sql in [
@@ -42,6 +42,29 @@ Future<void> migrateLocal(Database db, int old, int next) async {
     }
     await db.insert('local_schema', {
       'version': 2,
+      'completed_ms': DateTime.now().millisecondsSinceEpoch,
+    });
+  }
+  if (old < 3 && next >= 3) {
+    for (final sql in [
+      '''CREATE TABLE drafts_v3(g TEXT NOT NULL REFERENCES owners(generation) ON DELETE CASCADE,
+        id TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('post','project','resource')),payload TEXT NOT NULL,
+        revision INTEGER NOT NULL CHECK(revision>0),updated INTEGER NOT NULL,PRIMARY KEY(g,id))''',
+      'INSERT INTO drafts_v3 SELECT * FROM drafts',
+      '''CREATE TABLE media_v3(g TEXT NOT NULL,draft TEXT NOT NULL,slot INTEGER NOT NULL CHECK(slot>=0),
+        digest TEXT NOT NULL,bytes INTEGER NOT NULL CHECK(bytes>0),PRIMARY KEY(g,draft,slot),
+        FOREIGN KEY(g,draft) REFERENCES drafts_v3(g,id) ON DELETE CASCADE)''',
+      'INSERT INTO media_v3 SELECT * FROM draft_media',
+      'DROP TABLE draft_media',
+      'DROP TABLE drafts',
+      'ALTER TABLE drafts_v3 RENAME TO drafts',
+      'ALTER TABLE media_v3 RENAME TO draft_media',
+      'CREATE INDEX recent_drafts ON drafts(g,updated,id)',
+    ]) {
+      await db.execute(sql);
+    }
+    await db.insert('local_schema', {
+      'version': 3,
       'completed_ms': DateTime.now().millisecondsSinceEpoch,
     });
   }

@@ -1,3 +1,5 @@
+import {maxImages,verifyPostImages} from './community_media.mjs';
+import {communityCategory,requireCommunity, saveCommunity, joinCommunity} from './community_governance.mjs';
 import { CampusError, db, Timestamp } from './database.mjs';
 import { createHash } from 'node:crypto';
 import { notifyEvent } from './notifications.mjs';
@@ -15,129 +17,8 @@ function text(value, limit = 200) {
   return value.trim();
 }
 
-export async function saveProfile(request) {
-  const uid = requireUser(request);
-  const data = request.data;
-  const fields = {
-    name: text(data.name, 100),
-    department: text(data.department, 100),
-    bio: text(data.bio, 1000),
-    skills: text(data.skills, 500),
-    company: text(data.company, 100),
-    jobTitle: text(data.jobTitle, 100),
-  };
-  if (!fields.name || !fields.department) {
-    throw new CampusError('invalid-argument', 'Name and department are required.');
-  }
-  await db.runTransaction(async (tx) => {
-    const ref = db.doc(`accounts/${uid}`);
-    const account = await tx.get(ref);
-    if (!account.exists || account.data().status !== 'Active') {
-      throw new CampusError('permission-denied', 'An active account is required.');
-    }
-    tx.update(ref, fields);
-    tx.set(db.doc(`profiles/${uid}`), {
-      ...fields,
-      category: account.data().category,
-      semester: account.data().semester,
-      degree: account.data().degree,
-      graduationYear: account.data().graduationYear,
-    });
-  });
-  return { saved: true };
-}
-
-export async function createCommunity(request) {
-  const actor = requireUser(request);
-  if (request.auth.token.admin !== true) {
-    throw new CampusError('permission-denied', 'Administrator access is required.');
-  }
-  const name = text(request.data.name, 100);
-  const description = text(request.data.description, 1000);
-  const operationId = text(request.data.operationId, 100);
-  const choice = (key, fallback, options) => {
-    const value = request.data[key] ?? fallback;
-    if (!options.includes(value)) throw new CampusError('invalid-argument', `Choose a valid ${key}.`);
-    return value;
-  };
-  const category = choice('category', 'General', [
-    'Academic',
-    'Programming',
-    'Career',
-    'Sports',
-    'Society',
-    'General',
-  ]);
-  const department = choice('department', 'All Departments', [
-    'All Departments',
-    'BSSE',
-    'BSCS',
-    'BSAI',
-    'BSIT',
-    'BBA',
-    'PHARMD',
-    'DPT',
-  ]);
-  const icon = choice('icon', 'groups', ['groups', 'school', 'code', 'career', 'sports', 'book']);
-  const rules = text(request.data.rules ?? '', 2000);
-
-  if (!name || !description || !/^[a-zA-Z0-9-]+$/.test(operationId)) {
-    throw new CampusError('invalid-argument', 'Name and description are required.');
-  }
-  const id = digest(`${actor}:${operationId}`);
-  await db.runTransaction(async (tx) => {
-    const ref = db.doc(`communities/${id}`);
-    const nameRef = db.doc(`communityNames/${digest(name.toLowerCase())}`);
-    const [existing, reserved] = await Promise.all([tx.get(ref), tx.get(nameRef)]);
-    if (existing.exists) return;
-    if (reserved.exists) {
-      throw new CampusError('already-exists', 'A community with this name already exists.');
-    }
-    tx.create(nameRef, { communityId: id });
-    tx.create(ref, {
-      name,
-      description,
-      category,
-      department,
-      icon,
-      rules,
-      status: 'Active',
-      createdBy: actor,
-      createdAt: Timestamp.now(),
-    });
-    tx.create(db.collection('auditLog').doc(), {
-      actor,
-      action: 'createCommunity',
-      target: id,
-      timestamp: Timestamp.now(),
-    });
-  });
-  return { id };
-}
-
-export async function setCommunityMembership(request) {
-  const uid = requireUser(request);
-  const communityId = text(request.data.communityId, 100);
-  if (!/^[a-zA-Z0-9-]+$/.test(communityId) || typeof request.data.join !== 'boolean') {
-    throw new CampusError('invalid-argument', 'Invalid membership request.');
-  }
-  await db.runTransaction(async (tx) => {
-    const [account, community] = await Promise.all([
-      tx.get(db.doc(`accounts/${uid}`)),
-      tx.get(db.doc(`communities/${communityId}`)),
-    ]);
-    if (!account.exists || account.data().status !== 'Active') {
-      throw new CampusError('permission-denied', 'An active account is required.');
-    }
-    if (!community.exists || community.data().status !== 'Active') {
-      throw new CampusError('not-found', 'This community is unavailable.');
-    }
-    const ref = db.doc(`accounts/${uid}/memberships/${communityId}`);
-    if (request.data.join) tx.set(ref, { communityId, joinedAt: Timestamp.now() });
-    else tx.delete(ref);
-  });
-  return { saved: true };
-}
+export const createCommunity = r => saveCommunity(r);
+export const setCommunityMembership = joinCommunity;
 
 async function activeMember(uid) {
   const account = await db.doc(`accounts/${uid}`).get();
@@ -148,16 +29,8 @@ async function activeMember(uid) {
 }
 
 export async function communityAccess(uid, communityId) {
-  const [account, community, membership] = await Promise.all([
-    activeMember(uid),
-    db.doc(`communities/${communityId}`).get(),
-    db.doc(`accounts/${uid}/memberships/${communityId}`).get(),
-  ]);
-  if (!community.exists || community.data().status !== 'Active') {
-    throw new CampusError('not-found', 'Community unavailable.');
-  }
-  if (!membership.exists) throw new CampusError('permission-denied', 'Join the community first.');
-  return account;
+  await requireCommunity(uid, communityId);
+  return activeMember(uid);
 }
 
 function communityId(value) {
@@ -174,7 +47,7 @@ export async function publishPost(request) {
   const content = text(request.data.content, 3000);
   const operationId = text(request.data.operationId, 100);
   const photoPaths = request.data.photoPaths === undefined ? [] : request.data.photoPaths;
-  if (!Array.isArray(photoPaths) || photoPaths.length > 5 || new Set(photoPaths).size !== photoPaths.length) {
+  if (!Array.isArray(photoPaths) || photoPaths.length > maxImages || new Set(photoPaths).size !== photoPaths.length) {
     throw new CampusError('invalid-argument', 'Choose up to five different photos.');
   }
   if ((!content && !photoPaths.length) || !/^[A-Za-z0-9-]+$/.test(operationId)) {
@@ -192,12 +65,19 @@ export async function publishPost(request) {
     if (existing.exists && JSON.stringify(existing.data().photoPaths ?? []) !== JSON.stringify(photoPaths)) {
       throw new CampusError('already-exists', 'This draft has already been published with different photos.');
     }
+    if (existing.exists && (existing.data().categoryId ?? null) !== (request.data.categoryId ?? null)) {
+      throw new CampusError('already-exists','This draft already has a different category.');
+    }
     if (!existing.exists) {
+      const categoryId=request.data.categoryId;
+      const categoryName=categoryId==null?null:await communityCategory(categoryId);
       if (photoPaths.length && !(await tx.hasPostPhotos(uid, photoPaths))) {
         throw new CampusError('failed-precondition', 'A photo did not finish uploading. Try publishing again.');
       }
+      await verifyPostImages(photoPaths);
       tx.create(ref, {
         ...(photoPaths.length ? { photoPaths } : {}),
+        ...(categoryName ? {categoryId,categoryName} : {}),
         title,
         content,
         authorId: uid,
@@ -216,7 +96,7 @@ export async function editPost(request) {
   const uid = requireUser(request);
   const id = communityId(request.data.communityId);
   const postId = communityId(request.data.postId);
-  await activeMember(uid);
+  await requireCommunity(uid, id);
   const ref = db.doc(`communities/${id}/posts/${postId}`);
   const content = text(request.data.content, 3000);
   const title = request.data.remove === true ? '' : text(request.data.title, 150);
@@ -225,14 +105,31 @@ export async function editPost(request) {
     if (!post.exists || post.data().authorId !== uid || post.data().status !== 'Published') {
       throw new CampusError('permission-denied', 'You can edit your own published post.');
     }
-    if (!content && !request.data.remove && !post.data().photoPaths?.length) {
+    if (request.data.expectedUpdate != null && post.data().updatedAt?.toMillis() !== request.data.expectedUpdate)
+      throw new CampusError('aborted','This post changed. Reopen it before editing.');
+    const old=post.data().photoPaths??[];
+    const paths=request.data.photoPaths??old;
+    const prefix=id+'/'+postId+'/'+uid+'/';
+    if(!Array.isArray(paths)||paths.length>maxImages||new Set(paths).size!==paths.length ||
+      paths.some(p=>typeof p!=='string'||!p.startsWith(prefix)||!/^[a-f0-9]{64}\.(png|jpg|webp)$/.test(p.slice(prefix.length))))
+      throw new CampusError('invalid-argument','Check the selected post photos.');
+    const added=paths.filter(path=>!old.includes(path));
+    if(added.length && !await tx.hasPostPhotos(uid,added))throw new CampusError('failed-precondition','A replacement photo is unavailable.');
+    await verifyPostImages(added);
+    if (!content && !request.data.remove && !paths.length) {
       throw new CampusError('invalid-argument', 'Post content is required.');
+    }
+    const categoryChange={};
+    if (!request.data.remove && Object.hasOwn(request.data,'categoryId') &&
+        request.data.categoryId !== (post.data().categoryId ?? null)) {
+      categoryChange.categoryId=request.data.categoryId;
+      categoryChange.categoryName=request.data.categoryId===null?null:await communityCategory(request.data.categoryId);
     }
     tx.update(
       ref,
       request.data.remove
         ? { status: 'Removed', updatedAt: Timestamp.now() }
-        : { title, content, updatedAt: Timestamp.now() },
+        : { title, content, ...categoryChange, photoPaths:paths, updatedAt: Timestamp.now() },
     );
   });
   return { saved: true };
@@ -255,11 +152,20 @@ export async function addComment(request) {
       throw new CampusError('not-found', 'Post unavailable.');
     }
     const ref = db.doc(`communities/${id}/posts/${postId}/comments/${commentId}`);
+    const parentId = request.data.parentId == null ? null : communityId(request.data.parentId);
+    if (parentId) {
+      const parent = (await tx.get(db.doc(`communities/${id}/posts/${postId}/comments/${parentId}`))).data();
+      if (parent?.status !== 'Published' || parent.parentId) throw new CampusError('invalid-argument','Choose a published top-level comment.');
+    }
     const existing = await tx.get(ref);
+    if (existing.exists && (existing.data().content !== content || (existing.data().parentId ?? null) !== parentId)) {
+      throw new CampusError('already-exists','This reply was already submitted.');
+    }
     if (!existing.exists) {
       tx.create(ref, {
         authorId: uid,
         authorName: author.name,
+        parentId,
         content,
         status: 'Published',
         createdAt: Timestamp.now(),
@@ -275,13 +181,15 @@ export async function editComment(request) {
   const id = communityId(request.data.communityId);
   const postId = communityId(request.data.postId);
   const commentId = communityId(request.data.commentId);
-  await activeMember(uid);
+  await requireCommunity(uid, id);
   const content = text(request.data.content, 1500);
   if (!content && !request.data.remove) {
     throw new CampusError('invalid-argument', 'Comment content is required.');
   }
   await db.runTransaction(async (tx) => {
     const ref = db.doc(`communities/${id}/posts/${postId}/comments/${commentId}`);
+    const post = await tx.get(db.doc(`communities/${id}/posts/${postId}`));
+    if (post.data()?.status !== 'Published') throw new CampusError('not-found','Post unavailable.');
     const comment = await tx.get(ref);
     if (!comment.exists || comment.data().authorId !== uid || comment.data().status !== 'Published') {
       throw new CampusError('permission-denied', 'You can edit your own published comment.');
@@ -309,7 +217,12 @@ export async function setPostReaction(request) {
     if (!post.exists || post.data().status !== 'Published') {
       throw new CampusError('not-found', 'Post unavailable.');
     }
-    const ref = db.doc(`communities/${id}/posts/${postId}/reactions/${uid}`);
+    let target = post.ref;
+    if (request.data.commentId != null) {
+      target = post.ref.collection('comments').doc(communityId(request.data.commentId));
+      if ((await tx.get(target)).data()?.status !== 'Published') throw new CampusError('not-found','Comment unavailable.');
+    }
+    const ref = target.collection('reactions').doc(uid);
     if (request.data.helpful) tx.set(ref, { userId: uid, createdAt: Timestamp.now() });
     else tx.delete(ref);
   });
@@ -320,22 +233,26 @@ export async function reportPost(request) {
   const uid = requireUser(request);
   const id = communityId(request.data.communityId);
   const postId = communityId(request.data.postId);
-  await activeMember(uid);
+  await requireCommunity(uid, id);
   const reason = text(request.data.reason, 100);
   if (!reason) throw new CampusError('invalid-argument', 'Select a report reason.');
   const post = await db.doc(`communities/${id}/posts/${postId}`).get();
   if (!post.exists || post.data().status !== 'Published') {
     throw new CampusError('not-found', 'Post unavailable.');
   }
-  const reportId = digest(`${uid}:${id}:${postId}`);
+  const commentId = request.data.commentId == null ? null : communityId(request.data.commentId);
+  const evidence = commentId ? (await post.ref.collection('comments').doc(commentId).get()).data() : post.data();
+  if (evidence?.status !== 'Published') throw new CampusError('not-found','Content unavailable.');
+  const reportId = digest([uid,id,postId,...(commentId ? [commentId] : [])].join(':'));
   await db.doc(`reports/${reportId}`).create({
     reporterId: uid,
     communityId: id,
     postId,
     reason,
     status: 'Open',
-    snapshot: post.data().content || post.data().title || 'Photo post',
-    ...(post.data().photoPaths?.length ? { photoPaths: post.data().photoPaths } : {}),
+    ...(commentId ? {commentId} : {}),
+    snapshot: evidence.content || evidence.title || 'Photo post',
+    ...(evidence.photoPaths?.length ? { photoPaths: evidence.photoPaths } : {}),
     createdAt: Timestamp.now(),
   }).catch((error) => {
     if (error.code !== '23505') throw error;
@@ -350,22 +267,25 @@ export async function moderatePost(request) {
   }
   const reportId = communityId(request.data.reportId);
   const decision = request.data.decision;
-  if (!['dismiss', 'remove'].includes(decision)) {
+  if (!['review','dismiss','restrict','remove'].includes(decision)) {
     throw new CampusError('invalid-argument', 'Invalid decision.');
   }
   await db.runTransaction(async (tx) => {
     const ref = db.doc(`reports/${reportId}`);
     const report = await tx.get(ref);
-    if (!report.exists || report.data().status !== 'Open') {
+    if (!report.exists || !['Open','In Review'].includes(report.data().status) || !report.data().communityId || !report.data().postId) {
       throw new CampusError('failed-precondition', 'Report already reviewed.');
     }
     const postRef = db.doc(`communities/${report.data().communityId}/posts/${report.data().postId}`);
-    if (decision === 'remove') {
-      const post = await tx.get(postRef);
-      if (post.exists) tx.update(postRef, { status: 'Removed', updatedAt: Timestamp.now() });
+    const reason = text(request.data.reason,500);
+    if (!reason) throw new CampusError('invalid-argument','Record the review reason.');
+    if (decision === 'remove' || decision === 'restrict') {
+      const target = report.data().commentId ? postRef.collection('comments').doc(report.data().commentId) : postRef;
+      if ((await tx.get(target)).exists) tx.update(target, { status: decision === 'remove' ? 'Removed':'Restricted', updatedAt: Timestamp.now() });
     }
     tx.update(ref, {
-      status: decision === 'remove' ? 'Actioned' : 'Dismissed',
+      status: decision === 'review' ? 'In Review' : decision === 'dismiss' ? 'Dismissed' : 'Actioned',
+      reasonForDecision:reason,
       resolution: decision,
       resolvedBy: actor,
       resolvedAt: Timestamp.now(),

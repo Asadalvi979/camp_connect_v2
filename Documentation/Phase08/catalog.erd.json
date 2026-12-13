@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "CampConnect academic records and review history",
+    "locale": "en"
+  },
+  "layout": {
+    "mode": "grid",
+    "gapY": 115,
+    "gapX": 110
+  },
+  "entities": [
+    {
+      "id": "items",
+      "label": "Catalog items",
+      "row": 0,
+      "col": 1,
+      "width": 300,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "kind, domain",
+          "type": "text"
+        },
+        {
+          "name": "parent_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "items.id"
+        },
+        {
+          "name": "course_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "items.id"
+        },
+        {
+          "name": "provenance, active",
+          "type": "state"
+        }
+      ]
+    },
+    {
+      "id": "accounts",
+      "label": "Canonical accounts",
+      "row": 0,
+      "col": 0,
+      "width": 300,
+      "attributes": [
+        {
+          "name": "uid",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "role, status",
+          "type": "text"
+        },
+        {
+          "name": "version, epoch",
+          "type": "bigint"
+        }
+      ]
+    },
+    {
+      "id": "assignments",
+      "label": "Academic assignments",
+      "row": 1,
+      "col": 0,
+      "width": 300,
+      "attributes": [
+        {
+          "name": "uid",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "department_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "items.id"
+        },
+        {
+          "name": "program_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "items.id"
+        },
+        {
+          "name": "semester_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "items.id"
+        },
+        {
+          "name": "verified_by",
+          "type": "uuid",
+          "key": "fk",
+          "references": "accounts.uid"
+        }
+      ]
+    },
+    {
+      "id": "requests",
+      "label": "Correction requests",
+      "row": 1,
+      "col": 1,
+      "width": 300,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "uid",
+          "type": "uuid",
+          "key": "fk",
+          "references": "accounts.uid"
+        },
+        {
+          "name": "decided_by",
+          "type": "uuid",
+          "key": "fk",
+          "references": "accounts.uid"
+        },
+        {
+          "name": "base_version",
+          "type": "bigint"
+        },
+        {
+          "name": "previous_assignment",
+          "type": "jsonb"
+        }
+      ]
+    },
+    {
+      "id": "events",
+      "label": "Catalog events",
+      "row": 0,
+      "col": 2,
+      "width": 300,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "key": "pk"
+        },
+        {
+          "name": "actor",
+          "type": "uuid",
+          "key": "fk",
+          "references": "accounts.uid"
+        },
+        {
+          "name": "target",
+          "type": "uuid",
+          "key": "fk",
+          "references": "items.id"
+        },
+        {
+          "name": "previous, result",
+          "type": "jsonb"
+        }
+      ]
+    },
+    {
+      "id": "lineage",
+      "label": "Historical labels",
+      "row": 1,
+      "col": 2,
+      "width": 300,
+      "attributes": [
+        {
+          "name": "collection, id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "original",
+          "type": "jsonb"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "requests_items",
+      "from": "requests",
+      "to": "items",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    },
+    {
+      "id": "assignments_accounts",
+      "from": "assignments",
+      "to": "accounts",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    },
+    {
+      "id": "events_items",
+      "from": "events",
+      "to": "items",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    }
+  ],
+  "cards": []
+}

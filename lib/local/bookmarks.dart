@@ -12,7 +12,7 @@ Future<List<Fields>> visibleBookmarks(
     ids.map((id) async {
       final row = await campusStore.collection('resources').doc(id).get();
       final data = row.data();
-      return data?['status'] == 'Published'
+      return ['Published','Under Review'].contains(data?['status'])
           ? <String, dynamic>{...data!, 'id': id}
           : <String, dynamic>{'id': id, 'unavailable': true};
     }),

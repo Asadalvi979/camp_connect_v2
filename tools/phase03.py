@@ -49,7 +49,7 @@ def prepare(legacy=False):
     (target / "config.toml").write_text(stack_config(config, name, offset))
     for pattern in ("migrations/*.sql", "templates/*.html", "functions/campus/*.ts", "functions/campus/*.mjs"):
         for file in source.glob(pattern):
-            if legacy and file.name == "202612110001_identity.sql":
+            if legacy and file.parent.name == "migrations" and file.name >= "202612110001_identity.sql":
                 continue
             destination = target / file.relative_to(source)
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -154,7 +154,7 @@ def manifest(work, profile, emulator):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["prepare", "prepare-legacy", "rehearse", "start", "stop", "manifest", "check", "health", "migrate", "integration", "acceptance", "expiry", "identity", "drafts", "demo", "backup", "restore"])
+    parser.add_argument("action", choices=["prepare", "prepare-legacy", "rehearse", "stage-migrations", "stage-functions", "start", "stop", "manifest", "check", "health", "migrate", "integration", "acceptance", "expiry", "identity", "profiles", "catalog", "cms", "academic-outcomes", "academic-recovery-start", "academic-recovery-resume", "academic-formats", "academic-documents", "academic-r2", "academic-files", "feed-search", "community-fixture", "community", "community-events", "community-recovery", "community-realtime", "review-mail", "password-policy", "drafts", "demo", "backup", "restore"])
     parser.add_argument("name", nargs="?")
     parser.add_argument("--profile", choices=["test", "development"], default="test")
     parser.add_argument("--emulator", action="store_true")
@@ -178,7 +178,7 @@ def main():
             target = work / "supabase/migrations"
             source = ROOT / "supabase/migrations"
             migration = "202612110001_identity.sql"
-            historical = sorted(p.name for p in source.glob("*.sql") if p.name != migration)
+            historical = sorted(p.name for p in source.glob("*.sql") if p.name < migration)
             if sorted(p.name for p in target.glob("*.sql")) != historical or any(
                     (target / n).read_bytes() != (source / n).read_bytes() for n in historical):
                 raise ValueError("Rehearsal requires a newly prepared historical workspace.")
@@ -188,9 +188,33 @@ def main():
                 subprocess.run(["node", str(ROOT / "supabase/integration/rehearse.mjs"), mode],
                                cwd=work, input=payload, text=True, env={"PATH":os.environ["PATH"]}, check=True)
             rehearsal("baseline")
-            shutil.copyfile(source / migration, target / migration)
+            community_start = "202612120010_community_authority.sql"
+            for path in sorted(source.glob("*.sql")):
+                if migration <= path.name < community_start:
+                    shutil.copyfile(path, target / path.name)
+            cli(work, "migration", "up")
+            rehearsal("community-rollback")
+            for path in sorted(source.glob("*.sql")):
+                if path.name >= community_start:
+                    shutil.copyfile(path, target / path.name)
             cli(work, "migration", "up")
             rehearsal("verify")
+        elif args.action == "stage-functions":
+            for source in (ROOT / "supabase/functions/campus").iterdir():
+                if source.is_file() and source.suffix in (".ts", ".mjs"):
+                    shutil.copyfile(source, work / "supabase/functions/campus" / source.name)
+            print("Staged local campus functions", work.name)
+        elif args.action == "stage-migrations":
+            target = work / "supabase/migrations"
+            source = ROOT / "supabase/migrations"
+            installed = sorted(target.glob("*.sql"))
+            available = sorted(source.glob("*.sql"))
+            if not installed or [(p.name,p.read_bytes()) for p in installed] != [
+                    (p.name,p.read_bytes()) for p in available[:len(installed)]]:
+                raise ValueError("Existing disposable migration history differs.")
+            for path in available[len(installed):]:
+                shutil.copyfile(path, target / path.name)
+                print("Staged local migration", path.name)
         elif args.action == "migrate":
             current = sorted((ROOT / "supabase/migrations").glob("*.sql"))
             copies = sorted((work / "supabase/migrations").glob("*.sql"))
@@ -210,7 +234,7 @@ def main():
                 if source == work:
                     raise ValueError("Restore requires a different disposable stack.")
                 payload["snapshot"] = str(source / "backup.json")
-            scripts = {"drafts": "integration/phase05.mjs", "identity": "integration/phase04.mjs", "health": "integration/health.mjs", "demo": "local-demo.mjs", "backup": "integration/recovery.mjs",
+            scripts = {"academic-recovery-start":"integration/phase11.mjs","academic-recovery-resume":"integration/phase11.mjs","academic-outcomes":"integration/academic-outcomes.mjs","academic-r2":"integration/phase11.mjs","academic-documents":"integration/phase11.mjs","academic-formats":"integration/phase11.mjs","academic-files":"integration/phase11.mjs","feed-search":"integration/phase10.mjs","community-recovery":"integration/phase09-events.mjs","community-events":"integration/phase09-events.mjs","community":"integration/phase09.mjs","community-realtime":"integration/phase09.mjs","community-fixture":"integration/phase09-reviewed-fixture.mjs","cms":"integration/phase08a.mjs","catalog":"integration/phase08.mjs","review-mail":"integration/review-mail.mjs", "password-policy":"integration/password-policy.mjs", "profiles": "integration/phase07.mjs", "drafts": "integration/phase05.mjs", "identity": "integration/phase04.mjs", "health": "integration/health.mjs", "demo": "local-demo.mjs", "backup": "integration/recovery.mjs",
                        "restore": "integration/recovery.mjs"}
             script = scripts.get(args.action, "integration/phase03.mjs")
             result = subprocess.run(["node", str(ROOT / "supabase" / script), "--" + args.action], cwd=work,

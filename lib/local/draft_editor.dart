@@ -79,6 +79,8 @@ class DraftEditor extends ChangeNotifier {
       final next = _next;
       if (next == null) return;
       try {
+        notice = 'Saving draft…';
+        _notify();
         final result = await account.save(
           id,
           kind,
@@ -90,7 +92,7 @@ class DraftEditor extends ChangeNotifier {
         if (identical(_next?.fields, next.fields)) _next = null;
         if (!dirty) notice = null;
       } catch (e) {
-        notice = localFailure(e).message;
+        notice = 'Draft save failed. ${localFailure(e).message}';
         rethrow;
       } finally {
         _notify();
@@ -111,7 +113,7 @@ class DraftEditor extends ChangeNotifier {
       throw const LocalFailure(LocalIssue.missing, 'Save your draft first.');
     }
     final op = await account.claim(saved, freeze, lookupOnly: lookupOnly);
-    notice = 'Checking submission with CampConnect…';
+    notice = 'Checking publication…';
     _notify();
     Future<dynamic> request(String command) async {
       guard();
@@ -125,8 +127,25 @@ class DraftEditor extends ChangeNotifier {
       }).timeout(const Duration(seconds: 30));
     }
 
+    Future<dynamic> resolve() async {
+      try {
+        return await request('resolveDraft');
+      } catch (e) {
+        final temporary =
+            e is TimeoutException ||
+            e is CampusException && e.code == 'unavailable';
+        if (kind != 'resource' || !temporary) rethrow;
+        unconfirmed = true;
+        notice =
+            'Publication unconfirmed. Checking the original receipt again…';
+        _notify();
+        await Future<void>.delayed(const Duration(milliseconds: 650));
+        return request('resolveDraft');
+      }
+    }
+
     try {
-      var receipt = await request('resolveDraft');
+      var receipt = await resolve();
       if (receipt['confirmed'] != true) {
         if (lookupOnly) {
           await account.finish(op, 'retry');
@@ -140,8 +159,22 @@ class DraftEditor extends ChangeNotifier {
             'Retry limit reached. The server has no receipt. Review or discard this local submission.',
           );
         }
+        notice = 'Submitting…';
+        _notify();
         await prepare?.call(op.id);
-        receipt = await request('submitDraft');
+        try {
+          receipt = await request('submitDraft');
+        } catch (e) {
+          final temporary =
+              e is TimeoutException ||
+              e is CampusException && e.code == 'unavailable';
+          if (kind != 'resource' || !temporary) rethrow;
+          unconfirmed = true;
+          notice = 'Publication unconfirmed. Checking the original receipt…';
+          _notify();
+          receipt = await resolve();
+          if (receipt['confirmed'] != true) rethrow;
+        }
       }
       if (receipt['confirmed'] != true || receipt['id'] is! String) {
         throw const FormatException('Invalid receipt');
@@ -163,7 +196,11 @@ class DraftEditor extends ChangeNotifier {
           : 'retry';
       await account.finish(op, state);
       unconfirmed = state == 'retry';
-      notice = e is CampusException
+      notice = kind == 'resource' && unconfirmed
+          ? 'Publication unconfirmed. Retry to check the original receipt.'
+          : state == 'blocked'
+          ? 'Publication blocked. ${e is CampusException ? e.message : 'Review your access.'}'
+          : e is CampusException
           ? e.message
           : e is LocalFailure
           ? e.message
@@ -211,6 +248,49 @@ class DraftEditor extends ChangeNotifier {
   }
 }
 
+/// Flush a dirty revision before system Back, drawer navigation or Escape leaves
+/// an editor. A failed write stays on screen for retry or explicit discard.
+class DraftExitGuard extends StatelessWidget {
+  const DraftExitGuard({
+    super.key,
+    required this.editor,
+    required this.busy,
+    required this.child,
+  });
+  final DraftEditor? editor;
+  final bool busy;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final draft = editor;
+    if (draft == null) return PopScope(canPop: !busy, child: child);
+    return ListenableBuilder(
+      listenable: draft,
+      child: child,
+      builder: (context, content) => PopScope(
+        canPop: !busy && !draft.dirty,
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop || busy || !draft.dirty) return;
+          final route = ModalRoute.of(context);
+          try {
+            await draft.flush();
+            if (context.mounted && route?.isCurrent == true && !draft.dirty) {
+              Navigator.pop(context);
+            }
+          } catch (e) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(localFailure(e).message)));
+            }
+          }
+        },
+        child: content!,
+      ),
+    );
+  }
+}
+
 class DraftControls extends StatelessWidget {
   const DraftControls(
     this.editor, {
@@ -218,8 +298,10 @@ class DraftControls extends StatelessWidget {
     required this.close,
     this.disabled = false,
     this.offline = false,
+    this.primaryAction,
   });
   final DraftEditor editor;
+  final Widget? primaryAction;
   final VoidCallback close;
   final bool disabled, offline;
   @override
@@ -232,13 +314,34 @@ class DraftControls extends StatelessWidget {
       final text =
           editor.notice ??
           (date == null
-              ? 'Draft on this device'
-              : 'Saved locally · ${MaterialLocalizations.of(context).formatShortDate(date)} · ${TimeOfDay.fromDateTime(date).format(context)}');
+              ? 'No changes saved yet'
+              : 'Saved on this device · ${MaterialLocalizations.of(context).formatShortDate(date)} · ${TimeOfDay.fromDateTime(date).format(context)}');
+      final discardButton = TextButton(
+        onPressed: disabled
+            ? null
+            : () async {
+                try {
+                  if (await editor.confirmDiscard(context) && context.mounted) {
+                    close();
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(localFailure(e).message)),
+                    );
+                  }
+                }
+              },
+        child: const Text('Delete draft'),
+      );
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Semantics(liveRegion: true, child: Text(text)),
-          if(kIsWeb)const Text('Private browsing and clearing site data can remove device drafts.'),
+          if (kIsWeb)
+            const Text(
+              'Private browsing and clearing site data can remove device drafts.',
+            ),
           Wrap(
             children: [
               if (editor.unconfirmed && !offline)
@@ -280,27 +383,14 @@ class DraftControls extends StatelessWidget {
                       },
                 child: const Text('Save draft'),
               ),
-              TextButton(
-                onPressed: disabled
-                    ? null
-                    : () async {
-                        try {
-                          if (await editor.confirmDiscard(context) &&
-                              context.mounted) {
-                            close();
-                          }
-                        } catch (e) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(localFailure(e).message)),
-                            );
-                          }
-                        }
-                      },
-                child: const Text('Delete draft'),
-              ),
+              if (primaryAction != null) primaryAction!,
+              if (primaryAction == null) discardButton,
             ],
           ),
+          if (primaryAction != null) ...[
+            const Divider(),
+            Align(alignment: Alignment.centerLeft, child: discardButton),
+          ],
         ],
       );
     },

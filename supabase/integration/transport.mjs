@@ -7,8 +7,14 @@ export async function socketJoin(cfg, token, topic) {
     s.onopen=()=>s.send(JSON.stringify({topic:'realtime:'+topic,event:'phx_join',ref:'1',join_ref:'1',
       payload:{config:{private:true,broadcast:{self:false,ack:false},presence:{enabled:false},postgres_changes:[]},access_token:token}}));
     s.onmessage=({data})=>{const msg=JSON.parse(data);if(msg.event==='phx_reply'&&msg.ref==='1'){
-      clearTimeout(timer);s.close();resolve(msg.payload.status);}};
+      clearTimeout(timer);s.close();
+      const {status,response}=msg.payload;
+      if(status==='error'&&!/unauthorized|do not have permissions|not authorized/i.test(String(response?.reason??response?.message??''))){
+        reject(Error('join failed without an authorization denial'));return;
+      }
+      resolve(status);}};
     s.onerror=()=>{clearTimeout(timer);reject(Error('socket error'));};
+    s.onclose=({code})=>{clearTimeout(timer);reject(Error('socket closed before acknowledgement ('+code+')'));};
   });
 }
 export async function otpFor(cfg,address, since, excluded) {

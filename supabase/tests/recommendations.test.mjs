@@ -1,3 +1,4 @@
+import {sql} from './database.mjs';
 import test from 'node:test';
 import { assert, checkWriteDenied, db, denied, ok, suffix, Timestamp, user, visible } from './database.mjs';
 
@@ -49,9 +50,9 @@ test('recommendations', async () => {
       course: 'BSSE',
       semester: 2,
       department: 'Engineering',
-      tags: ['Flutter', `topic${suffix}`],
+      subject: `Flutter topic${suffix}`,
       type: 'Notes',
-      url: 'https://drive.google.com/file/d/abcdefghijk123/view',
+      fileAvailable:true,
       createdAt: now,
     });
   }
@@ -66,6 +67,7 @@ test('recommendations', async () => {
     skills: 'Flutter',
     createdAt: now,
   });
+  await sql.query("insert into campus_private.community_scopes(id,audience,privacy,active) values($1,'Campus','General',true)",[prefix]);
   await db.doc(`communities/${prefix}`).set({
     name: 'Flutter club',
     description: 'Learn Flutter',

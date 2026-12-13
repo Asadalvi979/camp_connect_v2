@@ -1,5 +1,5 @@
 import test from 'node:test';
-import { assert, db, denied, ok, suffix, Timestamp, user } from './database.mjs';
+import { assert, db, denied, ok, sql, suffix, Timestamp, user } from './database.mjs';
 
 test('home', async () => {
   const [viewer, mentor, outsider, inactive] = await Promise.all([
@@ -47,10 +47,11 @@ test('home', async () => {
   }
   const communityId = `${prefix}-joined`, otherId = `${prefix}-other`;
   for (const id of [communityId, otherId]) {
+    await sql.query("insert into campus_private.community_scopes(id,audience,privacy,active) values($1,'Campus','General',true)",[id]);
     await db.doc(`communities/${id}`).set({ name: id, status: 'Active' });
     await db.doc(`communities/${id}/posts/public`).set({
       content: id === communityId ? 'Joined community content' : 'PRIVATE_UNJOINED_CONTENT',
-      authorName: 'Member',
+      authorName: 'Member',authorId:viewer.uid,
       status: 'Published',
       createdAt: now,
     });
@@ -60,7 +61,7 @@ test('home', async () => {
       createdAt: now,
     });
   }
-  await db.doc(`accounts/${viewer.uid}/memberships/${communityId}`).set({ joinedAt: now });
+  await ok('setCommunityMembership',viewer,{communityId,join:true});
   await db.doc(`conversations/${prefix}-request`).set({
     participants: [viewer.uid, mentor.uid],
     recipientId: viewer.uid,

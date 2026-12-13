@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../features/community_composer.dart';
 import '../features/projects.dart';
+import '../features/resource_editor.dart';
 import 'session.dart';
 import 'store.dart';
 
@@ -32,11 +33,20 @@ class OfflineDrafts extends StatelessWidget {
       children: [
         for (final draft in snapshot.data ?? <DraftData>[])
           TextButton(
-            onPressed: () => draft.kind == 'project'
+            onPressed: () => draft.kind == 'resource'
+                ? Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          ResourceEditor(localDraftId: draft.id, offline: true),
+                    ),
+                  )
+                : draft.kind == 'project'
                 ? openProjectDraft(context, offline: true)
                 : openPostDraft(
                     context,
                     draft.fields['communityId'],
+                    localDraftId: draft.id,
                     offline: true,
                   ),
             child: Text('Edit local ${draft.kind} draft'),

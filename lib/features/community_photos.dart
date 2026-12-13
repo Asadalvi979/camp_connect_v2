@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -10,6 +11,9 @@ import 'package:supabase_flutter/supabase_flutter.dart'
     show FileOptions, StorageException;
 
 import '../backend/campus_backend.dart';
+import '../backend/authorized_refresh.dart';
+import '../design/post_photo_carousel.dart';
+export '../design/post_photo_carousel.dart';
 
 const maxPostPhotos = 5;
 const _maxPhotoBytes = 5 * 1024 * 1024;
@@ -19,9 +23,16 @@ List<String> postPhotoPaths(dynamic value) =>
     value is List ? value.whereType<String>().take(maxPostPhotos).toList() : [];
 
 class PostPhoto {
-  PostPhoto._(this.bytes, this.extension, this.mimeType, this.hash);
+  PostPhoto._(
+    this.bytes,
+    this.extension,
+    this.mimeType,
+    this.hash,
+    this.aspectRatio,
+  );
   final Uint8List bytes;
   final String extension, mimeType, hash;
+  final double aspectRatio;
 
   static Future<PostPhoto> read(XFile file) async {
     if (await file.length() > _maxPhotoBytes) {
@@ -30,7 +41,7 @@ class PostPhoto {
         'Each photo must be 5 MB or smaller.',
       );
     }
-    final bytes = await file.readAsBytes();
+    var bytes = await file.readAsBytes();
     if (bytes.isEmpty || bytes.length > _maxPhotoBytes) {
       throw const CampusException(
         'size',
@@ -42,7 +53,7 @@ class PostPhoto {
         prefix.asMap().entries.every(
           (entry) => bytes[offset + entry.key] == entry.value,
         );
-    final (String extension, String mime) = switch (bytes) {
+    final (String extension, _) = switch (bytes) {
       _ when matches([0xff, 0xd8, 0xff]) => ('jpg', 'image/jpeg'),
       _ when matches([137, 80, 78, 71, 13, 10, 26, 10]) => ('png', 'image/png'),
       _
@@ -54,23 +65,64 @@ class PostPhoto {
         'Choose a JPG, PNG or WebP photo.',
       ),
     };
-    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+    late double ratio;
+    ui.Codec? codec;
     try {
-      final descriptor = await ui.ImageDescriptor.encoded(buffer);
-      descriptor.dispose();
+      codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      ratio = frame.image.width / frame.image.height;
+      try {
+        if (frame.image.width * frame.image.height > 8000000) {
+          throw const FormatException();
+        }
+        // Preserve plain PNG bytes for durable operations and photo ordering.
+        // Normalize images with metadata, indexed palettes or another encoding.
+        bool plainPng =
+            extension == 'png' &&
+            bytes.length > 32 &&
+            bytes[24] == 8 &&
+            [0, 2, 4, 6].contains(bytes[25]) &&
+            bytes[28] == 0;
+        for (int offset = 8; plainPng && offset + 12 <= bytes.length;) {
+          final type = String.fromCharCodes(
+            bytes.sublist(offset + 4, offset + 8),
+          );
+          plainPng = ['IHDR', 'IDAT', 'IEND'].contains(type);
+          offset += 12 + ByteData.sublistView(bytes).getUint32(offset);
+        }
+        if (!plainPng) {
+          final pixels = await frame.image.toByteData(
+            format: ui.ImageByteFormat.png,
+          );
+          if (pixels == null) throw const FormatException();
+          bytes = pixels.buffer.asUint8List(
+            pixels.offsetInBytes,
+            pixels.lengthInBytes,
+          );
+        }
+      } finally {
+        frame.image.dispose();
+      }
     } catch (_) {
       throw const CampusException(
         'format',
         'This photo could not be opened. Choose another.',
       );
     } finally {
-      buffer.dispose();
+      codec?.dispose();
+    }
+    if (bytes.length > _maxPhotoBytes) {
+      throw const CampusException(
+        'size',
+        'Decoded photo exceeds the upload limit.',
+      );
     }
     return PostPhoto._(
       bytes,
-      extension,
-      mime,
+      'png',
+      'image/png',
       sha256.convert(bytes).toString(),
+      ratio,
     );
   }
 }
@@ -90,14 +142,57 @@ Future<List<XFile>> choosePostPhotos() => openFiles(
   ],
 );
 
+const _artworkBucket = 'community-artwork';
+
+String communityCreationId(String actor, String operation) =>
+    sha256.convert(utf8.encode('$actor:$operation')).toString();
+
+Future<String> stageCommunityArtwork(
+  String communityId,
+  PostPhoto photo,
+) async {
+  final actor = campusAuth.currentUser?.id;
+  if (actor == null) throw const CampusException('session', 'Sign in again.');
+  final path = '$communityId/$actor/${photo.hash}.png';
+  try {
+    await campusClient.storage
+        .from(_artworkBucket)
+        .uploadBinary(
+          path,
+          photo.bytes,
+          fileOptions: const FileOptions(
+            contentType: 'image/png',
+            cacheControl: '0',
+          ),
+        );
+  } on StorageException catch (error) {
+    if (error.statusCode != '409' &&
+        error.error != 'Duplicate' &&
+        error.error != 'ResourceAlreadyExists') {
+      rethrow;
+    }
+  }
+  return path;
+}
+
+Future<Uint8List> loadCommunityArtwork(String path) =>
+    campusClient.storage.from(_artworkBucket).download(path);
+
 /// One instance per open composer. Retries reuse uploaded files and the post ID.
 class CommunityPostDraft {
-  CommunityPostDraft(this.communityId, this.uid, this.operationId);
+  CommunityPostDraft(
+    this.communityId,
+    this.uid,
+    this.operationId, {
+    this.editId,
+    this.published = const {},
+  });
   final String communityId, uid, operationId;
+  final String? editId;
+  final Set<String> published;
   final _uploaded = <String>{};
-  late final _postId = sha256
-      .convert(utf8.encode('$uid:$operationId'))
-      .toString();
+  late final _postId =
+      editId ?? sha256.convert(utf8.encode('$uid:$operationId')).toString();
   String path(PostPhoto photo) =>
       '$communityId/$_postId/$uid/${photo.hash}.${photo.extension}';
 
@@ -110,7 +205,7 @@ class CommunityPostDraft {
     for (final photo in photos) {
       final name = path(photo);
       paths.add(name);
-      if (_uploaded.contains(name)) continue;
+      if (_uploaded.contains(name) || published.contains(name)) continue;
       onProgress('Uploading photo ${paths.length} of ${photos.length}…');
       await verify();
       try {
@@ -144,23 +239,57 @@ Future<Uint8List> loadPostPhoto(String path) =>
     campusClient.storage.from(_bucket).download(path);
 
 class StoredPostPhoto extends StatefulWidget {
-  const StoredPostPhoto({super.key, required this.path});
+  const StoredPostPhoto({
+    super.key,
+    required this.path,
+    this.load = loadPostPhoto,
+  });
+  final Future<Uint8List> Function(String) load;
   final String path;
   @override
   State<StoredPostPhoto> createState() => _StoredPostPhotoState();
 }
 
 class _StoredPostPhotoState extends State<StoredPostPhoto> {
-  late var download = loadPostPhoto(widget.path);
+  Stream<Uint8List?> watch() {
+    if (widget.load != loadPostPhoto && widget.load != loadCommunityArtwork) {
+      return Stream.fromFuture(widget.load(widget.path));
+    }
+    return authorizedSnapshots<Uint8List?>(
+      read: () => widget.load(widget.path),
+      changes: communityAccessChanges(),
+      session: () => campusReadSession,
+      pendingValue: () => null,
+    );
+  }
+
+  late var download = watch();
   @override
-  Widget build(BuildContext context) => FutureBuilder<Uint8List>(
-    future: download,
+  void didUpdateWidget(StoredPostPhoto oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.path != widget.path || oldWidget.load != widget.load) {
+      download = watch();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<Uint8List?>(
+    key: ValueKey(download),
+    stream: download,
     builder: (context, snapshot) {
       if (snapshot.hasError) {
+        final failure = snapshot.error;
+        if (failure is StorageException &&
+            ['401', '403', '404'].contains(failure.statusCode)) {
+          return const Center(
+            child: Text('Photo unavailable or access has changed.'),
+          );
+        }
         return Center(
           child: TextButton.icon(
-            onPressed: () =>
-                setState(() => download = loadPostPhoto(widget.path)),
+            onPressed: () {
+              setState(() => download = watch());
+            },
             icon: const Icon(Icons.refresh),
             label: const Text('Retry photo'),
           ),
@@ -168,7 +297,9 @@ class _StoredPostPhotoState extends State<StoredPostPhoto> {
       }
       final bytes = snapshot.data;
       if (bytes == null) {
-        return const Center(child: CircularProgressIndicator());
+        return const Center(
+          child: CircularProgressIndicator(semanticsLabel: 'Loading photo'),
+        );
       }
       return PostPhotoImage(bytes: bytes);
     },
@@ -176,11 +307,20 @@ class _StoredPostPhotoState extends State<StoredPostPhoto> {
 }
 
 class StoredPostGallery extends StatelessWidget {
-  const StoredPostGallery({super.key, required this.paths});
+  const StoredPostGallery({
+    super.key,
+    required this.paths,
+    this.allowViewer = false,
+  });
   final List<String> paths;
+  final bool allowViewer;
   @override
   Widget build(BuildContext context) => PostPhotoCarousel(
+    key: ValueKey(paths.join('|')),
     count: paths.length,
+    // The discussion supplies current membership. Every viewer page requests
+    // the authenticated object again and listens for access changes.
+    allowViewer: allowViewer,
     itemBuilder: (_, i) =>
         StoredPostPhoto(key: ValueKey(paths[i]), path: paths[i]),
   );
@@ -197,111 +337,4 @@ class PostPhotoImage extends StatelessWidget {
     excludeFromSemantics: true,
     errorBuilder: (_, _, _) => const Center(child: Text('Photo unavailable')),
   );
-}
-
-/// The preview and the published post share the same order and navigation.
-class PostPhotoCarousel extends StatefulWidget {
-  const PostPhotoCarousel({
-    super.key,
-    required this.count,
-    required this.itemBuilder,
-    this.onRemove,
-    this.onMoveEarlier,
-  });
-  final int count;
-  final IndexedWidgetBuilder itemBuilder;
-  final ValueChanged<int>? onRemove, onMoveEarlier;
-  @override
-  State<PostPhotoCarousel> createState() => _PostPhotoCarouselState();
-}
-
-class _PostPhotoCarouselState extends State<PostPhotoCarousel> {
-  final pages = PageController(keepPage: false);
-  int index = 0;
-  @override
-  void dispose() {
-    pages.dispose();
-    super.dispose();
-  }
-
-  void go(int target) => pages.animateToPage(
-    target,
-    duration: const Duration(milliseconds: 220),
-    curve: Curves.easeOut,
-  );
-  @override
-  Widget build(BuildContext context) {
-    if (widget.count == 0) return const SizedBox.shrink();
-    final current = index.clamp(0, widget.count - 1);
-    final colors = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: ColoredBox(
-            color: colors.surfaceContainerLow,
-            child: SizedBox(
-              height: (MediaQuery.sizeOf(context).width * 0.65).clamp(
-                150.0,
-                340.0,
-              ),
-              child: PageView.builder(
-                controller: pages,
-                itemCount: widget.count,
-                onPageChanged: (n) => setState(() => index = n),
-                itemBuilder: (context, n) => Semantics(
-                  image: true,
-                  label: 'Photo ${n + 1} of ${widget.count}',
-                  child: widget.itemBuilder(context, n),
-                ),
-              ),
-            ),
-          ),
-        ),
-        if (widget.count > 1 || widget.onRemove != null)
-          Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (widget.count > 1) ...[
-                IconButton(
-                  tooltip: 'Previous photo',
-                  onPressed: current == 0 ? null : () => go(current - 1),
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                Text(
-                  '${current + 1} / ${widget.count}',
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-                IconButton(
-                  tooltip: 'Next photo',
-                  onPressed: current + 1 == widget.count
-                      ? null
-                      : () => go(current + 1),
-                  icon: const Icon(Icons.chevron_right),
-                ),
-              ],
-              if (widget.onMoveEarlier != null && widget.count > 1)
-                IconButton(
-                  tooltip: 'Move photo earlier',
-                  icon: const Icon(Icons.arrow_back_outlined),
-                  onPressed: current == 0
-                      ? null
-                      : () {
-                          widget.onMoveEarlier!(current);
-                          pages.jumpToPage(current - 1);
-                        },
-                ),
-              if (widget.onRemove != null)
-                IconButton(
-                  tooltip: 'Remove photo',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => widget.onRemove!(current),
-                ),
-            ],
-          ),
-      ],
-    );
-  }
 }

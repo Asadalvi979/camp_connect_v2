@@ -1,3 +1,6 @@
+import {beginAcademicUpload,validateAcademicUpload,academicDelivery,academicFileAccess,resourceLibrary} from './academic_files.mjs';
+import { updateCommunity, communityStatus, decideMembership, communityInviteCandidates, communityGovernance, suggestCommunity, reviewSuggestion } from './community_governance.mjs';
+import {personalProfile,saveProfile,reviewDetail,readIdentityFile,saveIdentityFile,requestAccountReview,graduationQueue,reviewGraduation} from './account_management.mjs';
 import {submitDraft, resolveDraft} from './draft_submissions.mjs';
 import {
   addComment,
@@ -10,7 +13,7 @@ import {
   reportPost,
   requestMentorship,
   respondMentorship,
-  saveProfile,
+
   setCommunityMembership,
   setMentorshipAvailability,
   setPostReaction,
@@ -56,9 +59,11 @@ import {
 } from './resources.mjs';
 
 export const actions = new Map(Object.entries({
+  beginAcademicUpload,validateAcademicUpload,academicDelivery,academicFileAccess,resourceLibrary,
+  updateCommunity, communityStatus, decideMembership, communityInviteCandidates, communityGovernance, suggestCommunity, reviewSuggestion,
   submitDraft, resolveDraft,
   reviewAlumni,
-  saveProfile,
+  saveProfile, personalProfile, reviewDetail, readIdentityFile,saveIdentityFile, requestAccountReview, graduationQueue, reviewGraduation,
   resubmitAlumni,
   createCommunity,
   setCommunityMembership,

@@ -1,5 +1,10 @@
 # CampConnect Phase 06A.1 · Academic Journal refinement
 
+## Owner decision recorded 12 December 2026
+
+The owner approved the candidate with the ordered carousel amendment and authorized production integration. Desktop arrows, touch/trackpad paging, position, keyboard access, contained images, gallery focus return and last-image restoration are the approved contract. The screenshots and preview regressions below remain historical evidence. [Decision register](DECISIONS.md) · [Production evidence](CampConnect_Phase_06B_Completion_Report.md)
+
+
 **11 December 2026 · Ready for project-owner review.** The first post author now appears **134 px higher on both phone sizes**. Students and Alumni can reach pending mentorship actions from the heading, project creation has its own page, and posting starts by choosing an eligible community. The original Phase 06A candidate remains available alongside the refinement.
 
 [Phone comparison](Phase06A1/comparison-mobile.png) · [Desktop comparison](Phase06A1/comparison-desktop.png) · [Project editor comparison](Phase06A1/comparison-project.png) · [Post composer comparison](Phase06A1/comparison-post.png)

@@ -13,9 +13,11 @@ class CampusProfileHeader extends StatelessWidget {
     this.company = '',
     this.education = '',
     this.verified = false,
+    this.avatar,
   });
   final String name, role, department, jobTitle, company, education;
   final bool verified;
+  final Widget? avatar;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -32,11 +34,12 @@ class CampusProfileHeader extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CircleAvatar(
-              radius: 36,
-              backgroundColor: CampusColors.apricot,
-              child: MemberAvatar(name, radius: 30),
-            ),
+            avatar ??
+                CircleAvatar(
+                  radius: 36,
+                  backgroundColor: CampusColors.apricot,
+                  child: MemberAvatar(name, radius: 30),
+                ),
             const SizedBox(width: 16),
             Expanded(
               child: Column(

@@ -27,8 +27,8 @@ try{
   const a=await actor(), b=await actor();
   const group='phase05-'+randomUUID();
   await sql`insert into public.campus_records(collection,id,data) values('communities',${group},${sql.json({status:'Active',name:'Synthetic society'})})`;
-  const memberships='accounts/'+a.id+'/memberships';
-  await sql`insert into public.campus_records(collection,id,data) values(${memberships},${group},${sql.json({communityId:group})})`;
+  await sql`insert into campus_private.community_scopes(id,audience,privacy,active) values(${group},'Campus','General',true)`;
+  await sql`insert into campus_private.community_memberships(community_id,uid,state) values(${group},${a.id},'Joined')`;
   const edge=(who,name,data)=>api('/functions/v1/campus',cfg.PUBLISHABLE_KEY,who.token,{action:name,data});
   const project={title:'Study planner',description:'Make an accessible exam timetable',roles:'Mobile engineer',skills:'Flutter',capacity:4,status:'Open'};
   const post={communityId:group,title:'Study group',content:'Join our Wednesday revision session.'};
@@ -37,7 +37,7 @@ try{
     const env=envelope(kind,payload);
     if(kind==='post'){
       stage='managed photo upload and receipt permission';
-      const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jSZkAAAAASUVORK5CYII=','base64');
+      const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGYBAAAOAAgq0OO4AAAAAElFTkSuQmCC','base64');
       const key=[group,hash(a.id+':'+env.operation),a.id,hash(png)+'.png'].join('/');
       env.payload={...payload,photoPaths:[key]};
       const upload=await fetch(new URL('/storage/v1/object/community-post-photos/'+key,cfg.API_URL),{
@@ -46,6 +46,11 @@ try{
     }
     const call=async(name,body=env)=>{
       const response=await edge(a,name,body);
+      if(response.status!==200){
+        const err=await response.clone().json().catch(()=>({}));
+        const safe=['Check the selected post photos.','Choose a supported photo within the image limits.','Invalid submission envelope.','Invalid post photo.','Photo upload is unavailable.','Photo validation is unavailable.','Write a post or add a photo before publishing.'];
+        console.error('Rejected operation',safe.includes(err.message)?err.message:'See service status');
+      }
       assert.equal(response.status,200,stage+' HTTP '+response.status);
       return response.json();
     };
@@ -77,11 +82,11 @@ try{
       assert.equal((await edge(a,'resolveDraft',env)).status,403);pass(stage);
     }else{
       stage='department changed before replay';
-      await sql`update public.campus_records set data=data||'{"audience":"Department","department":"TEST B"}'::jsonb where collection='communities' and id=${group}`;
+      await sql`update campus_private.community_scopes set audience='Department',department_id='08000000-0000-4000-8000-000000000004' where id=${group}`;
       assert.equal((await edge(a,'submitDraft',env)).status,403);pass(stage);
-      await sql`update public.campus_records set data=data-'audience' where collection='communities' and id=${group}`;
+      await sql`update campus_private.community_scopes set audience='Campus',department_id=null where id=${group}`;
       stage='membership revoked before replay';
-      await sql`delete from public.campus_records where collection=${memberships} and id=${group}`;
+      await sql`update campus_private.community_memberships set state='Removed' where community_id=${group} and uid=${a.id}`;
       assert.equal((await edge(a,'resolveDraft',env)).status,403);assert.equal((await edge(a,'submitDraft',env)).status,403);pass(stage);
     }
   }

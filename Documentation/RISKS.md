@@ -1,5 +1,10 @@
 # Risk register and release disposition
 
+## Phase 06B risk review
+
+R1 remains a failed release gate for private and department-scoped community reads and objects. Home retains its existing overview contract. The new full-screen path for shared assets requires an explicitly public, campus-wide active community and membership. Unknown and restricted scopes keep the existing inline surface. Phase 09 must enforce and verify server eligibility across every path. R2 managed academic files, R3 identity/operator controls and R4 device privacy, retention and platform qualification remain open. [Verification evidence](CampConnect_Phase_06B_Completion_Report.md)
+
+
 ## Phase 06A.1 · qualification scope
 
 Rendered Chrome and Linux reviews and synthetic widget checks add design evidence. R1, R2, R3 and outstanding R4 device, storage and retention obligations remain independent release gates. Screen-reader output, physical mobile input and institutional branding sign-off remain open. [Phase 06A.1 refinement report](CampConnect_Phase_06A_Refinement_Report.md)
@@ -18,7 +23,7 @@ R4 has local implementation and Linux/Chrome qualification. Remaining risk inclu
 
 | Risk | Local disposition | Release gate |
 |---|---|---|
-| R1 · P0 · community privacy | Open. Eligible-member identity checks work, but community membership and department restrictions still fail for protected posts and photos. | Require all six existing real-service denials to pass. |
+| R1 · P0 · community privacy | Phase 09 local row and object gate passed. The owner retained access and all six original denials passed. | Keep the separate Realtime delivery and hosted qualification gates open. [Phase 09 ledger](Phase09/Verification.md) |
 | R2 · P0 · academic files | Blocked. Academic uploads have no managed private file path. | Implement the approved file boundary, 10 MB limit and authorized download tests in its own phase. |
 | R3 · P0 · identity and Admin | Partly resolved. Canonical roles, transactional claims, assigned review, live revocation and unified Admin routing have local evidence. | Resolve institutional identity assurance, evidence, operator accountability, policy enforcement and outstanding platform/module qualification. |
 
@@ -68,3 +73,41 @@ The client can fall back to a hosted endpoint, and local policies show unresolve
 ## Phase 03 evidence and status
 
 R1 and R3 have executable, failing embedded SRS assertions. Controlled synthetic data demonstrated a restricted post visible to the wrong department/nonmember, and a new Student persisted as Junior Student. The legacy Flutter native Admin denial regression passes. R2 still has no managed academic upload boundary. All three P0 releases remain blocked. R7 now has a fail-closed Flutter startup, guarded local tooling and a read-only-permissions CI definition; remote CI, production signing and recovery qualification remain outstanding. The [Phase 03 report](CampConnect_Phase_03_Completion_Report.md) distinguishes isolated service results from embedded regression and tracks the remaining R4/R5/R6/R9 gates.
+
+## Phase 07 account workflows
+
+R1 remains P0 for private community content. R2 remains P0 for academic resource storage and download enforcement. Phase 07 narrows R3 with real canonical registration, graduation, private file access and review checks. R3 remains P0 for the trusted OTP-attempt and Admin inactivity policies, operator procedures and device qualification. R4 remains P1 for outstanding persistence targets. Password recovery and private review now have additional positive and negative tests. Institutional evidence collection, production review-mail delivery and data removal await explicit policy and operating controls. [Risk disposition](CampConnect_Phase_07_Completion_Report.md#25-r1r4-risk-disposition)
+
+## Phase 08 academic management
+
+R1/FR-111 remains a P0 release blocker. Source-level join and publication checks require reviewed department authority; the independent direct row/Storage gate still fails. Missing approved catalog data blocks current Student registration in an institutional deployment. Unresolved legacy labels remain in private lineage, including historic Auth-only registrations requiring operator review. R2 managed resource delivery and institutional CMS ownership remain separate gates. The current local Realtime result cannot establish a permanent fix for earlier intermittent behavior. [Phase 08 completion report](CampConnect_Phase_08_Completion_Report.md)
+
+## Phase 08.1 structured registration
+
+OI-02 syntax is owner-approved. Invalid or absent institutional code mappings block affected registrations. Independent CMS ownership and the failed R1 private-community gate remain release blockers. [CMS-01 requirements amendment](Phase08A/CMS_Amendment.md)
+
+## Phase 09 community evidence
+
+R1 original row and image exposure is repaired and independently checked locally. Live sockets lost access after removal, transfer and suspension. The earlier missed committed checkpoint remains an open delivery reliability issue. R2 and hosted assurance remain open. [Phase 09 report](CampConnect_Phase_09_Completion_Report.md)
+
+A warm topic-join probe failed on the final schema. The evidence ledger retains the failed run and the separate timed repeat. This keeps Realtime reliability open.
+
+Admin artwork rejected before publication remains private. The deployment operator must define a retention period and a cleanup job for abandoned or replaced objects.
+
+## Phase 09B local reliability disposition
+
+**P1 · Uncertain publication result.** The second disconnected submission returned HTTP 500 without a corresponding committed post or receipt in the synthetic group. The original fixture retained neither its second operation envelope nor a cross-service request ID. Two complete strict reruns passed. Engineering must classify a correlated recurrence or establish a reproducible cause and verify a correction before recommending local acceptance. The earlier delivery gap and join timeout remain separate historical observations. Hosted R1 qualification remains open. [Phase 09B closure report](CampConnect_Phase_09B_Realtime_Closure_Report.md)
+
+## Owner decision · December 13, 2026
+
+> Approve qualified local acceptance and proceed with Phase 10. Preserve unresolved publication HTTP 500 and deployment-runtime reliability as mandatory production release blockers. Additional feedback: None.
+
+Phase 09 is accepted for local development progression. Both release blockers require independent production qualification.
+
+## Phase 10 · Home and discovery
+
+Both owner-retained blockers remain mandatory for production: the historical submission HTTP 500 and reliability of the intended deployment runtime. Local search and feed timings are insufficient to qualify campus concurrency. Existing R1 hosted and R2 managed academic-file obligations retain their owners. [Phase 10 report](CampConnect_Phase_10_Completion_Report.md)
+
+## Phase 11 · Managed academic resources
+
+R2 remains a release gate. The pre-existing member-visible external-link path was retired. Local file policy, original-size boundaries, session revocation, transfer isolation and the completeness of independent evidence determine the local disposition. The historical HTTP 500, deployment Realtime reliability, hosted access, scanning, migration ownership, retention, accessibility and physical-device obligations remain open. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)

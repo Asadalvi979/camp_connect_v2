@@ -1,3 +1,4 @@
+import {fixtureNumbers,cmsParts,studentSelection,seedSyntheticCatalog} from './synthetic-catalog.mjs';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import postgres from 'postgres';
@@ -6,9 +7,11 @@ import {otpFor,socketJoin} from './transport.mjs';
 
 const cfg=await localTarget(), password=await fixturePassword();
 const sql=postgres(cfg.DB_URL,{max:4,prepare:false,onnotice(){}});
+await seedSyntheticCatalog((q,args)=>sql.unsafe(q,args));
 const tag=randomUUID().slice(0,8);
-const form=(category='Student')=>({category,name:'Synthetic identity',cmsId:'P04-'+randomUUID(),
-  degree:'Synthetic degree',semester:4,graduationYear:'2025',acceptPolicies:true});
+const numbers=await fixtureNumbers(sql,4000);
+const form=(category='Student')=>({category,name:'Synthetic identity',...cmsParts(numbers.shift()),
+  ...(category==='Student'?studentSelection():{...studentSelection(),semesterId:null,historicalAcademic:true,department:'Synthetic department',degree:'Synthetic degree',graduationYear:'2025'}),acceptPolicies:true});
 const api=(path,body,token,method,operator=false)=>fetch(new URL(path,cfg.API_URL),{
   method:method || (body?'POST':'GET'),redirect:'error',signal:AbortSignal.timeout(120000),
   headers:{apikey:operator?cfg.SERVICE_ROLE_KEY:cfg.PUBLISHABLE_KEY,...(token?{authorization:'Bearer '+token}:{}),
@@ -63,7 +66,7 @@ try {
   passed();
   stage='concurrent normalized CMS reservation and idempotent owner retry';
   const contenders=await Promise.all(['claim1','claim2'].map(n=>actor(n,email(n,true))));
-  const common=form();const attempts=await Promise.all(contenders.map((c,i)=>edge(c,'registerAccount',{...common,cmsId:i?' '+common.cmsId+' ':common.cmsId})));
+  const common=form();const attempts=await Promise.all(contenders.map((c,i)=>edge(c,'registerAccount',{...common,cmsId:i?common.cmsId.toLowerCase():common.cmsId})));
   assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409]);
   const owner=contenders[attempts.findIndex(r=>r.ok)];
   await ok(await edge(owner,'registerAccount',common));
@@ -101,9 +104,9 @@ try {
   await ok(await edge(admin,'assignReview',{uid:rid,version:1}));
   await ok(await edge(admin,'reviewAlumni',{uid:rid,version:2,decision:'reject',reason:'Synthetic negative decision'}));
   await denied(await edge(rejected,'releaseCms',{uid:rid,version:3,reason:'self'}));
-  await denied(await edge(blank,'registerAccount',{...form(),cmsId:held.cmsId}));
+  await denied(await edge(blank,'registerAccount',{...form(),...cmsParts(held.registrationNumber)}));
   await ok(await edge(admin,'releaseCms',{uid:rid,version:3,reason:'Reviewed test dispute'}));
-  await ok(await edge(blank,'registerAccount',{...form(),cmsId:held.cmsId}));
+  await ok(await edge(blank,'registerAccount',{...form(),...cmsParts(held.registrationNumber)}));
   const claims=await sql`select uid,released_by from campus_private.cms_claims where cms=${held.cmsId} order by id`;
   assert.equal(claims.length,2);assert.equal(claims[0].released_by,admin.user.id);assert.equal(claims[1].uid,blank.user.id);
   passed();
@@ -136,8 +139,8 @@ try {
   passed();
   stage='suspended claim requires a documented fraud review and self-edits cannot confer Alumni privileges';
   const claimant=owner.user.id;
-  await ok(await edge(owner,'saveProfile',{name:'Synthetic claimant',department:'Test',bio:'',skills:'',company:'',jobTitle:'',
-    category:'Alumni',role:'Alumni'}));
+  await denied(await edge(owner,'saveProfile',{name:'Synthetic claimant',department:'Test',bio:'',skills:'',company:'',jobTitle:'',
+    category:'Alumni',role:'Alumni'}),[400]);
   assert.equal((await account(claimant)).role,'Student');
   await ok(await edge(admin,'setMemberStatus',{uid:claimant,version:1,status:'Suspended',reason:'Synthetic restriction'}));
   await denied(await edge(admin,'releaseCms',{uid:claimant,version:2,reason:'Unsubstantiated'}),[400]);

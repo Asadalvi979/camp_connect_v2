@@ -289,6 +289,7 @@ class ProjectEditor extends StatefulWidget {
 
 class _ProjectEditorState extends State<ProjectEditor> with ProjectActions {
   final form = GlobalKey<FormState>();
+  bool showValidation = false;
   late final id = widget.id ?? campusStore.collection('projects').doc().id;
   late final controllers = {
     for (final key in ['title', 'description', 'skills', 'roles'])
@@ -368,7 +369,12 @@ class _ProjectEditorState extends State<ProjectEditor> with ProjectActions {
     for (final e in links.entries) e.key: e.value.text.trim(),
   };
   Future<void> previewProject() async {
-    if (!form.currentState!.validate()) return;
+    final invalid = form.currentState!.validateGranularly();
+    if (invalid.isNotEmpty) {
+      setState(() => showValidation = true);
+      await Scrollable.ensureVisible(invalid.first.context, alignment: .15);
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (c) => Dialog(
@@ -420,7 +426,11 @@ class _ProjectEditorState extends State<ProjectEditor> with ProjectActions {
     try {
       changed();
       await editor.submit((_) => {...fields});
-      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Project published')));
+        Navigator.pop(context);
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -444,173 +454,272 @@ class _ProjectEditorState extends State<ProjectEditor> with ProjectActions {
     super.dispose();
   }
 
+  Widget projectText(String key, String label, int limit, {int lines = 1}) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: TextFormField(
+          controller: controllers[key],
+          enabled: !busy,
+          maxLength: limit,
+          maxLines: lines,
+          decoration: InputDecoration(labelText: label),
+          validator: (v) =>
+              (v ?? '').split(',').every((part) => part.trim().isEmpty)
+              ? 'Enter ${label.split(' (').first.toLowerCase()}.'
+              : null,
+        ),
+      );
+  Future<void> saveAndExit() async {
+    try {
+      await widget.editor!.flush();
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(localFailure(e).message)));
+      }
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(widget.id == null ? 'Create project' : 'Edit project'),
-    ),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 64),
+  Widget build(BuildContext context) => DraftExitGuard(
+    editor: widget.editor,
+    busy: busy,
+    child: Scaffold(
+      appBar: AppBar(
+        title: Text(widget.id == null ? 'Create project' : 'Edit project'),
+      ),
+      body: SafeArea(
+        child: Column(
           children: [
-            Form(
-              key: form,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    'Describe your idea and the teammates you need. Team size includes you.',
-                  ),
-                  const SizedBox(height: 20),
-                  for (final e in controllers.entries)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: TextFormField(
-                        controller: e.value,
-                        enabled: !busy,
-                        maxLength: e.key == 'title'
-                            ? 120
-                            : e.key == 'description'
-                            ? 2000
-                            : 300,
-                        maxLines: e.key == 'description'
-                            ? 4
-                            : e.key == 'title'
-                            ? 1
-                            : 2,
-                        decoration: InputDecoration(
-                          labelText: {
-                            'title': 'Title',
-                            'description': 'Description',
-                            'skills': 'Required skills',
-                            'roles': 'Roles needed',
-                          }[e.key],
-                        ),
-                        validator: (v) =>
-                            (v ?? '').trim().isEmpty ? 'Required' : null,
-                      ),
-                    ),
-                  DropdownButtonFormField<String>(
-                    initialValue: category,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Category'),
-                    items: [
-                      for (final v in projectCategories)
-                        DropdownMenuItem(value: v, child: Text(v)),
-                    ],
-                    onChanged: busy
-                        ? null
-                        : (v) => updateField(() => category = v!),
-                  ),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    initialValue: projectType,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Project type',
-                    ),
-                    items: [
-                      for (final v in projectTypes)
-                        DropdownMenuItem(value: v, child: Text(v)),
-                    ],
-                    onChanged: busy
-                        ? null
-                        : (v) => updateField(() => projectType = v!),
-                  ),
-                  const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 8,
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 640),
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 64),
                     children: [
-                      OutlinedButton.icon(
-                        onPressed: busy ? null : pickDeadline,
-                        icon: const Icon(Icons.event_outlined),
-                        label: Text(
-                          applicationDeadline == null
-                              ? 'Set application deadline'
-                              : 'Apply by ${applicationDeadline!.day}/${applicationDeadline!.month}/${applicationDeadline!.year} · ${TimeOfDay.fromDateTime(applicationDeadline!).format(context)}',
-                        ),
-                      ),
-                      if (applicationDeadline != null)
-                        TextButton(
-                          onPressed: busy
-                              ? null
-                              : () => updateField(
-                                  () => applicationDeadline = null,
+                      Form(
+                        key: form,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SectionHeading('Project details'),
+                            if (showValidation)
+                              Semantics(
+                                liveRegion: true,
+                                child: const Text(
+                                  'Review the marked fields before previewing.',
                                 ),
-                          child: const Text('No deadline'),
+                              ),
+                            projectText(
+                              'title',
+                              'Project title (required)',
+                              120,
+                            ),
+                            DropdownButtonFormField<String>(
+                              initialValue: category,
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Category',
+                              ),
+                              items: [
+                                for (final v in projectCategories)
+                                  DropdownMenuItem(value: v, child: Text(v)),
+                              ],
+                              onChanged: busy
+                                  ? null
+                                  : (v) => updateField(() => category = v!),
+                            ),
+                            const SizedBox(height: 16),
+                            DropdownButtonFormField<String>(
+                              initialValue: projectType,
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Project type',
+                              ),
+                              items: [
+                                for (final v in projectTypes)
+                                  DropdownMenuItem(value: v, child: Text(v)),
+                              ],
+                              onChanged: busy
+                                  ? null
+                                  : (v) => updateField(() => projectType = v!),
+                            ),
+                            const SizedBox(height: 16),
+                            projectText(
+                              'description',
+                              'Description (required)',
+                              2000,
+                              lines: 4,
+                            ),
+                            const Text(
+                              'Separate expected outcomes will be available with the full project form. You can describe your outcome above.',
+                            ),
+                            const SizedBox(height: 24),
+                            const SectionHeading('Team requirements'),
+                            for (final key in ['skills', 'roles']) ...[
+                              projectText(
+                                key,
+                                key == 'skills'
+                                    ? 'Required skills (comma-separated)'
+                                    : 'Available team roles (comma-separated)',
+                                300,
+                              ),
+                              ValueListenableBuilder<TextEditingValue>(
+                                valueListenable: controllers[key]!,
+                                builder: (context, value, _) {
+                                  final entries = value.text
+                                      .split(',')
+                                      .map((v) => v.trim())
+                                      .where((v) => v.isNotEmpty)
+                                      .toList();
+                                  return Wrap(
+                                    spacing: 6,
+                                    children: [
+                                      for (var i = 0; i < entries.length; i++)
+                                        InputChip(
+                                          label: Text(entries[i]),
+                                          deleteButtonTooltipMessage:
+                                              'Remove ${entries[i]}',
+                                          onDeleted: busy
+                                              ? null
+                                              : () {
+                                                  final remaining = [...entries]
+                                                    ..removeAt(i);
+                                                  controllers[key]!.text =
+                                                      remaining.join(', ');
+                                                },
+                                        ),
+                                    ],
+                                  );
+                                },
+                              ),
+                            ],
+                            DropdownButtonFormField<int>(
+                              isExpanded: true,
+                              initialValue: capacity,
+                              decoration: const InputDecoration(
+                                labelText: 'Team size (including owner)',
+                              ),
+                              items: [
+                                for (int i = 2; i <= 20; i++)
+                                  DropdownMenuItem(
+                                    value: i,
+                                    child: Text('$i members'),
+                                  ),
+                              ],
+                              onChanged: busy
+                                  ? null
+                                  : (v) => updateField(() => capacity = v!),
+                            ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'Difficulty selection is pending support in published projects.',
+                            ),
+                            const SizedBox(height: 24),
+                            const SectionHeading('Additional information'),
+                            const Text(
+                              'Deadline and links are optional. A separate duration field is pending support.',
+                            ),
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: busy ? null : pickDeadline,
+                                  icon: const Icon(Icons.event_outlined),
+                                  label: Text(
+                                    applicationDeadline == null
+                                        ? 'Set application deadline'
+                                        : 'Apply by ${applicationDeadline!.day}/${applicationDeadline!.month}/${applicationDeadline!.year} · ${TimeOfDay.fromDateTime(applicationDeadline!).format(context)}',
+                                  ),
+                                ),
+                                if (applicationDeadline != null)
+                                  TextButton(
+                                    onPressed: busy
+                                        ? null
+                                        : () => updateField(
+                                            () => applicationDeadline = null,
+                                          ),
+                                    child: const Text('No deadline'),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            for (final e in links.entries)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 16),
+                                child: TextFormField(
+                                  controller: e.value,
+                                  enabled: !busy,
+                                  maxLength: 500,
+                                  keyboardType: TextInputType.url,
+                                  decoration: InputDecoration(
+                                    labelText: {
+                                      'githubUrl': 'GitHub link (optional)',
+                                      'figmaUrl': 'Figma link (optional)',
+                                      'demoUrl': 'Demo link (optional)',
+                                    }[e.key],
+                                    hintText: 'https://',
+                                  ),
+                                  validator: (value) {
+                                    if ((value ?? '').trim().isEmpty) {
+                                      return null;
+                                    }
+                                    return campusHttpsLink(value) != null
+                                        ? null
+                                        : 'Enter a valid HTTPS link.';
+                                  },
+                                ),
+                              ),
+                            DropdownButtonFormField<String>(
+                              isExpanded: true,
+                              initialValue: status,
+                              decoration: const InputDecoration(
+                                labelText: 'Project status',
+                              ),
+                              items: [
+                                for (final s in ['Open', 'Closed', 'Completed'])
+                                  DropdownMenuItem(value: s, child: Text(s)),
+                              ],
+                              onChanged: busy
+                                  ? null
+                                  : (v) => updateField(() => status = v!),
+                            ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Closed stops new applications and acceptance. Completed also makes team discussion read-only.',
+                            ),
+                            const SizedBox(height: 20),
+                            if (widget.editor != null)
+                              DraftControls(
+                                widget.editor!,
+                                disabled: busy,
+                                offline: widget.offline,
+                                close: () => Navigator.pop(context),
+                              ),
+                            if (widget.offline)
+                              const Text(
+                                'Offline editing · publication requires verified access.',
+                              ),
+                          ],
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  for (final e in links.entries)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: TextFormField(
-                        controller: e.value,
-                        enabled: !busy,
-                        maxLength: 500,
-                        keyboardType: TextInputType.url,
-                        decoration: InputDecoration(
-                          labelText: {
-                            'githubUrl': 'GitHub link (optional)',
-                            'figmaUrl': 'Figma link (optional)',
-                            'demoUrl': 'Demo link (optional)',
-                          }[e.key],
-                          hintText: 'https://',
-                        ),
-                        validator: (value) {
-                          if ((value ?? '').trim().isEmpty) return null;
-                          return campusHttpsLink(value) != null
-                              ? null
-                              : 'Enter a valid HTTPS link.';
-                        },
                       ),
-                    ),
-                  DropdownButtonFormField<int>(
-                    isExpanded: true,
-                    initialValue: capacity,
-                    decoration: const InputDecoration(
-                      labelText: 'Team size (including owner)',
-                    ),
-                    items: [
-                      for (int i = 2; i <= 20; i++)
-                        DropdownMenuItem(value: i, child: Text('$i members')),
                     ],
-                    onChanged: busy
-                        ? null
-                        : (v) => updateField(() => capacity = v!),
                   ),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    initialValue: status,
-                    decoration: const InputDecoration(
-                      labelText: 'Project status',
-                    ),
-                    items: [
-                      for (final s in ['Open', 'Closed', 'Completed'])
-                        DropdownMenuItem(value: s, child: Text(s)),
-                    ],
-                    onChanged: busy
-                        ? null
-                        : (v) => updateField(() => status = v!),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Closed stops new applications and acceptance. Completed also makes team discussion read-only.',
-                  ),
-                  const SizedBox(height: 20),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: OverflowBar(
+                spacing: 8,
+                children: [
                   if (widget.editor != null)
-                    DraftControls(
-                      widget.editor!,
-                      disabled: busy,
-                      offline: widget.offline,
-                      close: () => Navigator.pop(context),
-                    ),
-                  if (widget.offline)
-                    const Text(
-                      'Offline editing · publication requires verified access.',
+                    OutlinedButton(
+                      onPressed: busy ? null : saveAndExit,
+                      child: const Text('Save and exit'),
                     ),
                   FilledButton(
                     onPressed: busy || widget.offline ? null : previewProject,
