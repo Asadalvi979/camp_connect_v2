@@ -1,0 +1,49 @@
+{
+  "group": "p14a-performance",
+  "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+  "entries": [
+    {
+      "scenario": "typing",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "typing-390.png",
+      "sha256": "f391ab554f152765b1e9a629eb994f7a6865af8a365fc8d0084a02f730b4680e",
+      "visible": "Typing feedback from the independent recipient."
+    }
+  ],
+  "observations": [
+    "Failed checkpoint: temporarily-offline (AssertionError)."
+  ],
+  "times": {
+    "startupThroughInbox": [
+      7769
+    ],
+    "inbox": [
+      2100,
+      1524,
+      4206
+    ],
+    "incoming": [
+      4307,
+      5896,
+      3565
+    ],
+    "typingAppearance": [
+      2524,
+      2548,
+      2498
+    ],
+    "typingVisibleDuration": [
+      3931,
+      3855,
+      3933
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

@@ -35,6 +35,7 @@ class CampusShell extends StatelessWidget {
     this.admin = false,
     this.limited = false,
     this.scroll = true,
+    this.focusCompact = false,
   });
   final String title, name, role;
   final List<CampusDestination> destinations, secondary;
@@ -42,7 +43,7 @@ class CampusShell extends StatelessWidget {
   final Widget child;
   final VoidCallback onLogout;
   final VoidCallback? onProfile;
-  final bool admin, limited, scroll;
+  final bool admin, limited, scroll, focusCompact;
 
   Widget navigation(BuildContext context, {bool drawer = false}) {
     void activate(VoidCallback action) {
@@ -158,10 +159,11 @@ class CampusShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
+      final compactThread = focusCompact && c.maxWidth < JournalTokens.compact;
       final desktop = c.maxWidth >= JournalTokens.wide && MediaQuery.textScalerOf(context).scale(16) <= 24;
       final rail = c.maxWidth >= JournalTokens.compact && !desktop && !limited;
       final showSidebar = desktop && !limited;
-      final drawer = !limited && !showSidebar && !rail;
+      final drawer = !compactThread && !limited && !showSidebar && !rail;
       final railItems = [...destinations, ...secondary];
       final railIndex = railItems.lastIndexWhere((d) => d.selected);
       final selected = destinations.indexWhere((d) => d.selected);
@@ -240,7 +242,7 @@ class CampusShell extends StatelessWidget {
             Expanded(
               child: Column(
                 children: [
-                  AppBar(
+                  if (!compactThread) AppBar(
                     automaticallyImplyLeading: false,
                     leading: drawer
                         ? Builder(
@@ -318,13 +320,13 @@ class CampusShell extends StatelessWidget {
                         ),
                     ],
                   ),
-                  Expanded(child: body),
+                  Expanded(child: SafeArea(top:compactThread,left:false,right:false,bottom:false,child:body)),
                 ],
               ),
             ),
           ],
         ),
-        bottomNavigationBar: admin || showSidebar || rail || limited
+        bottomNavigationBar: compactThread || admin || showSidebar || rail || limited
             ? null
             : memberNavigation(context, c.maxWidth, selected),
       );

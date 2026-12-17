@@ -1,8 +1,9 @@
 part of 'messaging.dart';
 
 class ConversationScreen extends StatefulWidget {
-  const ConversationScreen({super.key, required this.id});
+  const ConversationScreen({super.key, required this.id, this.onBack});
   final String id;
+  final VoidCallback? onBack;
   @override
   State<ConversationScreen> createState() => _ConversationScreenState();
 }
@@ -12,7 +13,11 @@ class _ConversationScreenState extends State<ConversationScreen>
   final composer = TextEditingController(), scroll = ScrollController();
   final pages = <Fields?>[null], offsets = <double>[0];
   final files = <String>[], names = <String>[];
+  final selectedImages = <String, Uint8List>{};
   final tiles = <String, GlobalKey>{};
+  final receiptTokens = <String, String>{};
+  final awayFromLatest = ValueNotifier(false);
+  String? newestId;
   final delivered = <String>{}, read = <String>{};
   final owner = campusReadSession;
   late var stream = watch();
@@ -129,6 +134,7 @@ class _ConversationScreenState extends State<ConversationScreen>
     WidgetsBinding.instance.removeObserver(this);
     composer.dispose();
     scroll.dispose();
+    awayFromLatest.dispose();
     final d = draft;
     if (d != null) {
       unawaited(d.flush().catchError((_) {}).whenComplete(d.dispose));
@@ -164,11 +170,14 @@ class _ConversationScreenState extends State<ConversationScreen>
       await d.submit((_) => fields());
       if (!valid) return;
       composer.clear();
+      selectedImages.clear();
       files.clear();
       names.clear();
       replyId = null;
       replyText = null;
       notice = null;
+      if (pages.length > 1) page(null, latest: true);
+      if (scroll.hasClients) scroll.jumpTo(0);
       refreshCampusData();
     } catch (e) {
       if (valid) {
@@ -200,6 +209,20 @@ class _ConversationScreenState extends State<ConversationScreen>
       }
       for (final item in chosen) {
         if (!valid) return;
+        const extensions = {
+          'jpg',
+          'jpeg',
+          'png',
+          'pdf',
+          'docx',
+          'pptx',
+          'xlsx',
+        };
+        if (!extensions.contains(item.name.split('.').last.toLowerCase())) {
+          throw const FormatException(
+            'Unsupported file. Choose a JPG, PNG, PDF, DOCX, PPTX or XLSX.',
+          );
+        }
         final size = await item.length();
         if (size == 0 || size > 2000000) {
           throw const FormatException(
@@ -224,6 +247,9 @@ class _ConversationScreenState extends State<ConversationScreen>
               fileOptions: FileOptions(contentType: stage['mime']),
             );
         if (!valid) return;
+        if (['image/jpeg', 'image/png'].contains(stage['mime'])) {
+          selectedImages[stage['id']] = bytes;
+        }
         files.add(stage['id']);
         names.add(item.name);
         save();
@@ -255,7 +281,11 @@ class _ConversationScreenState extends State<ConversationScreen>
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(c, true),
-                  child: const Text('Confirm'),
+                  child: Text(
+                    title
+                        .replaceFirst('?', '')
+                        .replaceFirst(' this member', ''),
+                  ),
                 ),
               ],
             ),
@@ -291,7 +321,10 @@ class _ConversationScreenState extends State<ConversationScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Your report identifies this message.'),
+              const Text(
+                'Your report identifies this message. Only the assigned reviewer can see the evidence you choose to share.',
+              ),
+              const SizedBox(height: 12),
               if (body.isNotEmpty) ...[
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
@@ -301,6 +334,7 @@ class _ConversationScreenState extends State<ConversationScreen>
                 ),
                 if (includeText) Text(body),
               ],
+              const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 decoration: const InputDecoration(labelText: 'Reason'),
                 isExpanded: true,
@@ -314,8 +348,11 @@ class _ConversationScreenState extends State<ConversationScreen>
                 ],
                 onChanged: (value) => update(() => reason = value),
               ),
+              const SizedBox(height: 16),
               TextField(
-                decoration: const InputDecoration(labelText: 'Description (optional)'),
+                decoration: const InputDecoration(
+                  labelText: 'Description (optional)',
+                ),
                 maxLength: 2000,
                 maxLines: 3,
                 onChanged: (value) => description = value,
@@ -323,9 +360,14 @@ class _ConversationScreenState extends State<ConversationScreen>
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
             FilledButton(
-              onPressed: reason == null ? null : () => Navigator.pop(context, true),
+              onPressed: reason == null
+                  ? null
+                  : () => Navigator.pop(context, true),
               child: const Text('Submit report'),
             ),
           ],
@@ -359,6 +401,7 @@ class _ConversationScreenState extends State<ConversationScreen>
 
   void checkVisible() {
     if (!valid || !active || !allowed || !scroll.hasClients) return;
+    awayFromLatest.value = scroll.offset > scroll.position.viewportDimension;
     final visible = <String>[];
     for (final entry in tiles.entries) {
       final box = entry.value.currentContext?.findRenderObject();
@@ -369,7 +412,10 @@ class _ConversationScreenState extends State<ConversationScreen>
         box.getTransformTo(viewport),
         box.paintBounds,
       );
-      if (bounds.overlaps(viewport.paintBounds)) visible.add(entry.key);
+      final token = receiptTokens[entry.key];
+      if (token != null && bounds.overlaps(viewport.paintBounds)) {
+        visible.add(token);
+      }
     }
     unawaited(acknowledge(visible, 'Read'));
   }
@@ -439,9 +485,56 @@ class _ConversationScreenState extends State<ConversationScreen>
       for (final m in entries)
         if (m['ack'] is String) m['ack'] as String,
     ];
-    tiles.removeWhere((k, v) => !tokens.contains(k));
+    final ids = [for (final m in entries) m['id'] as String];
+    tiles.removeWhere((id, _) => !ids.contains(id));
+    receiptTokens
+      ..clear()
+      ..addEntries(
+        entries
+            .where((m) => m['ack'] is String)
+            .map((m) => MapEntry(m['id'] as String, m['ack'] as String)),
+      );
+    // Hold an on-screen message in place when a new row arrives above a reversed viewport.
+    GlobalKey? anchor;
+    double? previousY;
+    if (pages.length == 1 &&
+        ids.isNotEmpty &&
+        newestId != ids.first &&
+        scroll.hasClients &&
+        scroll.offset > 48) {
+      for (final tile in tiles.values) {
+        final box = tile.currentContext?.findRenderObject();
+        if (box is! RenderBox || !box.attached) continue;
+        final view = RenderAbstractViewport.maybeOf(box);
+        if (view == null) continue;
+        final y = box.localToGlobal(Offset.zero, ancestor: view).dy;
+        if (y >= 0 && y < view.paintBounds.height) {
+          anchor = tile;
+          previousY = y;
+          break;
+        }
+      }
+    }
+    newestId = ids.firstOrNull;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!valid) return;
+      final box = anchor?.currentContext?.findRenderObject();
+      if (!restoreOffset &&
+          previousY != null &&
+          box is RenderBox &&
+          box.attached &&
+          scroll.hasClients) {
+        final view = RenderAbstractViewport.maybeOf(box);
+        if (view != null) {
+          final delta =
+              previousY - box.localToGlobal(Offset.zero, ancestor: view).dy;
+          if (delta.abs() > 1) {
+            scroll.jumpTo(
+              (scroll.offset + delta).clamp(0, scroll.position.maxScrollExtent),
+            );
+          }
+        }
+      }
       if (restoreOffset && scroll.hasClients) {
         restoreOffset = false;
         scroll.jumpTo(offsets.last.clamp(0, scroll.position.maxScrollExtent));
@@ -455,15 +548,15 @@ class _ConversationScreenState extends State<ConversationScreen>
       reverse: true,
       padding: const EdgeInsets.all(12),
       itemCount: entries.length,
+      findChildIndexCallback: (key) {
+        final index = ids.indexWhere((id) => tiles[id] == key);
+        return index < 0 ? null : index;
+      },
       itemBuilder: (c, i) {
-        final m = entries[i],
-            key = m['ack'] as String?,
-            removed = m['removed'] == true;
+        final m = entries[i], removed = m['removed'] == true;
         final day = _time(m['stamp']).split(' · ').first;
         return Column(
-          key: key == null
-              ? ValueKey(m['id'])
-              : tiles.putIfAbsent(key, GlobalKey.new),
+          key: tiles.putIfAbsent(m['id'], GlobalKey.new),
           children: [
             if (i == entries.length - 1 ||
                 _time(entries[i + 1]['stamp']).split(' · ').first != day)
@@ -472,6 +565,13 @@ class _ConversationScreenState extends State<ConversationScreen>
                 child: Text(day),
               ),
             MessageBubble(
+              messageId: m['id'],
+              grouped:
+                  i > 0 &&
+                  m['own'] == entries[i - 1]['own'] &&
+                  day == _time(entries[i - 1]['stamp']).split(' · ').first,
+              showReceipt:
+                  result['conversation']['canSend'] == true && !removed,
               content: removed ? 'Message deleted' : m['body'],
               mine: m['own'],
               read: m['read'],
@@ -500,39 +600,13 @@ class _ConversationScreenState extends State<ConversationScreen>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   for (final f in m['files'])
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(f['name']),
-                            Text(
-                              '${f['format'].toString().toUpperCase()} · ${(f['size'] / 1000).toStringAsFixed(1)} kB',
-                            ),
-                            Wrap(
-                              children: [
-                                if ([
-                                  'pdf',
-                                  'jpg',
-                                  'jpeg',
-                                  'png',
-                                ].contains(f['format']))
-                                  TextButton(
-                                    onPressed: () =>
-                                        fileAction(m, Fields.from(f), true),
-                                    child: const Text('Preview'),
-                                  ),
-                                TextButton(
-                                  onPressed: () =>
-                                      fileAction(m, Fields.from(f), false),
-                                  child: const Text('Download'),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
+                    DirectAttachmentCard(
+                      key: ValueKey(f['id']),
+                      pair: widget.id,
+                      message: m['id'],
+                      file: Fields.from(f),
+                      onPreview: () => fileAction(m, Fields.from(f), true),
+                      onDownload: () => fileAction(m, Fields.from(f), false),
                     ),
                 ],
               ),
@@ -553,7 +627,12 @@ class _ConversationScreenState extends State<ConversationScreen>
           valid && !s.hasError && data?['conversation']?['canSend'] == true;
       if (!valid || s.hasError || data == null) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Conversation')),
+          appBar: AppBar(
+            leading: widget.onBack == null
+                ? null
+                : BackButton(onPressed: widget.onBack),
+            title: const Text('Conversation'),
+          ),
           body: Center(
             child: s.hasError || !valid
                 ? CampusNotice(
@@ -571,6 +650,7 @@ class _ConversationScreenState extends State<ConversationScreen>
           pending = a['state'] == 'Pending',
           blocked = a['blocked'] == true;
       final thread = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (a['intro'] != null && !a['granted'])
             Expanded(
@@ -582,8 +662,20 @@ class _ConversationScreenState extends State<ConversationScreen>
                     style: Theme.of(c).textTheme.titleLarge,
                   ),
                   Text('${a['state']} · ${_time(a['requestedAt'])}'),
+                  const SizedBox(height: 16),
+                  Text('Introduction', style: Theme.of(c).textTheme.labelLarge),
                   const SizedBox(height: 12),
                   SelectableText(a['intro'], semanticsLabel: a['intro']),
+                  const SizedBox(height: 16),
+                  Text(
+                    pending
+                        ? (a['incoming']
+                              ? 'Accept to reply and exchange files.'
+                              : 'You can send another message once your request is accepted.')
+                        : a['state'] == 'Rejected'
+                        ? 'This request was declined. A new request can be sent after the cooldown.'
+                        : 'This request has been withdrawn.',
+                  ),
                   const SizedBox(height: 16),
                   if (pending && !blocked && a['available'])
                     Wrap(
@@ -593,26 +685,57 @@ class _ConversationScreenState extends State<ConversationScreen>
                             in a['incoming'] == true
                                 ? ['accept', 'reject']
                                 : ['withdraw'])
-                          OutlinedButton(
-                            onPressed: () => command('respondMessageRequest', {
-                              'decision': action,
-                              'requestId': a['requestId'],
-                            }),
-                            child: Text(
-                              {
-                                'accept': 'Accept request',
-                                'reject': 'Reject request',
-                                'withdraw': 'Withdraw request',
-                              }[action]!,
+                          if (action == 'accept')
+                            FilledButton(
+                              onPressed: () =>
+                                  command('respondMessageRequest', {
+                                    'decision': action,
+                                    'requestId': a['requestId'],
+                                  }),
+                              child: const Text('Accept request'),
+                            )
+                          else
+                            OutlinedButton(
+                              onPressed: () =>
+                                  command('respondMessageRequest', {
+                                    'decision': action,
+                                    'requestId': a['requestId'],
+                                  }),
+                              child: Text(
+                                {
+                                  'accept': 'Accept request',
+                                  'reject': 'Reject request',
+                                  'withdraw': 'Withdraw request',
+                                }[action]!,
+                              ),
                             ),
-                          ),
                       ],
                     ),
                 ],
               ),
             )
           else
-            Expanded(child: history(data)),
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Positioned.fill(child: history(data)),
+                  if (pages.length == 1)
+                    ValueListenableBuilder<bool>(
+                      valueListenable: awayFromLatest,
+                      builder: (_, away, _) => away
+                          ? Align(
+                              alignment: Alignment.bottomCenter,
+                              child: FilledButton.tonal(
+                                onPressed: () => scroll.jumpTo(0),
+                                child: const Text('Latest messages'),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                ],
+              ),
+            ),
           if (a['granted'] && (data['cursor'] != null || pages.length > 1))
             Wrap(
               children: [
@@ -665,20 +788,36 @@ class _ConversationScreenState extends State<ConversationScreen>
                 ),
               ),
             if (names.isNotEmpty)
-              Wrap(
-                children: [
-                  for (var i = 0; i < names.length; i++)
-                    InputChip(
-                      label: Text(names[i]),
-                      onDeleted: busy || draft?.unconfirmed == true
-                          ? null
-                          : () => setState(() {
-                              names.removeAt(i);
-                              files.removeAt(i);
-                              save();
-                            }),
-                    ),
-                ],
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 112),
+                child: SingleChildScrollView(
+                  child: Wrap(
+                    children: [
+                      for (var i = 0; i < names.length; i++)
+                        InputChip(
+                          avatar: selectedImages.containsKey(files[i])
+                              ? EphemeralImage(
+                                  bytes: selectedImages[files[i]]!,
+                                  label: names[i],
+                                )
+                              : const Icon(Icons.insert_drive_file_outlined),
+                          label: Text(
+                            names[i],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          deleteButtonTooltipMessage: 'Remove ${names[i]}',
+                          onDeleted: busy || draft?.unconfirmed == true
+                              ? null
+                              : () => setState(() {
+                                  names.removeAt(i);
+                                  selectedImages.remove(files.removeAt(i));
+                                  save();
+                                }),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ChatComposer(
               controller: composer,
@@ -692,76 +831,90 @@ class _ConversationScreenState extends State<ConversationScreen>
           ],
         ],
       );
-      return Scaffold(
-        appBar: AppBar(
-          title: Text(a['name'], maxLines: 1, overflow: TextOverflow.ellipsis),
-          actions: [
-            PopupMenuButton<String>(
-              tooltip: 'Conversation actions',
-              onSelected: (v) async {
-                if (v == 'profile') {
-                  await Navigator.push(
-                    c,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          PublicMemberProfile(member: {'id': a['peer']}),
-                    ),
-                  );
-                } else if (await confirm(
-                  a['ownBlock'] ? 'Unblock this member?' : 'Block this member?',
-                  a['ownBlock']
-                      ? 'Previous permissions will be checked again.'
-                      : 'New contact stops. Your conversation history stays available.',
-                )) {
-                  await command('setConversationBlock', {
-                    'blocked': !a['ownBlock'],
-                  });
-                }
-              },
-              itemBuilder: (_) => [
-                if (a['available'])
-                  const PopupMenuItem(
-                    value: 'profile',
-                    child: Text('View profile'),
-                  ),
-                PopupMenuItem(
-                  value: 'block',
-                  child: Text(a['ownBlock'] ? 'Unblock' : 'Block'),
+      final actions = <Widget>[
+        PopupMenuButton<String>(
+          tooltip: 'Conversation actions',
+          onSelected: (v) async {
+            if (v == 'profile') {
+              await Navigator.push(
+                c,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      PublicMemberProfile(member: {'id': a['peer']}),
                 ),
-              ],
+              );
+            } else if (await confirm(
+              a['ownBlock'] ? 'Unblock this member?' : 'Block this member?',
+              a['ownBlock'] ? 'Previous permissions will be checked again.' : 'New contact stops. Your conversation history stays available.',
+            )) {
+              await command('setConversationBlock', {
+                'blocked': !a['ownBlock'],
+              });
+            }
+          },
+          itemBuilder: (_) => [
+            if (a['available'])
+              const PopupMenuItem(
+                value: 'profile',
+                child: Text('View profile'),
+              ),
+            PopupMenuItem(
+              value: 'block',
+              child: Text(a['ownBlock'] ? 'Unblock' : 'Block'),
             ),
           ],
         ),
-        body: LayoutBuilder(
-          builder: (c, box) => Row(
-            children: [
-              if (box.maxWidth >= 1100) ...[
-                SizedBox(
-                  width: 350,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(16),
-                    child: MessagesWorkspace(
-                      selectedId: widget.id,
-                      onOpen: (id) {
-                        if (id != widget.id) {
-                          Navigator.pushReplacement(
-                            c,
-                            MaterialPageRoute(
-                              builder: (_) => ConversationScreen(id: id),
-                            ),
-                          );
-                        }
-                      },
-                    ),
+      ];
+      final header = Material(
+        color: Colors.white,
+        child: SafeArea(
+          bottom: false,
+          top: widget.onBack == null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Row(
+              children: [
+                BackButton(
+                  onPressed: widget.onBack ?? () => Navigator.maybePop(c),
+                ),
+                MemberAvatar(a['name'], radius: 19),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        a['name'],
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(c).textTheme.titleMedium,
+                      ),
+                      if ((a['role'] as String).isNotEmpty)
+                        Text(a['role'], style: Theme.of(c).textTheme.bodySmall),
+                    ],
                   ),
                 ),
-                const VerticalDivider(width: 1),
+                ...actions,
               ],
-              Expanded(child: thread),
-            ],
+            ),
           ),
         ),
       );
+      final panel = Column(
+        children: [
+          header,
+          const Divider(height: 1),
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: thread,
+              ),
+            ),
+          ),
+        ],
+      );
+      return widget.onBack == null ? Scaffold(body: panel) : panel;
     },
   );
 }

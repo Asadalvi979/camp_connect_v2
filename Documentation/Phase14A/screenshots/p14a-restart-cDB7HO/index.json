@@ -1,0 +1,30 @@
+{
+  "group": "p14a-restart",
+  "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+  "entries": [
+    {
+      "scenario": "recovered-after-restart",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "recovered-after-restart-390.png",
+      "sha256": "bd63e28dee5dab3cfa3d3e197ed06e4e1692d2fb4267e21321b811e128add318",
+      "visible": "The original signed-in member sees the message committed after the controlled service restart."
+    }
+  ],
+  "observations": [],
+  "times": {
+    "startupThroughInbox": [
+      7729
+    ],
+    "controlledRestart": [
+      14838
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-restart"
+  ],
+  "started": "2026-12-17T09:58:35.632810+00:00",
+  "ended": "2026-12-17T09:59:04.260931+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED recovered-after-restart 390"
+  ]
+}

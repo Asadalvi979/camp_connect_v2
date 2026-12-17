@@ -1,0 +1,78 @@
+{
+  "group": "p14a-receipts",
+  "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+  "entries": [
+    {
+      "scenario": "receipt-sent",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "receipt-sent-390.png",
+      "sha256": "21ae63dc97b47c109b261fdcb6c5ffe58bf63a017078d598874fd47be6c3635e",
+      "visible": "The identified outgoing message shows Sent.",
+      "messageHash": "e21c18f2eb31f8327a4dffe87ed93258719d87252914ac0b53fb212f57f5f9f7",
+      "status": "Sent"
+    },
+    {
+      "scenario": "receipt-delivered",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "receipt-delivered-390.png",
+      "sha256": "9b11063b50333674a4e1029b6fdf3885fe6976311ee147910fab08e8f5c18bec",
+      "visible": "The same outgoing message shows Delivered.",
+      "messageHash": "e21c18f2eb31f8327a4dffe87ed93258719d87252914ac0b53fb212f57f5f9f7",
+      "status": "Delivered"
+    },
+    {
+      "scenario": "receipt-read",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "receipt-read-390.png",
+      "sha256": "98ed9a95fb7a55d93d0a706532ca4e6387002236db54a322b192dc36d0b92118",
+      "visible": "The same outgoing message shows Read after foreground visibility.",
+      "messageHash": "e21c18f2eb31f8327a4dffe87ed93258719d87252914ac0b53fb212f57f5f9f7",
+      "status": "Read"
+    }
+  ],
+  "observations": [
+    "Foreign device proof submitted by sender did not advance the server receipt.",
+    "Repeated Delivered preserved Read. Independent inbox-only device left Read false before opening the foreground thread."
+  ],
+  "times": {
+    "startupThroughInbox": [
+      7525
+    ],
+    "delivered": [
+      1349
+    ],
+    "foregroundRead": [
+      6363
+    ],
+    "deliveredWarm": [
+      2140,
+      2125,
+      2291
+    ],
+    "readWarm": [
+      2977,
+      3179,
+      6205
+    ]
+  },
+  "identity": "e21c18f2eb31f8327a4dffe87ed93258719d87252914ac0b53fb212f57f5f9f7",
+  "errors": []
+}

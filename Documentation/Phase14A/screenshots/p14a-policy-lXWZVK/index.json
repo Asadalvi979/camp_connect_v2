@@ -1,0 +1,40 @@
+{
+  "group": "p14a-policy",
+  "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+  "entries": [
+    {
+      "scenario": "rejection-cooldown",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "rejection-cooldown-390.png",
+      "sha256": "7b4cc70eb4f79eeb04c1ef0fa34a374704a1c0882fc239021996008498d636c4",
+      "visible": "Please wait until the rejection cooldown ends."
+    },
+    {
+      "scenario": "pending-request-limit",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "pending-request-limit-390.png",
+      "sha256": "ee9954bdc884abca2c696feb2fd2c6b4c0bf59d4d2381db59f211f9fc78ee239",
+      "visible": "Resolve an outgoing request before sending another."
+    }
+  ],
+  "observations": [],
+  "times": {
+    "startupThroughInbox": [
+      6908
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

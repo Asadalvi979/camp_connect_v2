@@ -1,5 +1,10 @@
 # Development roadmap and approval gates
 
+## Phase 14A refinement
+
+Phase 14A belongs to Phase 14. The accepted count is 14 of 20. The next decision is the owner’s review of private messaging and its verification evidence. Phase 15 requires separate authorization. [Completed local verification and owner decision](Phase14A/Completion_Report.md)
+
+
 ## Phase 13 acceptance and Phase 14 authorization · 16 December 2026
 
 The owner approved local acceptance of Phase 13 and 13A and authorized Phase 14 private messaging. Main-roadmap acceptance stands at **14/20 (70%)**. Phase 17 refinements and existing release blockers remain open. [Owner checkpoint](Phase13/Final_Acceptance.md)

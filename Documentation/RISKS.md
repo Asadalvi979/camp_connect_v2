@@ -1,5 +1,10 @@
 # Risk register and release disposition
 
+## Phase 14A · release qualifications
+
+The original FR-116 screenshot assertion could match another message. New checks bind a rendered receipt to the server-confirmed message identifier. The final three local incoming-message trials took 3.18–6.29 seconds. NFR-001 remains unqualified. The isolated file-cleanup check needed the normal worker lifetime to finish after the response. Local worker capacity, PDF range availability, hosted authentication and Realtime, R2, malware scanning, staging cleanup, in-flight revocation, native export, physical-device accessibility and all preceding release obligations remain open. [Receipt verification](Phase14A/Receipt_Verification.md) · [Observed performance](Phase14A/Performance_Observations.md)
+
+
 ## Phase 12 production release blockers
 
 The owner granted qualified local acceptance on 16 December 2026 and retained both of the following as **mandatory production release blockers**. All other open risks and release obligations in this register retain their existing disposition.

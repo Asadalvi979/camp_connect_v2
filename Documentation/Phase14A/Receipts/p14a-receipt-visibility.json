@@ -1,0 +1,12 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-receipt-visibility"
+  ],
+  "started": "2026-12-17T09:53:49.174542+00:00",
+  "ended": "2026-12-17T09:54:59.505990+00:00",
+  "exit": 0,
+  "observations": []
+}

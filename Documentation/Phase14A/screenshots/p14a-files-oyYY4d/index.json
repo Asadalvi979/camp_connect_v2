@@ -1,0 +1,68 @@
+{
+  "group": "p14a-files",
+  "build": "583678a385696baa50bb661f4e047a09aa624d7e7da4af585675e7f1853d1ca4",
+  "entries": [
+    {
+      "scenario": "oversized-file",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "583678a385696baa50bb661f4e047a09aa624d7e7da4af585675e7f1853d1ca4",
+      "file": "oversized-file-390.png",
+      "sha256": "21b5058a7b76dda5add0abe459c6de8b38109741e6ae5b16979ca1580b605af2",
+      "visible": "Per-file byte limit validation."
+    },
+    {
+      "scenario": "unsupported-file",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "583678a385696baa50bb661f4e047a09aa624d7e7da4af585675e7f1853d1ca4",
+      "file": "unsupported-file-390.png",
+      "sha256": "6cda36cdb28fdd505f6ba3b639f0dfae1b3dfe3f31a1268072503d194445a830",
+      "visible": "Unsupported attachment feedback."
+    },
+    {
+      "scenario": "selected-images",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "583678a385696baa50bb661f4e047a09aa624d7e7da4af585675e7f1853d1ca4",
+      "file": "selected-images-390.png",
+      "sha256": "1501c15567f3198fe91595d2f1363ffb2131f82e98f7f491273bae9d2842ea6a",
+      "visible": "Two individually removable selected images."
+    },
+    {
+      "scenario": "attachment-removed",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "583678a385696baa50bb661f4e047a09aa624d7e7da4af585675e7f1853d1ca4",
+      "file": "attachment-removed-390.png",
+      "sha256": "6070b85a46dd699c4e87f504e357ca1a60cf8cb0f860e749f4af392dbd2b4509",
+      "visible": "Remaining selected image after the second image was removed."
+    }
+  ],
+  "observations": [
+    "Failed checkpoint: attachment-removed (TimeoutError)."
+  ],
+  "times": {
+    "startupThroughInbox": [
+      24639
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

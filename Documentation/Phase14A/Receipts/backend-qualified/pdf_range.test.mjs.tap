@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: single PDF ranges, invalid inputs, clipping and large decimals
+ok 1 - single PDF ranges, invalid inputs, clipping and large decimals
+  ---
+  duration_ms: 25.379667
+  type: 'test'
+  ...
+# Subtest: verified slice checks bytes outside the interval, upstream status and full size
+ok 2 - verified slice checks bytes outside the interval, upstream status and full size
+  ---
+  duration_ms: 486.921363
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 618.762712

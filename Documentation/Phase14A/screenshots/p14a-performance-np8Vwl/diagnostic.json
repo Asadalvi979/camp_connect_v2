@@ -1,0 +1,37 @@
+{
+  "checkpoint": "temporarily-offline",
+  "reason": "AssertionError",
+  "assertion": "asserted content outside viewport",
+  "line": [
+    "phase14a_ui.cjs:45",
+    "phase14a_ui.cjs:304"
+  ],
+  "controls": {
+    "Inbox": 0,
+    "Your inbox is empty": 0,
+    "No messages yet.": 0,
+    "Show thumbnail": 0,
+    "Attachment unavailable.": 0,
+    "Read": 0,
+    "Sent": 0,
+    "Delivered": 0,
+    "Accept request": 0,
+    "Search conversations": 0,
+    "New message": 0,
+    "Open or request chat": 0,
+    "Choose a recipient": 0,
+    "Introduction": 0,
+    "blocked": 0,
+    "Preview": 0,
+    "Download": 0,
+    "Retry": 1,
+    "Conversation unavailable": 1,
+    "Send message": 0
+  },
+  "nodes": {
+    "direct-message-": 0,
+    "direct-options-": 0,
+    "direct-status-": 0,
+    "direct-recipient-": 0
+  }
+}

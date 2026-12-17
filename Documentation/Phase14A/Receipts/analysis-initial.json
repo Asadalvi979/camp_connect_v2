@@ -1,0 +1,1 @@
+{"command":["flutter","analyze","--no-pub"],"exit":1,"observations":["Six curly_braces_in_flow_control_structures style diagnostics. Applied braces before rechecking."]}

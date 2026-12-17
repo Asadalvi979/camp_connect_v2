@@ -1,5 +1,10 @@
 # Project documentation changelog
 
+## 17 December 2026 · Phase 14A
+
+Refined the authenticated messaging workspace, request decisions, composer, protected file presentation, report form and notification count layout. Added per-message action and receipt identifiers, complete per-file backend test capture, and serial qualification against the disposable service. The ledger preserves failed attempts and their focused reruns. [Owner checkpoint](CampConnect_Phase_14A_Completion_Report.md)
+
+
 ## Phase 13 acceptance and Phase 14 authorization · 16 December 2026
 
 The owner approved local acceptance of Phase 13 and 13A and authorized Phase 14 private messaging. Main-roadmap acceptance stands at **14/20 (70%)**. Phase 17 refinements and existing release blockers remain open. [Owner checkpoint](Phase13/Final_Acceptance.md)

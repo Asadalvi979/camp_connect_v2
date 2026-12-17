@@ -89,7 +89,12 @@ test('messaging', async () => {
   assert.equal((await history(peer)).find(m=>m.id===reply).quote,null);
   await denied('sendMessage', student, { ...payload, operationId: 'removed' }, 'FAILED_PRECONDITION');
   assert.equal((await ok('sendMessage', student, payload)).messageId, reply); // ambiguous delivery retry stays idempotent
+  // S29 searches the authorized eligible directory before paging it.
+  const candidates = async term => (await ok('listMessagingMembers', student, {term})).members;
+  assert.ok((await candidates('mEntOr')).some(m=>m.id===peer.uid));
+  assert.equal((await candidates('Unmatched recipient term')).length,0);
   await ok('setConversationBlock', peer, { id, blocked: true });
+  assert.ok(!(await candidates('mentor')).some(m=>m.id===peer.uid));
   await denied(
     'sendMessage',
     student,

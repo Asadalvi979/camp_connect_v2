@@ -1,0 +1,16 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-empty"
+  ],
+  "started": "2026-12-17T09:42:24.935028+00:00",
+  "ended": "2026-12-17T09:42:39.022053+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED empty-inbox 390",
+    "PASSED recipient-selection 390",
+    "PASSED introduction 390"
+  ]
+}

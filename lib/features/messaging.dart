@@ -20,6 +20,100 @@ part 'direct_thread.dart';
 
 Future<dynamic> messageCall(String name, Map<String, dynamic> data) async =>
     (await campusAction(name, data));
+final memberChatHost = GlobalKey(debugLabel: 'Active member messaging host');
+
+class MemberChatHost extends StatelessWidget {
+  const MemberChatHost({super.key, required this.onOpen, required this.child});
+  final ValueChanged<String> onOpen;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+Future<void> presentConversation(BuildContext context, String id) async {
+  final host = memberChatHost.currentWidget;
+  if (host is MemberChatHost && MediaQuery.sizeOf(context).width >= 680) {
+    host.onOpen(id);
+    return;
+  }
+  await Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => ConversationScreen(key: ValueKey(id), id: id),
+    ),
+  );
+}
+
+class MessagingPanes extends StatelessWidget {
+  const MessagingPanes({
+    super.key,
+    this.selectedId,
+    required this.showRequests,
+    required this.onOpen,
+    required this.onBack,
+  });
+  final String? selectedId;
+  final bool showRequests;
+  final ValueChanged<String> onOpen;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final scaled = MediaQuery.textScalerOf(context).scale(16) / 16;
+      final split = box.maxWidth >= 780 + 170 * (scaled - 1).clamp(0, 2);
+      final id = selectedId;
+      final directory = SingleChildScrollView(
+        key: const PageStorageKey('member-message-directory'),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        child: MessagesWorkspace(
+          showRequests: showRequests,
+          selectedId: id,
+          onOpen: (id) => MediaQuery.sizeOf(context).width < 680
+              ? presentConversation(context, id)
+              : onOpen(id),
+        ),
+      );
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Offstage(
+            offstage: !split && id != null,
+            child: SizedBox(
+              width: split
+                  ? (box.maxWidth * .32).clamp(300, 400)
+                  : box.maxWidth,
+              child: directory,
+            ),
+          ),
+          if (split) const VerticalDivider(width: 1),
+          if (id != null || split)
+            Expanded(
+              child: id == null
+                  ? const Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          EmptyPanel(
+                            'Select a conversation',
+                            'Choose a name in your inbox to see your messages.',
+                            icon: Icons.forum_outlined,
+                          ),
+                        ],
+                      ),
+                    )
+                  : ConversationScreen(
+                      key: ValueKey(id),
+                      id: id,
+                      onBack: onBack,
+                    ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
 Future<void> openMemberChat(
   BuildContext context,
   String peerId, {
@@ -46,8 +140,7 @@ Future<void> openMemberChat(
     }
     if (owner == null || owner != campusReadSession) return;
     if (context.mounted) {
-      await Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => ConversationScreen(id: id)));
+      await presentConversation(context, id);
     }
   } catch (e) {
     if (context.mounted) {
@@ -82,6 +175,8 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
   final search = TextEditingController();
   Map<String, dynamic>? recipient;
   bool busy = false;
+  int searchGeneration = 0;
+  Timer? searchTimer;
   final owner = campusReadSession;
   DraftEditor? requestDraft;
 
@@ -129,12 +224,26 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
   @override
   void dispose() {
     requestDraft?.dispose();
+    searchTimer?.cancel();
     search.dispose();
     intro.dispose();
     super.dispose();
   }
 
+  void changeSearch(String value) {
+    searchTimer?.cancel();
+    searchGeneration++;
+    setState(() {
+      members.clear();
+      cursor = null;
+      error = null;
+      busy = true;
+    });
+    searchTimer = Timer(const Duration(milliseconds: 220), load);
+  }
+
   Future<void> load() async {
+    final generation = searchGeneration;
     setState(() {
       busy = true;
       error = null;
@@ -142,8 +251,11 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
     try {
       final result = await messageCall('listMessagingMembers', {
         'cursor': cursor,
+        'term': search.text.trim(),
       });
-      if (mounted && owner == campusReadSession) {
+      if (mounted &&
+          owner == campusReadSession &&
+          generation == searchGeneration) {
         setState(() {
           members.addAll(
             (result['members'] as List).map(
@@ -154,11 +266,13 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
         });
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && generation == searchGeneration) {
         setState(() => error = 'Unable to load members. Please retry.');
       }
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted && generation == searchGeneration) {
+        setState(() => busy = false);
+      }
     }
   }
 
@@ -187,18 +301,23 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
                   const SectionHeading('Choose a recipient'),
                   TextField(
                     controller: search,
+                    maxLength: 150,
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.search),
+                      counterText: '',
                       hintText: 'Search members by name or department',
                       suffixIcon: search.text.isEmpty
                           ? null
                           : IconButton(
                               tooltip: 'Clear search',
                               icon: const Icon(Icons.close),
-                              onPressed: () => setState(search.clear),
+                              onPressed: () {
+                                search.clear();
+                                changeSearch('');
+                              },
                             ),
                     ),
-                    onChanged: (_) => setState(() {}),
+                    onChanged: changeSearch,
                   ),
                   const SizedBox(height: 12),
                   if (results.isNotEmpty)
@@ -207,17 +326,21 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
                       child: Column(
                         children: [
                           for (final m in results)
-                            ListTile(
-                              leading: MemberAvatar(m['name']),
-                              title: Text(m['name']),
-                              subtitle: Text(
-                                [m['category'], m['department']]
-                                    .whereType<String>()
-                                    .where((s) => s.isNotEmpty)
-                                    .join(' · '),
+                            Semantics(
+                              identifier: 'direct-recipient-${m['id']}',
+                              button: true,
+                              child: ListTile(
+                                leading: MemberAvatar(m['name']),
+                                title: Text(m['name']),
+                                subtitle: Text(
+                                  [m['category'], m['department']]
+                                      .whereType<String>()
+                                      .where((s) => s.isNotEmpty)
+                                      .join(' · '),
+                                ),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () => selectRecipient(m),
                               ),
-                              trailing: const Icon(Icons.chevron_right),
-                              onTap: () => selectRecipient(m),
                             ),
                         ],
                       ),
@@ -265,6 +388,7 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
                           : null,
                     ),
                   ),
+                  const SizedBox(height: 16),
                   TextField(
                     controller: intro,
                     minLines: 3,
@@ -345,6 +469,20 @@ String _time(dynamic value) {
   return '${d.day}/${d.month}/${d.year} · ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 }
 
+String _directoryTime(BuildContext context, dynamic stamp) {
+  final value = DateTime.tryParse(stamp?.toString() ?? '')?.toLocal();
+  if (value == null) return '';
+  final now = DateTime.now();
+  final local = MaterialLocalizations.of(context);
+  if (DateUtils.isSameDay(now, value)) {
+    return local.formatTimeOfDay(TimeOfDay.fromDateTime(value));
+  }
+  if (DateUtils.isSameDay(DateTime(now.year, now.month, now.day - 1), value)) {
+    return 'Yesterday';
+  }
+  return local.formatShortDate(value);
+}
+
 class MessagesWorkspace extends StatefulWidget {
   const MessagesWorkspace({
     super.key,
@@ -422,19 +560,22 @@ class _MessagesWorkspaceState extends State<MessagesWorkspace> {
         },
       ),
       const SizedBox(height: 8),
-      Wrap(
-        spacing: 6,
-        children: [
-          for (final f in ['All', 'Unread', 'Requests', 'Blocked'])
-            FilterChip(
-              label: Text(f),
-              selected: f == filter,
-              onSelected: (_) {
-                filter = f;
-                update(reset: true);
-              },
-            ),
-        ],
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          spacing: 6,
+          children: [
+            for (final f in ['All', 'Unread', 'Requests', 'Blocked'])
+              FilterChip(
+                label: Text(f),
+                selected: f == filter,
+                onSelected: (_) {
+                  filter = f;
+                  update(reset: true);
+                },
+              ),
+          ],
+        ),
       ),
       const SizedBox(height: 12),
       StreamBuilder<Fields>(
@@ -481,7 +622,8 @@ class _MessagesWorkspaceState extends State<MessagesWorkspace> {
                     ].join(' · '),
                   ),
                   preview: r['preview'],
-                  time: _time(r['stamp']),
+                  time: _directoryTime(context, r['stamp']),
+                  fullTime: _time(r['stamp']),
                   unread: r['unread'],
                   selected: r['id'] == widget.selectedId,
                   onTap: () => widget.onOpen != null

@@ -1,0 +1,40 @@
+{
+  "group": "p14a-outgoing",
+  "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+  "entries": [
+    {
+      "scenario": "outgoing-request",
+      "role": "Alumni",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "outgoing-request-390.png",
+      "sha256": "066d4c2eff2c7a0c1c4c31996720bd712daf759a1dd738d035143433f8a3d3e5",
+      "visible": "Pending introduction and withdrawal action."
+    },
+    {
+      "scenario": "withdrawn-request",
+      "role": "Alumni",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "withdrawn-request-390.png",
+      "sha256": "b879fac65f62682bd8b15845c62341b7b7708712c7a6d84ef4f617239981f072",
+      "visible": "Withdrawn introduction with no composer."
+    }
+  ],
+  "observations": [],
+  "times": {
+    "startupThroughInbox": [
+      7600
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

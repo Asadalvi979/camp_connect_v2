@@ -1,0 +1,42 @@
+{
+  "group": "p14a-requests",
+  "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+  "entries": [
+    {
+      "scenario": "incoming-request",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "incoming-request-390.png",
+      "sha256": "a303ff07c3e0ad160b282a363325bdcd9da4357b2b66bef06f985c1d937cd38c",
+      "visible": "Incoming introduction and accept and reject controls."
+    },
+    {
+      "scenario": "accepted-request",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "accepted-request-390.png",
+      "sha256": "a91b3f7c04f95699e972f92f6421bce54fa6c8675ee608cde48ba69bccb56ebd",
+      "visible": "Accepted empty conversation and composer."
+    }
+  ],
+  "observations": [
+    "Failed checkpoint: open thread (Error)."
+  ],
+  "times": {
+    "startupThroughInbox": [
+      13817
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: closing the PDF frame or switching accounts fences an in-flight browser response
+ok 1 - closing the PDF frame or switching accounts fences an in-flight browser response
+  ---
+  duration_ms: 590.566321
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 687.914324

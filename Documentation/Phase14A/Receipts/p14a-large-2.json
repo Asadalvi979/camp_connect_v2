@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-large"
+  ],
+  "started": "2026-12-17T09:25:24.114379+00:00",
+  "ended": "2026-12-17T09:25:32.192388+00:00",
+  "exit": 1,
+  "observations": [
+    "FAILED groups: p14a-large / enlarged-inbox / AssertionError / phase14a_ui.cjs:32 phase14a_ui.cjs:91"
+  ]
+}

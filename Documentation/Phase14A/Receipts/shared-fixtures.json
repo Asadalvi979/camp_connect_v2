@@ -1,0 +1,14 @@
+{
+  "command": [
+    "/usr/bin/python3",
+    "tools/phase03.py",
+    "shared-fixtures",
+    "campconnect-p03-c967016c8592db46"
+  ],
+  "started": "2026-12-17T06:25:15.467376+00:00",
+  "ended": "2026-12-17T06:26:06.478738+00:00",
+  "exit": 1,
+  "observations": [
+    "Failed checkpoint; see test-specific receipt where available."
+  ]
+}

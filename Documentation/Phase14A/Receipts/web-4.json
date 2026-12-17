@@ -1,0 +1,20 @@
+{
+  "command": [
+    "flutter",
+    "build",
+    "web",
+    "--no-wasm-dry-run",
+    "--no-web-resources-cdn",
+    "--output=build/phase14a-web",
+    "--debug",
+    "--no-pub",
+    "--dart-define-from-file=.phase03/campconnect-p03-c967016c8592db46/test.json"
+  ],
+  "started": "2026-12-17T09:23:59.493682+00:00",
+  "ended": "2026-12-17T09:24:57.155403+00:00",
+  "exit": 0,
+  "observations": [
+    "\u2713 Built build/phase14a-web"
+  ],
+  "buildSha256": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3"
+}

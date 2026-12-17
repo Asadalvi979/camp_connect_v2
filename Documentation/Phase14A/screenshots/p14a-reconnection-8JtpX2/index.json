@@ -1,0 +1,45 @@
+{
+  "group": "p14a-reconnection",
+  "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+  "entries": [
+    {
+      "scenario": "temporarily-offline",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "temporarily-offline-390.png",
+      "sha256": "4800c8a8c221d6329adc421800ab1a114223c66c8a0cebfa27551ef68a65cc10",
+      "visible": "The thread displays a connection warning and retry action."
+    },
+    {
+      "scenario": "reconnected",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "reconnected-390.png",
+      "sha256": "4cea973b2f84c4eeb80b0e30fa813fac33e69f791f17e79328b0cf0505560d57",
+      "visible": "The authorized message appears after connectivity returns."
+    }
+  ],
+  "observations": [],
+  "times": {
+    "startupThroughInbox": [
+      6408
+    ],
+    "reconnection": [
+      2004,
+      1423,
+      1056
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

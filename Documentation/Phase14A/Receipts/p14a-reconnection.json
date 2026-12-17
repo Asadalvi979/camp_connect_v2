@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-reconnection"
+  ],
+  "started": "2026-12-17T09:57:19.577094+00:00",
+  "ended": "2026-12-17T09:58:26.390557+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED temporarily-offline 390",
+    "PASSED reconnected 390"
+  ]
+}

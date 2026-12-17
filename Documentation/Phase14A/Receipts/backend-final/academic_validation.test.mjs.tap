@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: Structural validation of a real synthetic docx package
+ok 1 - Structural validation of a real synthetic docx package
+  ---
+  duration_ms: 865.560218
+  type: 'test'
+  ...
+# Subtest: Structural validation of a real synthetic pptx package
+ok 2 - Structural validation of a real synthetic pptx package
+  ---
+  duration_ms: 85.606792
+  type: 'test'
+  ...
+# Subtest: Structural validation of a real synthetic xlsx package
+ok 3 - Structural validation of a real synthetic xlsx package
+  ---
+  duration_ms: 47.239479
+  type: 'test'
+  ...
+# Subtest: A09 exact decimal byte boundaries and basic format controls
+ok 4 - A09 exact decimal byte boundaries and basic format controls
+  ---
+  duration_ms: 1247.452262
+  type: 'test'
+  ...
+# Subtest: Office decompression is bounded by each advertised part size
+ok 5 - Office decompression is bounded by each advertised part size
+  ---
+  duration_ms: 497.976808
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2811.727003

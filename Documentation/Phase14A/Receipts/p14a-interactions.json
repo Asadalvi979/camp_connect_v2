@@ -1,0 +1,24 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-interactions"
+  ],
+  "started": "2026-12-17T09:46:39.149518+00:00",
+  "ended": "2026-12-17T09:47:12.231423+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED dense-history 390",
+    "PASSED context-actions 390",
+    "PASSED reply-context 390",
+    "PASSED report-dialog 390",
+    "PASSED voluntary-evidence 390",
+    "PASSED confirm-global-delete 390",
+    "PASSED tombstone 390",
+    "PASSED confirm-personal-delete 390",
+    "PASSED blocked-history 390",
+    "PASSED restored-grant 390",
+    "PASSED multiline-composer 390"
+  ]
+}

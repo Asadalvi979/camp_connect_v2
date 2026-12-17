@@ -1,0 +1,16 @@
+{
+  "command": [
+    "/usr/bin/python3",
+    "tools/phase03.py",
+    "check",
+    "campconnect-p03-c967016c8592db46"
+  ],
+  "started": "2026-12-17T09:23:11.988043+00:00",
+  "ended": "2026-12-17T09:23:12.706005+00:00",
+  "exit": 0,
+  "observations": [
+    "API_URL 127.0.0.1 55421",
+    "DB_URL 127.0.0.1 55422",
+    "MAILPIT_URL 127.0.0.1 25751"
+  ]
+}

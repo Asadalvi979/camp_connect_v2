@@ -1,5 +1,10 @@
 # Phase progress and review queue
 
+## Phase 14A owner review
+
+The owner authorized the private messaging refinement and verification work on 17 December 2026. Sequential verification is complete. The package contains 79 distinct screenshots and six comparisons. All 20 browser groups passed their final runs. Phase 14 and 14A await owner acceptance. Accepted roadmap progress is 14/20 (70%). [Current evidence](CampConnect_Phase_14A_Completion_Report.md)
+
+
 ## Phase 14 engineering checkpoint · 17 December 2026
 
 All 155 Flutter tests, 45 embedded backend tests, 14 browser SQLite scenarios and two architecture checks passed locally. 15 independent messaging groups passed across the full and focused service runs. The latest browser results were 17 passed and 0 failed. The owner-review archive indexes 49 distinct final-build screenshots. The owner decision is pending. [Owner report](CampConnect_Phase_14_Completion_Report.md) · [Verification](Phase14/Verification.md)

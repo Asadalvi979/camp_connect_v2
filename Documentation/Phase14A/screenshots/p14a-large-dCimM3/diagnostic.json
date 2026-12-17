@@ -1,0 +1,36 @@
+{
+  "checkpoint": "enlarged-thread",
+  "reason": "AssertionError",
+  "line": [
+    "phase14a_ui.cjs:32",
+    "phase14a_ui.cjs:106"
+  ],
+  "controls": {
+    "Inbox": 1,
+    "Your inbox is empty": 0,
+    "No messages yet.": 0,
+    "Show thumbnail": 0,
+    "Attachment unavailable.": 0,
+    "Read": 1,
+    "Sent": 1,
+    "Delivered": 0,
+    "Accept request": 0,
+    "Search conversations": 1,
+    "New message": 1,
+    "Open or request chat": 0,
+    "Choose a recipient": 0,
+    "Introduction": 0,
+    "blocked": 1,
+    "Preview": 1,
+    "Download": 1,
+    "Retry": 0,
+    "Conversation unavailable": 0,
+    "Send message": 1
+  },
+  "nodes": {
+    "direct-message-": 2,
+    "direct-options-": 2,
+    "direct-status-": 1,
+    "direct-recipient-": 0
+  }
+}

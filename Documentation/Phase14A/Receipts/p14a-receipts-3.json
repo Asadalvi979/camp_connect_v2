@@ -1,0 +1,16 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-receipts"
+  ],
+  "started": "2026-12-17T09:51:46.098780+00:00",
+  "ended": "2026-12-17T09:53:41.785400+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED receipt-sent 390",
+    "PASSED receipt-delivered 390",
+    "PASSED receipt-read 390"
+  ]
+}

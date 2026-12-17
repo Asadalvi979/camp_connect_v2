@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-recovery"
+  ],
+  "started": "2026-12-17T09:49:26.321168+00:00",
+  "ended": "2026-12-17T09:49:48.723731+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED original-operation-recovered 390"
+  ]
+}

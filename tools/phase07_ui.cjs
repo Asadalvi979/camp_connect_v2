@@ -22,7 +22,7 @@ const cfg = JSON.parse(fs.readFileSync(path.join(work, 'test.json'))),
 assert.equal(api.hostname, '127.0.0.1');
 assert.equal(api.protocol, 'http:');
 const password = fs.readFileSync(path.join(work, 'fixture-password'), 'utf8');
-const phase = group.startsWith('p14-') ? '14' : group.startsWith('p13-') ? '13' : group.startsWith('p12-') ? '12' : group.startsWith('p11-') ? '11' : group.startsWith('p10-') ? '10' : group === 'p09b-recovery' ? '09B' : group.startsWith('p09-') ? '09' : group.startsWith('cms-') ? '08A' : group.startsWith('p08-') ? '08' : '07';
+const phase = group.startsWith('p14a-') ? '14A' : group.startsWith('p14-') ? '14' : group.startsWith('p13-') ? '13' : group.startsWith('p12-') ? '12' : group.startsWith('p11-') ? '11' : group.startsWith('p10-') ? '10' : group === 'p09b-recovery' ? '09B' : group.startsWith('p09-') ? '09' : group.startsWith('cms-') ? '08A' : group.startsWith('p08-') ? '08' : '07';
 const root = path.resolve(finalProjectReview ? 'build/phase13a-verified' : projectReview ? 'build/phase13a-web' : duplicateReview ? 'build/phase12d-web' : anchoredReview ? 'build/phase12c-web' : emailReview ? 'build/otp-review' : correction ? (review === '12b1-before' ? 'build/phase12b-review' : 'build/phase12b1-review') : review ? (review==='12b-before'?'build/phase12-review':'build/phase12b-review') : phase === '12' ? 'build/phase12-review' : 'build/phase' + phase.toLowerCase() + '-web'),
   dir = projectReview ? path.resolve('Documentation/Phase13A/screenshots', review === '13a-registration' ? group : review.slice(4)) : duplicateReview ? path.resolve('Documentation/Phase12D/screenshots',review.slice(4)) : anchoredReview ? path.resolve('Documentation/Phase12C/screenshots',group) : emailReview ? path.resolve('Documentation/Phase12B/Email_Verification/screenshots') : correction ? path.resolve('Documentation/Phase12B/Owner_Correction/screenshots',review.slice(5)) : review ? path.resolve('Documentation/Phase12B/screenshots',review.slice(4)) : path.resolve('Documentation/Phase' + phase + '/screenshots');
 if (review || ['13','14'].includes(phase)) fs.mkdirSync(dir,{recursive:true});
@@ -58,8 +58,8 @@ async function auth(p, body) {
   return r.json();
 }
 let browser, page, step;
-async function launch(email, large = false, beforeNavigate) {
-  if (page) await page.close();
+async function launch(email, large = false, beforeNavigate, keepPrevious = false) {
+  if (page && !keepPrevious) await page.close();
   page = await browser.newPage({ hasTouch: anchoredReview && group === 'anchor-360', viewport: { width: 1440, height: 960 }, reducedMotion: 'reduce' });
   page.setDefaultTimeout(45000);
   await page.route('**/*', (r) => {
@@ -74,7 +74,7 @@ async function launch(email, large = false, beforeNavigate) {
   });
   // Constrain the memory footprint of the local browser qualification.
   // The browser still sends every permitted request directly to the real Edge.
-  if (['12','13','14'].includes(phase) || review) {
+  if (['12','13','14','14A'].includes(phase) || review) {
     let preceding=Promise.resolve();
     const pending=new Map();
     const release=req=>{pending.get(req)?.();pending.delete(req);};
@@ -85,7 +85,7 @@ async function launch(email, large = false, beforeNavigate) {
       if(route.request().method()!=='POST')return route.fallback();
       // Short-lived typing and thread updates use the application's normal transport.
       // Queuing them behind the background directory can consume their entire TTL.
-      if(phase==='14'){
+      if(phase==='14'||phase==='14A'){
         const command=route.request().postDataJSON()?.action;
         if(['directHistory','directTyping','markConversationRead'].includes(command))return route.fallback();
       }
@@ -107,6 +107,7 @@ async function launch(email, large = false, beforeNavigate) {
   const enable = page.locator('flt-semantics-placeholder');
   await enable.waitFor({ state: 'attached', timeout: 60000 });
   await enable.evaluate((e) => e.click());
+  return page;
 }
 function label(s) {
   if(review && (s==='Student'||s==='Alumni')) {
@@ -164,6 +165,7 @@ async function main() {
   if((anchoredReview || correction || emailReview) && group.startsWith('registration-')) return require('./registration_review.cjs')({group,launch,label,page:()=>page,dir,api,work,anchoredReview,duplicateReview:duplicateReview ? review : null});
   const student = 'p03-student@student.riphahsahiwal.edu.pk';
   if (['auth-overview','auth-challenge','auth-status','auth-routing','auth-recovery'].includes(group)) return require('./phase12b_ui.cjs')({group,launch,shot,label,click,input,work,dir,auth,password,api,key:cfg.SUPABASE_PUBLISHABLE_KEY,page:()=>page});
+  if (phase==='14A') return require('./phase14a_ui.cjs')({group,launch,auth,password,api,key:cfg.SUPABASE_PUBLISHABLE_KEY,work,dir,browser});
   if (phase==='14') return require('./phase14_ui.cjs')({group,launch,label,input,auth,password,api,key:cfg.SUPABASE_PUBLISHABLE_KEY,work,dir,page:()=>page,browser});
   if (phase==='13') return require('./phase13_ui.cjs')({projectReview:projectReview ? review : null,group,launch,auth,api,key:cfg.SUPABASE_PUBLISHABLE_KEY,work,dir,label,page:()=>page});
   if (phase==='12') return require('./phase12_ui.cjs')({group,launch,auth,api,key:cfg.SUPABASE_PUBLISHABLE_KEY,work,dir,label,input,page:()=>page});

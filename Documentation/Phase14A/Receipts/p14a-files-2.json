@@ -1,0 +1,21 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-files"
+  ],
+  "started": "2026-12-17T09:45:40.138859+00:00",
+  "ended": "2026-12-17T09:46:27.221430+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED oversized-file 390",
+    "PASSED unsupported-file 390",
+    "PASSED selected-images 390",
+    "PASSED attachment-removed 390",
+    "PASSED sent-thumbnail 390",
+    "PASSED protected-image 390",
+    "PASSED office-download 390",
+    "PASSED revoked-image-preview 390"
+  ]
+}

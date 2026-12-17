@@ -1,0 +1,34 @@
+TAP version 13
+# Subtest: FR-118 role restrictions and minimal registration projection
+ok 1 - FR-118 role restrictions and minimal registration projection
+  ---
+  duration_ms: 701.078178
+  type: 'test'
+  ...
+# Subtest: Typed scope, uniqueness, lifecycle, audit history, stale revisions and category domains
+ok 2 - Typed scope, uniqueness, lifecycle, audit history, stale revisions and category domains
+  ---
+  duration_ms: 729.636912
+  type: 'test'
+  ...
+# Subtest: Import validates the entire batch before staging, leaves proposals private
+ok 3 - Import validates the entire batch before staging, leaves proposals private
+  ---
+  duration_ms: 227.320969
+  type: 'test'
+  ...
+# Subtest: Registration checks the chain; declarations and display edits cannot grant department eligibility
+ok 4 - Registration checks the chain; declarations and display edits cannot grant department eligibility
+  ---
+  duration_ms: 705.364352
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2520.31073

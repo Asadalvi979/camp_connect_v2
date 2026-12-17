@@ -18,11 +18,15 @@ export async function getConversationContact({auth,data}){
   return {name:a.name,category:a.role,department:card.department??'',bio:card.bio??'',skills:card.skills??''};
 }
 export async function listMessagingMembers({auth,data}){
+  const term=data.term??'';
+  if(typeof term!=='string'||term.length>150)fail('invalid-argument','Shorten the member search.');
   if(data.cursor!=null&&!uuid(data.cursor))fail('invalid-argument','Invalid page.');
   const members=await query(`select a.uid id,p.data->>'name' name,a.role category,p.data->>'department' department
     from campus_private.accounts a join public.campus_records p on p.collection='profiles' and p.id=a.uid::text
     where a.uid<>$1 and a.status='Active' and a.role in ('Student','Alumni') and ($2::uuid is null or a.uid>$2)
-    order by a.uid limit 30`,[auth.uid,data.cursor??null]);
+      and strpos(lower(concat_ws(' ',p.data->>'name',p.data->>'department')),lower($3))>0
+      and not exists(select from campus_private.direct_access d where d.viewer=$1 and d.peer=a.uid and d.blocked)
+    order by a.uid limit 30`,[auth.uid,data.cursor??null,term.trim()]);
   return {members,cursor:members.length===30?members.at(-1).id:null};
 }
 export async function openConversation({auth,data}){

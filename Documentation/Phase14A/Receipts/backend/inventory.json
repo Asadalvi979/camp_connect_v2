@@ -1,0 +1,569 @@
+{
+  "command": "npm --prefix supabase test",
+  "started": "2026-12-17T06:08:56.852Z",
+  "node": "v22.22.1",
+  "revision": "97c138f8c6f8e66a65069421650973cdb5adf452",
+  "files": [
+    "academic_catalog.test.mjs",
+    "academic_publication.test.mjs",
+    "academic_validation.test.mjs",
+    "account_management.test.mjs",
+    "accounts.test.mjs",
+    "administration.test.mjs",
+    "communities.test.mjs",
+    "community_governance.test.mjs",
+    "demo.test.mjs",
+    "direct_policy.test.mjs",
+    "direct_reconciliation.test.mjs",
+    "home.test.mjs",
+    "identity.test.mjs",
+    "mentorship.test.mjs",
+    "mentorship_sessions.test.mjs",
+    "messaging.test.mjs",
+    "notifications.test.mjs",
+    "pdf_preview_host.test.mjs",
+    "pdf_range.test.mjs",
+    "post_photos.test.mjs",
+    "project_reconciliation.test.mjs",
+    "projects.test.mjs",
+    "recommendations.test.mjs",
+    "resources.test.mjs",
+    "structured_cms.test.mjs"
+  ],
+  "suites": [
+    {
+      "file": "academic_catalog.test.mjs",
+      "sha256": "d7bacb40cd1a943e6a381990090932b97e669d6aee9a446e36a0023bb56c6dea",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/academic_catalog.test.mjs"
+      ],
+      "started": "2026-12-17T06:08:56.891Z",
+      "ended": "2026-12-17T06:09:11.728Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "academic_publication.test.mjs",
+      "sha256": "875992d4d5a94a41da1f60419df44e3ab18c54ba1b56407f7bfca24075e18bba",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/academic_publication.test.mjs"
+      ],
+      "started": "2026-12-17T06:09:11.758Z",
+      "ended": "2026-12-17T06:09:26.751Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "academic_validation.test.mjs",
+      "sha256": "b5f85a93dc0884f322b88b221ce8b0e88c83864234ab7ba4e8a6d00fa93f88b2",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/academic_validation.test.mjs"
+      ],
+      "started": "2026-12-17T06:09:26.754Z",
+      "ended": "2026-12-17T06:09:32.202Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "account_management.test.mjs",
+      "sha256": "5a899f4bee9ab4199a00b40a57a7a02a01b98553db2d6d8c8d32c4c04b764fad",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/account_management.test.mjs"
+      ],
+      "started": "2026-12-17T06:09:32.207Z",
+      "ended": "2026-12-17T06:09:46.394Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "accounts.test.mjs",
+      "sha256": "18a7d8cf2a8bb18926edb4f40c27853fd631db3240fc81d54ca5f0fd7b45ed9f",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/accounts.test.mjs"
+      ],
+      "started": "2026-12-17T06:09:46.396Z",
+      "ended": "2026-12-17T06:10:10.526Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "administration.test.mjs",
+      "sha256": "6938f214b9b5fa9c1a15a700ade8943d59bd95820521a4a4caf2cf24f3449606",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/administration.test.mjs"
+      ],
+      "started": "2026-12-17T06:10:10.529Z",
+      "ended": "2026-12-17T06:10:33.835Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "communities.test.mjs",
+      "sha256": "fc1c801ed610af1ca5eb9f9a0f58256af37801ee583408d645a2a975072a555c",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/communities.test.mjs"
+      ],
+      "started": "2026-12-17T06:10:33.840Z",
+      "ended": "2026-12-17T06:10:50.348Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "community_governance.test.mjs",
+      "sha256": "55000ee9c51f3ad449ba0829f286474ae8f1421755b8bd83dcc9fdadf8ec54f0",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/community_governance.test.mjs"
+      ],
+      "started": "2026-12-17T06:10:50.350Z",
+      "ended": "2026-12-17T06:11:10.332Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "demo.test.mjs",
+      "sha256": "d11214653887cdd8a73987727b2adcc3f7da4a4da90c13e9f59c6c133747e186",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/demo.test.mjs"
+      ],
+      "started": "2026-12-17T06:11:10.334Z",
+      "ended": "2026-12-17T06:11:28.608Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "direct_policy.test.mjs",
+      "sha256": "9d8e66b9a9afd831fa831cc1380d19b5010a14bcf6c9a7d590066ce794d45aa3",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/direct_policy.test.mjs"
+      ],
+      "started": "2026-12-17T06:11:28.616Z",
+      "ended": "2026-12-17T06:11:47.747Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "direct_reconciliation.test.mjs",
+      "sha256": "e613c77b26fe168fa3d96020fd4a49fc14a10f880ccecd2472ea1de53101f26d",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/direct_reconciliation.test.mjs"
+      ],
+      "started": "2026-12-17T06:11:47.750Z",
+      "ended": "2026-12-17T06:12:01.929Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "home.test.mjs",
+      "sha256": "25bca6761591190b9f1cb78eb9b6a88a29ae1fcea822248b34fa8953d8fae1c2",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/home.test.mjs"
+      ],
+      "started": "2026-12-17T06:12:01.932Z",
+      "ended": "2026-12-17T06:12:17.128Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "identity.test.mjs",
+      "sha256": "89aa0c932f12807e1fdd2d7504caa11b4d83c2391bad673645fbdbb1fd1af818",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/identity.test.mjs"
+      ],
+      "started": "2026-12-17T06:12:17.131Z",
+      "ended": "2026-12-17T06:12:31.623Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "mentorship.test.mjs",
+      "sha256": "47b8727d898aee32b10b018db48ca5d3034227bf131620f3a41759a07501d09c",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/mentorship.test.mjs"
+      ],
+      "started": "2026-12-17T06:12:31.624Z",
+      "ended": "2026-12-17T06:12:53.908Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "mentorship_sessions.test.mjs",
+      "sha256": "96365af21cecc61ea1ab8322648584ebb6d62a35b328e225acdc5954a859236b",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/mentorship_sessions.test.mjs"
+      ],
+      "started": "2026-12-17T06:12:53.911Z",
+      "ended": "2026-12-17T06:13:14.313Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "messaging.test.mjs",
+      "sha256": "c49c54a774467a84af75752c5226d28ded98769a40b599830ea1718897cfdf91",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/messaging.test.mjs"
+      ],
+      "started": "2026-12-17T06:13:14.314Z",
+      "ended": "2026-12-17T06:13:35.521Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "notifications.test.mjs",
+      "sha256": "1302d8350177e265ff1a0886f26ee14eca6236b4ba8be4ab0f4cbfaba8456aa4",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/notifications.test.mjs"
+      ],
+      "started": "2026-12-17T06:13:35.525Z",
+      "ended": "2026-12-17T06:13:57.940Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "pdf_preview_host.test.mjs",
+      "sha256": "40ef9c12345991b2c163a02f2addfc838630f6fdf837351358834bbdba7e1d02",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/pdf_preview_host.test.mjs"
+      ],
+      "started": "2026-12-17T06:13:57.943Z",
+      "ended": "2026-12-17T06:14:00.038Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "pdf_range.test.mjs",
+      "sha256": "6cb7ba72f0b0e78f16e05eb32164bed78dbd7114a9561b8697421bad804c8b1b",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/pdf_range.test.mjs"
+      ],
+      "started": "2026-12-17T06:14:00.043Z",
+      "ended": "2026-12-17T06:14:02.049Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "post_photos.test.mjs",
+      "sha256": "2feca07dba2fce9d8cd58c2b13df597a5ff6a3e0a379ce482c26d5243c8a5ed9",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/post_photos.test.mjs"
+      ],
+      "started": "2026-12-17T06:14:02.051Z",
+      "ended": "2026-12-17T06:14:25.457Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "project_reconciliation.test.mjs",
+      "sha256": "83a3f4efa64ec85db13294dec420fe9b81cab67eed56005f274a25c49b761810",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/project_reconciliation.test.mjs"
+      ],
+      "started": "2026-12-17T06:14:25.459Z",
+      "ended": "2026-12-17T06:14:43.347Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "projects.test.mjs",
+      "sha256": "446890d5591e410d79c11c0e0f3148682fec7e7b2f1dfd688ce8417730d0c73e",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/projects.test.mjs"
+      ],
+      "started": "2026-12-17T06:14:43.348Z",
+      "ended": "2026-12-17T06:15:04.721Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "recommendations.test.mjs",
+      "sha256": "c31be0b65226f99ee73023ba6e1bdab9604926c73eeeb5a9745018a183ee804b",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/recommendations.test.mjs"
+      ],
+      "started": "2026-12-17T06:15:04.722Z",
+      "ended": "2026-12-17T06:15:23.105Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "resources.test.mjs",
+      "sha256": "4d9275809e5371844cc9ccf7d300b2fbe79ae4ce54f0378dfc54deec18b3faae",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/resources.test.mjs"
+      ],
+      "started": "2026-12-17T06:15:23.107Z",
+      "ended": "2026-12-17T06:15:46.274Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    },
+    {
+      "file": "structured_cms.test.mjs",
+      "sha256": "8b8864b1bf1769c55e7a3b6b6897d8710cc11d667788b670ae7bcaf5647c0fcd",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/structured_cms.test.mjs"
+      ],
+      "started": "2026-12-17T06:15:46.277Z",
+      "ended": "2026-12-17T06:16:05.386Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": "EPERM",
+      "events": [],
+      "totals": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": false
+    }
+  ],
+  "totals": {
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "todo": 0
+  },
+  "exit": 1,
+  "ended": "2026-12-17T06:16:05.386Z"
+}

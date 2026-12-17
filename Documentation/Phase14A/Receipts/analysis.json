@@ -1,0 +1,15 @@
+{
+  "command": [
+    "flutter",
+    "analyze",
+    "--no-pub"
+  ],
+  "started": "2026-12-17T06:12:58.424791+00:00",
+  "ended": "2026-12-17T06:14:19.005406+00:00",
+  "exit": 1,
+  "observations": [
+    "info \u2022 Statements in an if should be enclosed in a block. Try wrapping the statement in a block \u2022 lib/features/direct_thread.dart:403:9 \u2022 curly_braces_in_flow_control_structures",
+    "info \u2022 Statements in an if should be enclosed in a block. Try wrapping the statement in a block \u2022 lib/features/direct_thread.dart:517:13 \u2022 curly_braces_in_flow_control_structures",
+    "info \u2022 Statements in an if should be enclosed in a block. Try wrapping the statement in a block \u2022 lib/features/message_components.dart:355:19 \u2022 curly_braces_in_flow_control_structures"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "group": "p14a-recovery",
+  "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+  "entries": [
+    {
+      "scenario": "original-operation-recovered",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "original-operation-recovered-390.png",
+      "sha256": "be140adbaaad1b2afca449a9983be116d26f5109c8d3bea1ba8b09259480653a",
+      "visible": "One committed outgoing message after recovery of its original draft receipt."
+    }
+  ],
+  "observations": [],
+  "times": {
+    "startupThroughInbox": [
+      9799
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

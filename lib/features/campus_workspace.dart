@@ -42,6 +42,28 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
   final homeCache = HomeDataCache();
   int selected = 0;
   bool showMessageRequests = false;
+  String? conversation;
+  LocalHistoryEntry? conversationEntry;
+  late final String? ownerSession = campusReadSession;
+
+  void openThread(String id) {
+    if (widget.admin || ownerSession == null || ownerSession != campusReadSession) return;
+    final route = ModalRoute.of(context);
+    if (route == null) return;
+    Navigator.of(context).popUntil((r) => identical(r, route));
+    if (conversationEntry == null) {
+      final previous = selected;
+      conversationEntry = LocalHistoryEntry(impliesAppBarDismissal: false, onRemove: () {
+        conversationEntry = null;
+        if (mounted) { setState(() {
+          conversation = null;
+          if (selected == 3) selected = previous;
+        }); }
+      });
+      route.addLocalHistoryEntry(conversationEntry!);
+    }
+    setState(() { conversation = id; selected = 3; });
+  }
   String exploreSection = 'People';
   int pageSize = 50;
   bool busy = false;
@@ -49,6 +71,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
   late final db = campusStore;
   late final auth = campusAuth;
   late final memberUid = auth.currentUser?.id;
+  late final accountUpdates = db.doc('accounts/$memberUid').snapshots();
   List<String> get labels => widget.admin
       ? [
           'Overview',
@@ -659,14 +682,12 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
       );
     }
     if (selected == 3) {
-      return LayoutBuilder(builder:(context,box){
-        final inbox=MessagesWorkspace(showRequests:showMessageRequests);
-        if(box.maxWidth<850) return inbox;
-        return Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          SizedBox(width:355,child:inbox),const SizedBox(width:24),
-          const Expanded(child:EmptyPanel('Select a conversation','Choose a name in your inbox to see your messages.',icon:Icons.forum_outlined))
-        ]);
-      });
+      return MessagingPanes(
+        selectedId: conversation,
+        showRequests: showMessageRequests,
+        onOpen: openThread,
+        onBack: () => conversationEntry?.remove(),
+      );
     }
     if (selected == 4) {
       return OwnProfile(
@@ -1193,7 +1214,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
   Widget build(BuildContext context) {
     if (!widget.admin && memberUid == null) return const SizedBox.shrink();
     return StreamBuilder<CampusRecord>(
-      stream: widget.admin ? null : db.doc('accounts/$memberUid').snapshots(),
+      stream: widget.admin ? null : accountUpdates,
       builder: (context, snapshot) {
         final account = snapshot.data?.data();
         final limited = !widget.admin && account?['status'] != 'Active';
@@ -1210,7 +1231,12 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
             : account == null
             ? const EmptyPanel('Account unavailable', 'Please sign in again.')
             : member(account);
-        return CampusShell(
+        final messaging = !widget.admin && !limited && selected == 3;
+        return MemberChatHost(
+          key: !widget.admin && !limited ? memberChatHost : null,
+          onOpen: openThread,
+          child: CampusShell(
+          focusCompact: messaging && conversation != null,
           title: limited ? 'Account status' : labels[selected],
           name: widget.admin
               ? 'Campus Admin'
@@ -1222,7 +1248,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
           onProfile: limited ? null : openProfile,
           scroll:
               limited ||
-              (widget.admin ? selected != 5 && selected != 6 : selected != 0),
+              (widget.admin ? selected != 5 && selected != 6 : selected != 0 && !messaging),
           actions: [
             if (!widget.admin && !limited) ...[
               IconButton(
@@ -1241,6 +1267,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                 icons[i],
                 () => setState(() {
                   if (selected != 3) showMessageRequests = false;
+                  if (i != 3 && conversationEntry != null) conversationEntry!.remove();
                   selected = i;
                 }),
                 selected: selected == i,
@@ -1296,7 +1323,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                   ),
                 ],
           child:
-              (!widget.admin && !limited && selected == 0) ||
+              messaging || (!widget.admin && !limited && selected == 0) ||
                   widget.admin && (selected == 5 || selected == 6)
               ? content
               : Column(
@@ -1311,7 +1338,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                     content,
                   ],
                 ),
-        );
+        ));
       },
     );
   }

@@ -1,0 +1,53 @@
+{
+  "group": "p14a-requests",
+  "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+  "entries": [
+    {
+      "scenario": "incoming-request",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "incoming-request-390.png",
+      "sha256": "4ff6b5d1178fa1ae6ddb5b9d03fa5720b71e137cdd545eef301f459ec03a5584",
+      "visible": "Incoming introduction and accept and reject controls."
+    },
+    {
+      "scenario": "accepted-request",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "accepted-request-390.png",
+      "sha256": "a91b3f7c04f95699e972f92f6421bce54fa6c8675ee608cde48ba69bccb56ebd",
+      "visible": "Accepted empty conversation and composer."
+    },
+    {
+      "scenario": "rejected-request",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "rejected-request-390.png",
+      "sha256": "1c370e03d4846c74968f4781b25237c9e4e1163e051a234e003cb94444674db6",
+      "visible": "Declined introduction and cooldown information."
+    }
+  ],
+  "observations": [],
+  "times": {
+    "startupThroughInbox": [
+      7407
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

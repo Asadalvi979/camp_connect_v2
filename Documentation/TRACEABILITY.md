@@ -1,5 +1,12 @@
 # Requirements traceability register
 
+## Phase 14A messaging refinement
+
+S28, S29, S30, S33 and F12/F14 use the authenticated member shell and the existing account-owned drafts. FR-057–063, FR-104, FR-116, FR-117, BR-016 and OI-08 link to the focused interaction and service checks. NFR-001 is evaluated separately for the measured operations. [Receipts](Phase14A/Receipt_Verification.md) · [Accessibility](Phase14A/Accessibility_Review.md) · [Verification](Phase14A/Verification.md)
+
+FR-104 was exercised through the approved ten-pending-request cap, rejection cooldown and rendered feedback. FR-116 now has exact-message timestamps and two-device receipt evidence. FR-117 has the expired-window check and identity-scoped deletion between surviving messages. [Request feedback](Phase14A/Receipts/p14a-policy-4.json) · [Dense history](Phase14A/Receipts/p14a-interactions.json) · [Receipt visibility](Phase14A/Receipt_Verification.md)
+
+
 ## Phase 12 final owner disposition · 16 December 2026
 
 | Requirements and surfaces | Qualified local acceptance | Remaining gate |

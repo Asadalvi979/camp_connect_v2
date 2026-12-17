@@ -1,0 +1,185 @@
+{
+  "group": "p14a-large",
+  "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+  "entries": [
+    {
+      "scenario": "enlarged-inbox",
+      "role": "Student",
+      "viewport": [
+        320,
+        640
+      ],
+      "textScale": 2,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "enlarged-inbox-320.png",
+      "sha256": "dedc60ce940fbe8a1de275b0a1f838769a67c9101132107b878c16b9dde0ad30",
+      "visible": "Inbox, participant rows and campus navigation."
+    },
+    {
+      "scenario": "enlarged-inbox",
+      "role": "Student",
+      "viewport": [
+        360,
+        800
+      ],
+      "textScale": 2,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "enlarged-inbox-360.png",
+      "sha256": "c85c5ce4ddd08200e45ecc5341350891e26a66c32a9892f1b6068e8043815b0a",
+      "visible": "Inbox, participant rows and campus navigation."
+    },
+    {
+      "scenario": "enlarged-inbox",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 2,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "enlarged-inbox-390.png",
+      "sha256": "40dab39a9c3db63eefe0b0c09e132130fcd8bde85d7ead7ee53db7a3b6db8696",
+      "visible": "Inbox, participant rows and campus navigation."
+    },
+    {
+      "scenario": "enlarged-inbox",
+      "role": "Student",
+      "viewport": [
+        768,
+        1024
+      ],
+      "textScale": 2,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "enlarged-inbox-768.png",
+      "sha256": "c9e3fb1a2b06b58d8dff69680515eddd4dbb5ef874cc5799ffdd0d0e8fd5ffa2",
+      "visible": "Inbox, participant rows and campus navigation."
+    },
+    {
+      "scenario": "enlarged-inbox",
+      "role": "Student",
+      "viewport": [
+        1024,
+        768
+      ],
+      "textScale": 2,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "enlarged-inbox-1024.png",
+      "sha256": "0dcaf46737917c6474453c5623fc25c1b43b6ab2c7e746222ab27af0ec3eb6b5",
+      "visible": "Inbox, participant rows and campus navigation."
+    },
+    {
+      "scenario": "enlarged-inbox",
+      "role": "Student",
+      "viewport": [
+        1440,
+        900
+      ],
+      "textScale": 2,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "enlarged-inbox-1440.png",
+      "sha256": "3eec8d046b633ea2ee3d9e0edea2166e1bd09e1a57c7531e781c035cbe5009b8",
+      "visible": "Inbox, participant rows and campus navigation."
+    },
+    {
+      "scenario": "enlarged-inbox",
+      "role": "Student",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "textScale": 2,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "enlarged-inbox-1920.png",
+      "sha256": "31001add07b2ea0ce4d5a81a6f0e499c9c44a8e52a6891688973ad73d0f07a9d",
+      "visible": "Inbox, participant rows and campus navigation."
+    },
+    {
+      "scenario": "requests-filter",
+      "role": "Student",
+      "viewport": [
+        1440,
+        900
+      ],
+      "textScale": 2,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "requests-filter-1440.png",
+      "sha256": "f9e89ea411ebd7f71dfb1af313faafb931ec2f8490028f4bf9fb81a710c0ff5f",
+      "visible": "Requests filter with incoming applicant."
+    },
+    {
+      "scenario": "blocked-filter",
+      "role": "Student",
+      "viewport": [
+        1440,
+        900
+      ],
+      "textScale": 2,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "blocked-filter-1440.png",
+      "sha256": "cfdbca1a6d5803fe0a3fffc618c3d4c38b0df23027330e6359781e788f7881b2",
+      "visible": "Blocked filter and its empty state."
+    },
+    {
+      "scenario": "enlarged-thread",
+      "role": "Student",
+      "viewport": [
+        320,
+        640
+      ],
+      "textScale": 2,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "enlarged-thread-320.png",
+      "sha256": "985132db7702ab248c1d72b6cc1f6f83f23690038e1e84636db7a1fac4e8e578",
+      "visible": "Participant header and authorized conversation at the requested width."
+    },
+    {
+      "scenario": "enlarged-thread",
+      "role": "Student",
+      "viewport": [
+        360,
+        800
+      ],
+      "textScale": 2,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "enlarged-thread-360.png",
+      "sha256": "2ca9e178951d577b9bd3acd65fbc636ffacd197f1c4c018dc21654f79fbb025d",
+      "visible": "Participant header and authorized conversation at the requested width."
+    },
+    {
+      "scenario": "enlarged-thread",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 2,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "enlarged-thread-390.png",
+      "sha256": "ddffad6234c4624ae5f2f63354474487188da90341b3be970a094da8e2480267",
+      "visible": "Participant header and authorized conversation at the requested width."
+    },
+    {
+      "scenario": "enlarged-thread",
+      "role": "Student",
+      "viewport": [
+        768,
+        1024
+      ],
+      "textScale": 2,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "enlarged-thread-768.png",
+      "sha256": "f91382c80b8e5376cee074077f0fa631467260b7777601bc75a31c4416bb4ec0",
+      "visible": "Participant header and authorized conversation at the requested width."
+    }
+  ],
+  "observations": [
+    "Failed checkpoint: enlarged-thread (AssertionError)."
+  ],
+  "times": {
+    "startupThroughInbox": [
+      7255
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

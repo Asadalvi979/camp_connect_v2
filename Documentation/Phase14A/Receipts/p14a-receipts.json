@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-receipts"
+  ],
+  "started": "2026-12-17T06:40:58.997095+00:00",
+  "ended": "2026-12-17T06:43:07.559832+00:00",
+  "exit": 1,
+  "observations": [
+    "FAILED groups: p14a-receipts / sender commitment / TimeoutError / phase14a_ui.cjs:74 phase14a_ui.cjs:201"
+  ]
+}

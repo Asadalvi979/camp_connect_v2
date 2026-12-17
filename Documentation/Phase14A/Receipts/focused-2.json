@@ -1,0 +1,31 @@
+{
+  "command": [
+    "flutter",
+    "test",
+    "--no-pub",
+    "--reporter",
+    "expanded",
+    "--concurrency=1",
+    "test/phase14a_messaging_test.dart",
+    "test/message_components_test.dart",
+    "test/direct_messaging_test.dart"
+  ],
+  "started": "2026-12-17T06:26:15.832309+00:00",
+  "ended": "2026-12-17T06:26:58.857049+00:00",
+  "exit": 0,
+  "observations": [
+    "00:00 +0: loading /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase14a_messaging_test.dart",
+    "00:00 +0: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase14a_messaging_test.dart: S30 dense history directs keyboard and touch actions to the selected message",
+    "00:05 +1: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase14a_messaging_test.dart: S30 desktop Enter sends once and IME or Shift+Enter stays in the editor",
+    "00:07 +2: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase14a_messaging_test.dart: S28 shell contains notification counts at all owner review widths and text sizes",
+    "00:09 +3: loading /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/message_components_test.dart",
+    "00:12 +3: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/message_components_test.dart: Inbox unread badge fits narrow layouts at large text sizes",
+    "00:16 +4: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/message_components_test.dart: Messages wrap on small screens, show receipts and expose reply/report",
+    "00:18 +5: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/message_components_test.dart: Latest message and Send stay in reach above the phone keyboard",
+    "00:19 +6: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/message_components_test.dart: Removed messages hide quotes and reply actions",
+    "00:19 +7: loading /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/direct_messaging_test.dart",
+    "00:22 +7: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/direct_messaging_test.dart: FR-061 a granted attachment-only draft enables Send",
+    "00:26 +8: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/direct_messaging_test.dart: FR-116 received messages and tombstones preserve approved controls at 200% text",
+    "00:28 +9: All tests passed!"
+  ]
+}

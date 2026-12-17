@@ -71,20 +71,24 @@ class _MemberBellState extends State<_MemberBell> {
               );
               if (mounted) setState(() => unread = watchUnread());
             },
-            icon: Badge(
-              isLabelVisible: count > 0 && !s.hasError,
-              label: Text(label),
-              child: Icon(
-                s.hasError
-                    ? Icons.notifications_off_outlined
-                    : Icons.notifications_outlined,
-              ),
-            ),
+            icon: NotificationCountIcon(count: s.hasError ? 0 : count, unavailable: s.hasError),
           );
         },
       );
     },
   );
+}
+
+class NotificationCountIcon extends StatelessWidget {
+  const NotificationCountIcon({super.key, required this.count, this.unavailable = false});
+  final int count;
+  final bool unavailable;
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+    Icon(unavailable ? Icons.notifications_off_outlined : Icons.notifications_outlined),
+    if (count > 0) Padding(padding: const EdgeInsets.only(left: 2),
+      child: Badge(label: Text(count >= 100 ? '99+' : '$count'))),
+  ]);
 }
 
 CampusRef? _alertTarget(CampusRow alert) {
@@ -173,7 +177,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
           ),
         );
       } else {
-        await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+        if (page is ConversationScreen) {
+          await presentConversation(context, page.id);
+        } else {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+        }
       }
     } catch (e) {
       if (mounted) {

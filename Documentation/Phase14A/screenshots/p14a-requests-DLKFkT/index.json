@@ -1,0 +1,29 @@
+{
+  "group": "p14a-requests",
+  "build": "583678a385696baa50bb661f4e047a09aa624d7e7da4af585675e7f1853d1ca4",
+  "entries": [
+    {
+      "scenario": "incoming-request",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "583678a385696baa50bb661f4e047a09aa624d7e7da4af585675e7f1853d1ca4",
+      "file": "incoming-request-390.png",
+      "sha256": "7160ec3d88170ecfa8952c9e4868c425177dab5aa004ab01f06f58320a219434",
+      "visible": "Incoming introduction and accept and reject controls."
+    }
+  ],
+  "observations": [
+    "Failed checkpoint: accepted-request (Error)."
+  ],
+  "times": {
+    "startupThroughInbox": [
+      23526
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

@@ -1,0 +1,29 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-layout"
+  ],
+  "started": "2026-12-17T09:41:29.871186+00:00",
+  "ended": "2026-12-17T09:41:50.501537+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED inbox 320",
+    "PASSED inbox 360",
+    "PASSED inbox 390",
+    "PASSED inbox 768",
+    "PASSED inbox 1024",
+    "PASSED inbox 1440",
+    "PASSED inbox 1920",
+    "PASSED requests-filter 1440",
+    "PASSED blocked-filter 1440",
+    "PASSED conversation 320",
+    "PASSED conversation 360",
+    "PASSED conversation 390",
+    "PASSED conversation 768",
+    "PASSED conversation 1024",
+    "PASSED conversation 1440",
+    "PASSED conversation 1920"
+  ]
+}

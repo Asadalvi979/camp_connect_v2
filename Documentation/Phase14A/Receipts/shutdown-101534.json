@@ -1,0 +1,32 @@
+{
+  "checked": "2026-12-17T10:15:34.936596+00:00",
+  "stack": "campconnect-p03-c967016c8592db46",
+  "ownerLockAvailable": true,
+  "cliOwner": "unavailable",
+  "endpointCount": 0,
+  "services": {
+    "database": "unavailable",
+    "rest": "unavailable",
+    "auth": "unavailable",
+    "realtime": "unavailable",
+    "storage": "unavailable",
+    "functions": "unavailable",
+    "mail": "unavailable"
+  },
+  "ports": {
+    "API_URL": {
+      "port": 55421,
+      "result": "ECONNREFUSED"
+    },
+    "DB_URL": {
+      "port": 55422,
+      "result": "ECONNREFUSED"
+    },
+    "MAILPIT_URL": {
+      "port": 25751,
+      "result": "ECONNREFUSED"
+    }
+  },
+  "ownedProcesses": [],
+  "exit": 0
+}

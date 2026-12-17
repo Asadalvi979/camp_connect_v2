@@ -1,0 +1,27 @@
+{
+  "group": "p14a-account",
+  "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+  "entries": [
+    {
+      "scenario": "switched-account",
+      "role": "Student",
+      "viewport": [
+        1440,
+        900
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "switched-account-1440.png",
+      "sha256": "56c39dbc34c97c15ca9e0562c913470bd8cc6bb1b5f75daa2000e8ec6ca8c296",
+      "visible": "New account inbox after an in-flight response from the previous member."
+    }
+  ],
+  "observations": [],
+  "times": {
+    "startupThroughInbox": [
+      7668
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

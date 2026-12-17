@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-policy"
+  ],
+  "started": "2026-12-17T09:55:16.538827+00:00",
+  "ended": "2026-12-17T09:56:19.997259+00:00",
+  "exit": 1,
+  "observations": [
+    "FAILED groups: p14a-policy / open inbox / TimeoutError / phase14a_ui.cjs:28 phase14a_ui.cjs:189 phase14a_ui.cjs:192"
+  ]
+}

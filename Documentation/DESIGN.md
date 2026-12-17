@@ -1,5 +1,10 @@
 # Preliminary Flutter design contract
 
+## Private conversations on wide and compact screens
+
+Use the shell’s available content width and scaled type to decide when the inbox and conversation fit side by side. Keep the reading area and composer within 720 logical pixels. Keep the participant header above the conversation. Message actions have dedicated targets beside the bubble. Notification counts occupy space inside the button. [Visual review](Phase14A/Visual_Review.md)
+
+
 ## Approved production system · Phase 06B
 
 The production tokens live in [JournalTokens](../lib/design/journal_tokens.dart) and [campusTheme](../lib/design/campus_theme.dart). Primary #173A4A, accent #A66D2A, paper #F7F7F2, white surfaces, ink #192F39, selected navigation #2C4D59, sidebar #153544, muted #53656A, boundary #73827F, focus #966016 and divider #D8DED9. Success #246749, warning #784F13, error #A13831. Serif headings and Inter body. The crest uses contained rendering. Branding approval remains open.

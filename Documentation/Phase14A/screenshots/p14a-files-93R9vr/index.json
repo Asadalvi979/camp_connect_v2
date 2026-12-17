@@ -1,0 +1,118 @@
+{
+  "group": "p14a-files",
+  "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+  "entries": [
+    {
+      "scenario": "oversized-file",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "oversized-file-390.png",
+      "sha256": "adedcde97b5ec4958169aad16571cc4c55bafe62e6c69bc109784a2b7d5047d4",
+      "visible": "Per-file byte limit validation."
+    },
+    {
+      "scenario": "unsupported-file",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "unsupported-file-390.png",
+      "sha256": "b712e968d844965fd58c8be92f9aaa3fdb653dbd9d2a9ac45dfe090e0c1f55c6",
+      "visible": "Unsupported attachment feedback."
+    },
+    {
+      "scenario": "selected-images",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "selected-images-390.png",
+      "sha256": "6cc69c021a2c763e8c51035a033ae68e97d02ab8fe528750468dbd164b2bf541",
+      "visible": "Two individually removable selected images."
+    },
+    {
+      "scenario": "attachment-removed",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "attachment-removed-390.png",
+      "sha256": "44b22d55b70b2e7e7831189e8b5359324981e8133a890d61b4161900ced60f10",
+      "visible": "Remaining selected image after the second image was removed."
+    },
+    {
+      "scenario": "sent-thumbnail",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "sent-thumbnail-390.png",
+      "sha256": "8c91c327923d2cfe6bce31bc7c60b9f1e258ba343217948e9fa9aa98d28f6448",
+      "visible": "Private sent-image thumbnail."
+    },
+    {
+      "scenario": "protected-image",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "protected-image-390.png",
+      "sha256": "4cd59315544c90dad345c3b2f991cb82e0f92ff28f7fa56e7ad309a637281edf",
+      "visible": "Authorized full-screen image viewer."
+    },
+    {
+      "scenario": "office-download",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "office-download-390.png",
+      "sha256": "70ff837567a2b79911a95cf99cdb2dcf1e1264b7b607dfee4ee94a2744dbef3e",
+      "visible": "Office spreadsheet with file size and download action."
+    },
+    {
+      "scenario": "revoked-image-preview",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "revoked-image-preview-390.png",
+      "sha256": "08bd21c0fd1730f2ca7f333bec4db6395dde5a65cc1e04c46ac1252667c76349",
+      "visible": "An open image viewer removes the protected image after global deletion."
+    }
+  ],
+  "observations": [],
+  "times": {
+    "startupThroughInbox": [
+      12303
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

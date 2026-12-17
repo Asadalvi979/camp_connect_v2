@@ -1,0 +1,157 @@
+{
+  "group": "p14a-interactions",
+  "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+  "entries": [
+    {
+      "scenario": "dense-history",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "dense-history-390.png",
+      "sha256": "394af636e912c742e015ac75544bb87c094ced1f99f70ec0967fa6659ed59607",
+      "visible": "Alternating short and long messages in the same conversation."
+    },
+    {
+      "scenario": "context-actions",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "context-actions-390.png",
+      "sha256": "ea1a017b1ceaf2f51e17dfb2529b0126152ab6414c845fe00d9412182ba24c22",
+      "visible": "The selected received message offers reply and report."
+    },
+    {
+      "scenario": "reply-context",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "reply-context-390.png",
+      "sha256": "2bf2926f8fdd561a257bf996123d9ee1efc6bb08c1a34511aee877f0273130cf",
+      "visible": "Reply context and its dismissal control."
+    },
+    {
+      "scenario": "report-dialog",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "report-dialog-390.png",
+      "sha256": "5c5743e901b1be3fac80f2f59042cfbb0b4b6b3b6119b23e127816555cf08c25",
+      "visible": "Report dialog with spaced reason, description and optional evidence."
+    },
+    {
+      "scenario": "voluntary-evidence",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "voluntary-evidence-390.png",
+      "sha256": "0ed91aa03e2ce3525807df5c93f7a127a6e5ffb7ac474f7e55cbb72a18dba0bf",
+      "visible": "Selected message text in the voluntary evidence dialog."
+    },
+    {
+      "scenario": "confirm-global-delete",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "confirm-global-delete-390.png",
+      "sha256": "1cc58d1b101c962ae2b3ad490562a0308253e36f609dd94df5ff472ae942c156",
+      "visible": "Global deletion confirmation."
+    },
+    {
+      "scenario": "tombstone",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "tombstone-390.png",
+      "sha256": "976b8912b5772a92ae566d9aa1af0de662a30dbb59139038e6e249ae868cff04",
+      "visible": "Targeted message tombstone between surviving messages."
+    },
+    {
+      "scenario": "confirm-personal-delete",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "confirm-personal-delete-390.png",
+      "sha256": "b3a8f606b5ad8257ee51dc7a266cac9c71cdf645ad926bb1690048584e66ffc9",
+      "visible": "Personal deletion confirmation."
+    },
+    {
+      "scenario": "blocked-history",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "blocked-history-390.png",
+      "sha256": "a5a5b7078795fef5e3ed0a2a6e41edf75fbee58e8bc9b86311f369aac4735da6",
+      "visible": "Historical messages remain visible above the blocked notice."
+    },
+    {
+      "scenario": "restored-grant",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "restored-grant-390.png",
+      "sha256": "daa4bcadea04e58cb6cb90c62c652b23eaa9844df11c0f36f5950e47d0df281f",
+      "visible": "Restored conversation composer."
+    },
+    {
+      "scenario": "multiline-composer",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "multiline-composer-390.png",
+      "sha256": "0f614f0b9d6a7ef62ad7a3574886bcd835598770386f9ebc0bf1ecd94737876b",
+      "visible": "Multiline unsent draft."
+    }
+  ],
+  "observations": [],
+  "times": {
+    "startupThroughInbox": [
+      10446
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

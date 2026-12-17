@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-directory"
+  ],
+  "started": "2026-12-17T09:44:02.007430+00:00",
+  "ended": "2026-12-17T09:44:24.030555+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED multiple-unread 1440",
+    "PASSED multi-digit-notifications 320",
+    "PASSED conversation-search 1440",
+    "PASSED selected-conversation 1440"
+  ]
+}

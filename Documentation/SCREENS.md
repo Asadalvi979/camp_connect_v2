@@ -1,5 +1,10 @@
 # Logical screens and structured forms
 
+## Phase 14A · S28–S30 and S33
+
+The directory retains its search, filter and scroll position while a member switches threads on wide screens. Compact entry opens a focused thread. Requests include the introduction, role, decision state and permitted actions. Private files support on-demand protected thumbnails, PDF preview and document download. [Current screen index](Phase14A/Screenshot_Index.md)
+
+
 ## Production adoption
 
 The [Phase 06B matrix](Phase06B/Screen_adoption.md) identifies direct integration, inherited theme, remaining implementation and acceptance work across all 43 logical screens. Existing appendix mappings below retain their baseline IDs.

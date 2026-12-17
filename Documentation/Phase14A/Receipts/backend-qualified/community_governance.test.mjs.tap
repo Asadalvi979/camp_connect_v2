@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: F06/F10 default enrolment, suggestion, private review, one-level thread, reactions, reporting and revocation
+ok 1 - F06/F10 default enrolment, suggestion, private review, one-level thread, reactions, reporting and revocation
+  ---
+  duration_ms: 2485.516468
+  type: 'test'
+  ...
+# Subtest: new publication requires fully bounded PNG bytes and a matching content hash
+ok 2 - new publication requires fully bounded PNG bytes and a matching content hash
+  ---
+  duration_ms: 187.740104
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2732.175173

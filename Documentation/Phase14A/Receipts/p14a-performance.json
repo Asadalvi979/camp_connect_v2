@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-performance"
+  ],
+  "started": "2026-12-17T09:47:35.157260+00:00",
+  "ended": "2026-12-17T09:48:39.930167+00:00",
+  "exit": 1,
+  "observations": [
+    "PASSED typing 390",
+    "FAILED groups: p14a-performance / temporarily-offline / AssertionError / phase14a_ui.cjs:45 phase14a_ui.cjs:304"
+  ]
+}

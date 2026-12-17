@@ -1,5 +1,12 @@
 # Decision register
 
+## Phase 14A · owner authorization and engineering decisions
+
+The owner authorized a focused refinement before final local acceptance. Phase 14 request, attachment and deletion policies apply. Member search accepts an optional bounded term on the existing authorized endpoint. Receipt labels are suppressed while the server withholds their visibility. The application uses existing navigation, themes and data contracts with no new migration or package dependency. [Verification](Phase14A/Verification.md)
+
+Review tooling can start the owner-checked disposable service with a single-request Edge worker. Each request uses the real authenticated handler and releases its worker on completion. Stopping the service removes the local-only setting. The verifier restarts between suites to bound memory on the review workstation.
+
+
 ## Phase 13 acceptance and Phase 14 authorization · 16 December 2026
 
 The owner approved local acceptance of Phase 13 and 13A and authorized Phase 14 private messaging. Main-roadmap acceptance stands at **14/20 (70%)**. Phase 17 refinements and existing release blockers remain open. [Owner checkpoint](Phase13/Final_Acceptance.md)

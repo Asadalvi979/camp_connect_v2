@@ -1,0 +1,37 @@
+{
+  "checkpoint": "open inbox",
+  "reason": "AssertionError",
+  "assertion": "Expected on-screen policy feedback",
+  "line": [
+    "phase14a_ui.cjs:205",
+    "phase14a_ui.cjs:209"
+  ],
+  "controls": {
+    "Inbox": 0,
+    "Your inbox is empty": 0,
+    "No messages yet.": 0,
+    "Show thumbnail": 0,
+    "Attachment unavailable.": 0,
+    "Read": 0,
+    "Sent": 0,
+    "Delivered": 0,
+    "Accept request": 0,
+    "Search conversations": 0,
+    "New message": 1,
+    "Open or request chat": 1,
+    "Choose a recipient": 0,
+    "Introduction": 1,
+    "blocked": 0,
+    "Preview": 0,
+    "Download": 0,
+    "Retry": 0,
+    "Conversation unavailable": 0,
+    "Send message": 0
+  },
+  "nodes": {
+    "direct-message-": 0,
+    "direct-options-": 0,
+    "direct-status-": 0,
+    "direct-recipient-": 0
+  }
+}

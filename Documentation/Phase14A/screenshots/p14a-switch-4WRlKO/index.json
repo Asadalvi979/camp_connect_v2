@@ -1,0 +1,29 @@
+{
+  "group": "p14a-switch",
+  "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+  "entries": [
+    {
+      "scenario": "switched-conversation",
+      "role": "Student",
+      "viewport": [
+        1440,
+        900
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "switched-conversation-1440.png",
+      "sha256": "8924d229ad01db7c70709cefb761e3a0ef83661a1c333e4059b2a761fbcc08ca",
+      "visible": "The retry shows the selected mentor’s message beside the preserved directory search."
+    }
+  ],
+  "observations": [
+    "Switching participants discarded the prior message before the new history request returned."
+  ],
+  "times": {
+    "startupThroughInbox": [
+      7719
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

@@ -1,0 +1,53 @@
+{
+  "group": "p14a-empty",
+  "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+  "entries": [
+    {
+      "scenario": "empty-inbox",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "empty-inbox-390.png",
+      "sha256": "d294cdebd10d1912886772ab80556bdf97d51450736b6d8992c7f93928fd2ae7",
+      "visible": "Empty member inbox."
+    },
+    {
+      "scenario": "recipient-selection",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "recipient-selection-390.png",
+      "sha256": "76ea8d132a73430db6de6c970b652419e0fff29eb2a69518f355fa0e664c9506",
+      "visible": "Eligible members matching the entered name in the recipient directory."
+    },
+    {
+      "scenario": "introduction",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "introduction-390.png",
+      "sha256": "08b3124fe0395c0e9a6de54e7844ea813328ec7e792e5dd1e57cb55639384122",
+      "visible": "Selected recipient and introduction field."
+    }
+  ],
+  "observations": [],
+  "times": {
+    "startupThroughInbox": [
+      18154
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: post photo publication, storage policies, replay, moderation and cleanup
+ok 1 - post photo publication, storage policies, replay, moderation and cleanup
+  ---
+  duration_ms: 3824.717192
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3895.853739

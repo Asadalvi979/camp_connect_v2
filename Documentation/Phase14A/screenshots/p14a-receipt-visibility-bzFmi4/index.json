@@ -1,0 +1,16 @@
+{
+  "group": "p14a-receipt-visibility",
+  "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+  "entries": [],
+  "observations": [
+    "The covered recipient conversation did not mark the hidden message Read; reopening the visible thread advanced the receipt.",
+    "A blocked acknowledgment was denied, restoring the grant created no receipt, and a revoked device acknowledgment returned HTTP 401."
+  ],
+  "times": {
+    "startupThroughInbox": [
+      7334
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

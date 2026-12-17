@@ -1,0 +1,32 @@
+{
+  "outgoing body": {
+    "foreground": "ffffff",
+    "background": "173a4a",
+    "ratio": 12.07
+  },
+  "outgoing timestamp": {
+    "foreground": "b9c4c9",
+    "background": "173a4a",
+    "ratio": 6.78
+  },
+  "incoming body": {
+    "foreground": "192f39",
+    "background": "ffffff",
+    "ratio": 13.93
+  },
+  "incoming timestamp": {
+    "foreground": "53656a",
+    "background": "ffffff",
+    "ratio": 6.11
+  },
+  "unread label": {
+    "foreground": "173a4a",
+    "background": "e6ede9",
+    "ratio": 10.14
+  },
+  "sidebar label": {
+    "foreground": "ffffff",
+    "background": "153544",
+    "ratio": 12.93
+  }
+}

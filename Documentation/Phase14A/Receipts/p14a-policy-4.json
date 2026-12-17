@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-policy"
+  ],
+  "started": "2026-12-17T10:06:39.863100+00:00",
+  "ended": "2026-12-17T10:07:06.501547+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED rejection-cooldown 390",
+    "PASSED pending-request-limit 390"
+  ]
+}

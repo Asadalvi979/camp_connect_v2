@@ -48,11 +48,17 @@ async function done(label,run){
   try {await run();pass(label);}
   catch (error) {
     failures.push(label);
-    console.log('FAILED',label,String(error.message).replace(/\s+/g,' ').slice(0,170));
+    console.log('FAILED',label,String(error.message).replace(/\s+/g,' ').slice(0,170),error.stack?.match(/phase14.mjs:\d+/)?.[0]??'');
   }
 }
 try{
-  if(process.argv.includes('--messaging-file-review')) {
+  if(process.argv.includes('--messaging-policy-review')) {
+    // Isolate policy evidence from general directory fixtures. The browser selects the exact participant ID.
+    const senderName='Amna Tareen Naqvi',recipientName='Omar Saad Latif';
+    const sender=await make(senderName,'Student'),recipient=await make(recipientName,'Alumni'),fresh=await make('Maryam Amin','Student');
+    await writeFile('phase14-policy-review.json',JSON.stringify({sender:sender.email,recipient:recipient.email,fresh:fresh.email,senderName,recipientName}),{mode:0o600});
+    pass('isolated private request policy fixture');
+  } else if(process.argv.includes('--messaging-file-review')) {
     // A dedicated empty thread makes every visible file and menu attributable to this upload.
     const owner=await make('Amina Qureshi','Student'),peer=await make('Omar Raza','Alumni');
     const pair=await edge(owner,'openConversation',{peerId:peer.id,intro:'May we discuss the field study?'});
@@ -74,6 +80,39 @@ try{
       headers:{apikey:cfg.PUBLISHABLE_KEY,Authorization:'Bearer '+sender.token,'Content-Type':f.mime},body:bytes});
     assert.equal(r.status,200);await r.body?.cancel();return f;
   };
+  async function verifyStaging(mid){
+    const bytes=Buffer.from(JPEG,'base64');
+    for(const extension of ['jpg','jpeg']){
+      const f=await upload('Campus sketch.'+extension,bytes);
+      const m=await edge(sender,'sendMessage',{id,content:'',operationId:randomUUID(),files:[f.id]});
+      const target={id,messageId:m.id,fileId:f.id};
+      assert.equal((await edge(sender,'directFileAccess',target)).digest,digest(bytes));
+      const r=await http('/functions/v1/campus',recipient,{action:'directFileDelivery',data:target});
+      assert.equal(r.status,200);assert.deepEqual(Buffer.from(await r.arrayBuffer()),bytes);
+      const list=await http('/storage/v1/object/list/direct-files',other,{prefix:sender.id,limit:5});
+      assert.equal(list.status,200);assert.deepEqual(await list.json(),[]);
+      const sign=await http('/storage/v1/object/sign/direct-files/'+f.path,other,{expiresIn:60});
+      assert.ok([400,403,404].includes(sign.status));assert.match(JSON.stringify(await sign.json()),/not.?found|denied|unauthori/i);
+      await edge(recipient,'directFileDelivery',{...target,messageId:mid},404);
+    }
+    const stage=await upload('Abandoned.jpeg',bytes);
+    await sql`update campus_private.direct_files set created_at=clock_timestamp()-interval '25 hours' where id=${stage.id}`;
+    await edge(sender,'sendMessage',{id,content:'',operationId:randomUUID(),files:[stage.id]},409);
+    await edge(sender,'stageDirectFile',{id,filename:'Trigger.jpg',size:bytes.length,digest:digest(bytes)});
+    for(let i=0;i<16;i++){
+      const [r]=await sql`select exists(select from storage.objects where bucket_id='direct-files' and name=${stage.path}) present`;
+      if(!r.present)break;
+      if(i===15)throw Error('Expired upload still present.');
+      await new Promise(r=>setTimeout(r,500));
+    }
+    for(const [filename,size] of [['Empty.png',0],['Artwork.svg',100]])
+      await edge(sender,'stageDirectFile',{id,filename,size,digest:digest(bytes)},400);
+  }
+  if(process.argv.includes('--messaging-staging')){
+    await edge(recipient,'respondMessageRequest',{id,decision:'accept'});
+    const control=await send(sender,'Separate message without a file.');
+    await done('JPEG, restricted Storage capabilities and abandoned staging',()=>verifyStaging(control.id));
+  } else {
   if(process.argv.includes('--messaging-concurrency')) {
     await edge(recipient,'respondMessageRequest',{id,decision:'accept'});
   } else {
@@ -179,34 +218,7 @@ try{
     await edge(sender,'sendMessage',{id,operationId:randomUUID(),content:'',files:[invalid.id]},400);
     await edge(sender,'stageDirectFile',{id,filename:'Too large.pdf',size:2000001,digest:digest(pdf)},400);
   });
-  await done('JPEG, restricted Storage capabilities and abandoned staging',async()=>{
-    const bytes=Buffer.from(JPEG,'base64');
-    for(const extension of ['jpg','jpeg']){
-      const f=await upload('Campus sketch.'+extension,bytes);
-      const m=await edge(sender,'sendMessage',{id,content:'',operationId:randomUUID(),files:[f.id]});
-      const target={id,messageId:m.id,fileId:f.id};
-      assert.equal((await edge(sender,'directFileAccess',target)).digest,digest(bytes));
-      const r=await http('/functions/v1/campus',recipient,{action:'directFileDelivery',data:target});
-      assert.equal(r.status,200);assert.deepEqual(Buffer.from(await r.arrayBuffer()),bytes);
-      const list=await http('/storage/v1/object/list/direct-files',other,{prefix:sender.id,limit:5});
-      assert.equal(list.status,200);assert.deepEqual(await list.json(),[]);
-      const sign=await http('/storage/v1/object/sign/direct-files/'+f.path,other,{expiresIn:60});
-      assert.ok([400,403,404].includes(sign.status));assert.match(JSON.stringify(await sign.json()),/not.?found|denied|unauthori/i);
-      await edge(recipient,'directFileDelivery',{...target,messageId:mid},404);
-    }
-    const stage=await upload('Abandoned.jpeg',bytes);
-    await sql`update campus_private.direct_files set created_at=clock_timestamp()-interval '25 hours' where id=${stage.id}`;
-    await edge(sender,'sendMessage',{id,content:'',operationId:randomUUID(),files:[stage.id]},409);
-    await edge(sender,'stageDirectFile',{id,filename:'Trigger.jpg',size:bytes.length,digest:digest(bytes)});
-    for(let i=0;i<16;i++){
-      const [r]=await sql`select exists(select from storage.objects where bucket_id='direct-files' and name=${stage.path}) present`;
-      if(!r.present)break;
-      if(i===15)throw Error('Expired upload still present.');
-      await new Promise(r=>setTimeout(r,500));
-    }
-    for(const [filename,size] of [['Empty.png',0],['Artwork.svg',100]])
-      await edge(sender,'stageDirectFile',{id,filename,size,digest:digest(bytes)},400);
-  });
+  await done('JPEG, restricted Storage capabilities and abandoned staging',()=>verifyStaging(mid));
   await done('immutable attachment associations, format checks and concurrent removal',async()=>{
     const clean=Buffer.from(JPEG,'base64');
     for(const suffix of ['jpg','png','docx','pptx','xlsx']){
@@ -299,6 +311,7 @@ try{
     console.log('Observed participant topic acknowledgment in',Date.now()-started,'ms');
     assert.equal(await socketJoin(cfg,other.token,'campus-user-'+recipient.id,45000),'error');
   });
+  }
   }
   if(failures.length) {console.log('FAILED groups:',failures.length);process.exitCode=1;}
 }finally{await sql.end();}

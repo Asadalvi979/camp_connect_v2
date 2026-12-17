@@ -1,0 +1,21 @@
+{
+  "command": [
+    "/usr/bin/python3",
+    "tools/phase03.py",
+    "projects",
+    "campconnect-p03-c967016c8592db46"
+  ],
+  "started": "2026-12-17T10:05:43.851548+00:00",
+  "ended": "2026-12-17T10:06:17.979101+00:00",
+  "exit": 1,
+  "observations": [
+    "PASSED structured publication and receipt recovery",
+    "PASSED independent applicant accounts and access controls",
+    "PASSED concurrent final seat",
+    "PASSED authorized workspace title and viewer-relative authorship",
+    "PASSED inclusive 5,000,000 byte file limit and byte-preserving retrieval",
+    "PASSED validate and retrieve png",
+    "PASSED validate and retrieve jpg",
+    "Failed checkpoint orphan cleanup preserves attached private objects \u00b7 AssertionError \u00b7 expired stage should be reclaimed"
+  ]
+}

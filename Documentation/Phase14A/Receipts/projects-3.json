@@ -1,0 +1,25 @@
+{
+  "command": [
+    "/usr/bin/python3",
+    "tools/phase03.py",
+    "projects",
+    "campconnect-p03-c967016c8592db46"
+  ],
+  "started": "2026-12-17T10:14:38.395849+00:00",
+  "ended": "2026-12-17T10:15:14.645595+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED structured publication and receipt recovery",
+    "PASSED independent applicant accounts and access controls",
+    "PASSED concurrent final seat",
+    "PASSED authorized workspace title and viewer-relative authorship",
+    "PASSED inclusive 5,000,000 byte file limit and byte-preserving retrieval",
+    "PASSED validate and retrieve png",
+    "PASSED validate and retrieve jpg",
+    "PASSED orphan cleanup preserves attached private objects",
+    "PASSED direct object and private destination access",
+    "PASSED revocation, removal, lifecycle and replay",
+    "PASSED competing decisions, stale lifecycle and terminal history",
+    "PASSED render fixtures"
+  ]
+}

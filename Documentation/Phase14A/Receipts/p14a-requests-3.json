@@ -1,0 +1,16 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-requests"
+  ],
+  "started": "2026-12-17T09:51:22.088510+00:00",
+  "ended": "2026-12-17T09:51:38.542703+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED incoming-request 390",
+    "PASSED accepted-request 390",
+    "PASSED rejected-request 390"
+  ]
+}

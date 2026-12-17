@@ -1,0 +1,50 @@
+[
+  {
+    "file": "comparisons/desktop-thread.png",
+    "sha256": "4747753cd799d0266d8bbcecd9737ab6c7e9f6d28195657e217ea879b7aa3b3d",
+    "historical": "Phase14/screenshots/p14-layout-oXJJZS/private-conversation-1440.png",
+    "historicalSha256": "375b9faab9b3ffa564cd902e977fd845d19affc20373f93935ff37fdce3d15bf",
+    "current": "screenshots/p14a-layout-sJLBvp/conversation-1440.png",
+    "currentSha256": "4e2bf7d6135b1e0b6011bf04638d380c8b699699542e4c0f0f5531b8961ec4ee"
+  },
+  {
+    "file": "comparisons/wide-thread.png",
+    "sha256": "b027418596f81b200eeec32b289dabed3c3536b94e3bf76c45da72c43ef495bc",
+    "historical": "Phase14/screenshots/p14-layout-oXJJZS/private-conversation-1920.png",
+    "historicalSha256": "3b9c20b751056da76d1643e832bf63189b79776e6aff299ee9f9dc5735920b77",
+    "current": "screenshots/p14a-layout-sJLBvp/conversation-1920.png",
+    "currentSha256": "2749f829c213675aa89b4c79528b85653e7f80c574081a8c0d83e874b639439b"
+  },
+  {
+    "file": "comparisons/mobile-inbox.png",
+    "sha256": "443d4f3ed5b8a19e121390aa8328dcbc4dfe756dac360a79b4af4a82f2a37287",
+    "historical": "Phase14/screenshots/p14-account-njtOOG/inbox-390.png",
+    "historicalSha256": "fbac9ace157be25227b0733fcb0df8f49d4a263dee399cec99de650846577769",
+    "current": "screenshots/p14a-layout-sJLBvp/inbox-390.png",
+    "currentSha256": "4f83d6e09b1c0b8075ab4bfc81632ad8b6d519d92975146911693e1e82c0f047"
+  },
+  {
+    "file": "comparisons/enlarged-inbox.png",
+    "sha256": "75914da51c383b94ccbc473939452dc0f443c5535b12ffe038d92b92f22b5e19",
+    "historical": "Phase14/screenshots/p14-large-kpdQDt/inbox-1440.png",
+    "historicalSha256": "33edaf776f0e89517982bb3917a90a9490411ce0147190da6d6b98dfc4b1fe99",
+    "current": "screenshots/p14a-large-XBcj2i/enlarged-inbox-1440.png",
+    "currentSha256": "7f58b304a6090ac4d24776435bc52ee97f4547099d6bf2297cc515dced466a11"
+  },
+  {
+    "file": "comparisons/message-receipt.png",
+    "sha256": "6d13992b0160ede314a4d3c26ecc00560af3d85d9e8c2c633a2e194552edda90",
+    "historical": "Phase14/screenshots/p14-interactions-07w5mr/acknowledged-message-390.png",
+    "historicalSha256": "eb083b1b138429ca4c1c63a7b7acd7f572110d81e0321aceecbd5503db0c16e6",
+    "current": "screenshots/p14a-receipts-Pp0MeJ/receipt-read-390.png",
+    "currentSha256": "1662367cba87618a3ec77a53964c4c14a5fa650ff7c075d62f76362d44fc1a5e"
+  },
+  {
+    "file": "comparisons/report.png",
+    "sha256": "da47dc4e75532d93c909842960ab53cc68dfdc771510dc23c803fc110c697768",
+    "historical": "Phase14/screenshots/p14-layout-oXJJZS/report-selected-evidence-390.png",
+    "historicalSha256": "99477099b5821ef9eb9611147a3fab4854661c50a415461053204ed4ee75795b",
+    "current": "screenshots/p14a-interactions-0N9NtR/voluntary-evidence-390.png",
+    "currentSha256": "0ed91aa03e2ce3525807df5c93f7a127a6e5ffb7ac474f7e55cbb72a18dba0bf"
+  }
+]

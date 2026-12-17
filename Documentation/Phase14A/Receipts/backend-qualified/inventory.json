@@ -1,0 +1,864 @@
+{
+  "command": "npm --prefix supabase test",
+  "started": "2026-12-17T06:09:48.329Z",
+  "node": "v22.22.1",
+  "revision": "97c138f8c6f8e66a65069421650973cdb5adf452",
+  "files": [
+    "academic_catalog.test.mjs",
+    "academic_publication.test.mjs",
+    "academic_validation.test.mjs",
+    "account_management.test.mjs",
+    "accounts.test.mjs",
+    "administration.test.mjs",
+    "communities.test.mjs",
+    "community_governance.test.mjs",
+    "demo.test.mjs",
+    "direct_policy.test.mjs",
+    "direct_reconciliation.test.mjs",
+    "home.test.mjs",
+    "identity.test.mjs",
+    "mentorship.test.mjs",
+    "mentorship_sessions.test.mjs",
+    "messaging.test.mjs",
+    "notifications.test.mjs",
+    "pdf_preview_host.test.mjs",
+    "pdf_range.test.mjs",
+    "post_photos.test.mjs",
+    "project_reconciliation.test.mjs",
+    "projects.test.mjs",
+    "recommendations.test.mjs",
+    "resources.test.mjs",
+    "structured_cms.test.mjs"
+  ],
+  "suites": [
+    {
+      "file": "academic_catalog.test.mjs",
+      "sha256": "d7bacb40cd1a943e6a381990090932b97e669d6aee9a446e36a0023bb56c6dea",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/academic_catalog.test.mjs"
+      ],
+      "started": "2026-12-17T06:09:48.360Z",
+      "ended": "2026-12-17T06:10:06.682Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "FR-118 role restrictions and minimal registration projection",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "Typed scope, uniqueness, lifecycle, audit history, stale revisions and category domains",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "Import validates the entire batch before staging, leaves proposals private",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "Registration checks the chain; declarations and display edits cannot grant department eligibility",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "academic_publication.test.mjs",
+      "sha256": "875992d4d5a94a41da1f60419df44e3ab18c54ba1b56407f7bfca24075e18bba",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/academic_publication.test.mjs"
+      ],
+      "started": "2026-12-17T06:10:06.712Z",
+      "ended": "2026-12-17T06:10:23.165Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "F05 catalog, file version, consent, current ownership and revision survive failed edits",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "Report remains private, reviewed documents stay visible and restriction notifies only the uploader",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "academic_validation.test.mjs",
+      "sha256": "b5f85a93dc0884f322b88b221ce8b0e88c83864234ab7ba4e8a6d00fa93f88b2",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/academic_validation.test.mjs"
+      ],
+      "started": "2026-12-17T06:10:23.168Z",
+      "ended": "2026-12-17T06:10:28.470Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "Structural validation of a real synthetic docx package",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "Structural validation of a real synthetic pptx package",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "Structural validation of a real synthetic xlsx package",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "A09 exact decimal byte boundaries and basic format controls",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "Office decompression is bounded by each advertised part size",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "account_management.test.mjs",
+      "sha256": "5a899f4bee9ab4199a00b40a57a7a02a01b98553db2d6d8c8d32c4c04b764fad",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/account_management.test.mjs"
+      ],
+      "started": "2026-12-17T06:10:28.473Z",
+      "ended": "2026-12-17T06:10:45.710Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "F01 and F02 require recorded academic fields and preserve the generated identifier",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "hidden values remain owner-only and visibility is editable on incomplete legacy profiles",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "deletion and graduation requests are owned and preserve existing relationships",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "accounts.test.mjs",
+      "sha256": "18a7d8cf2a8bb18926edb4f40c27853fd631db3240fc81d54ca5f0fd7b45ed9f",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/accounts.test.mjs"
+      ],
+      "started": "2026-12-17T06:10:45.713Z",
+      "ended": "2026-12-17T06:11:10.957Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "registration, approval and cross-feature access",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "administration.test.mjs",
+      "sha256": "6938f214b9b5fa9c1a15a700ade8943d59bd95820521a4a4caf2cf24f3449606",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/administration.test.mjs"
+      ],
+      "started": "2026-12-17T06:11:10.958Z",
+      "ended": "2026-12-17T06:11:33.388Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "administration",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "communities.test.mjs",
+      "sha256": "fc1c801ed610af1ca5eb9f9a0f58256af37801ee583408d645a2a975072a555c",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/communities.test.mjs"
+      ],
+      "started": "2026-12-17T06:11:33.391Z",
+      "ended": "2026-12-17T06:11:49.676Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "communities",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "community_governance.test.mjs",
+      "sha256": "55000ee9c51f3ad449ba0829f286474ae8f1421755b8bd83dcc9fdadf8ec54f0",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/community_governance.test.mjs"
+      ],
+      "started": "2026-12-17T06:11:49.678Z",
+      "ended": "2026-12-17T06:12:06.575Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "F06/F10 default enrolment, suggestion, private review, one-level thread, reactions, reporting and revocation",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "new publication requires fully bounded PNG bytes and a matching content hash",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "demo.test.mjs",
+      "sha256": "d11214653887cdd8a73987727b2adcc3f7da4a4da90c13e9f59c6c133747e186",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/demo.test.mjs"
+      ],
+      "started": "2026-12-17T06:12:06.578Z",
+      "ended": "2026-12-17T06:12:23.823Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "local demo creates the six roles and preserves review changes on rerun",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "direct_policy.test.mjs",
+      "sha256": "9d8e66b9a9afd831fa831cc1380d19b5010a14bcf6c9a7d590066ce794d45aa3",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/direct_policy.test.mjs"
+      ],
+      "started": "2026-12-17T06:12:23.832Z",
+      "ended": "2026-12-17T06:12:43.074Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "FR-104 sender cap, recipient cooldown, independent withdrawal and stale decision",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "FR-060,116 account hides, guessed receipts, double block and deletion",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "FR-117 global removal excludes exactly 24 hours by the server clock",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "direct_reconciliation.test.mjs",
+      "sha256": "e613c77b26fe168fa3d96020fd4a49fc14a10f880ccecd2472ea1de53101f26d",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/direct_reconciliation.test.mjs"
+      ],
+      "started": "2026-12-17T06:12:43.079Z",
+      "ended": "2026-12-17T06:12:59.715Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "FR-059,060,062,117 historical permission, server time and quarantine",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "home.test.mjs",
+      "sha256": "25bca6761591190b9f1cb78eb9b6a88a29ae1fcea822248b34fa8953d8fae1c2",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/home.test.mjs"
+      ],
+      "started": "2026-12-17T06:12:59.721Z",
+      "ended": "2026-12-17T06:13:19.890Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "home",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "identity.test.mjs",
+      "sha256": "89aa0c932f12807e1fdd2d7504caa11b4d83c2391bad673645fbdbb1fd1af818",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/identity.test.mjs"
+      ],
+      "started": "2026-12-17T06:13:19.896Z",
+      "ended": "2026-12-17T06:13:38.955Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "identity domains, projections, trusted grants and fail-closed roles",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "mentorship.test.mjs",
+      "sha256": "47b8727d898aee32b10b018db48ca5d3034227bf131620f3a41759a07501d09c",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/mentorship.test.mjs"
+      ],
+      "started": "2026-12-17T06:13:38.959Z",
+      "ended": "2026-12-17T06:14:03.549Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "F08, availability, six states, revisions and independently authorized chat",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "FR-098 rate controls and F08 decisions use the original operation during receipt recovery",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "mentorship_sessions.test.mjs",
+      "sha256": "96365af21cecc61ea1ab8322648584ebb6d62a35b328e225acdc5954a859236b",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/mentorship_sessions.test.mjs"
+      ],
+      "started": "2026-12-17T06:14:03.551Z",
+      "ended": "2026-12-17T06:14:24.930Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "mentorship sessions",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "messaging.test.mjs",
+      "sha256": "c49c54a774467a84af75752c5226d28ded98769a40b599830ea1718897cfdf91",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/messaging.test.mjs"
+      ],
+      "started": "2026-12-17T06:14:24.933Z",
+      "ended": "2026-12-17T06:14:46.537Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "messaging",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "notifications.test.mjs",
+      "sha256": "1302d8350177e265ff1a0886f26ee14eca6236b4ba8be4ab0f4cbfaba8456aa4",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/notifications.test.mjs"
+      ],
+      "started": "2026-12-17T06:14:46.539Z",
+      "ended": "2026-12-17T06:15:06.787Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "notifications",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "pdf_preview_host.test.mjs",
+      "sha256": "40ef9c12345991b2c163a02f2addfc838630f6fdf837351358834bbdba7e1d02",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/pdf_preview_host.test.mjs"
+      ],
+      "started": "2026-12-17T06:15:06.788Z",
+      "ended": "2026-12-17T06:15:08.283Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "closing the PDF frame or switching accounts fences an in-flight browser response",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "pdf_range.test.mjs",
+      "sha256": "6cb7ba72f0b0e78f16e05eb32164bed78dbd7114a9561b8697421bad804c8b1b",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/pdf_range.test.mjs"
+      ],
+      "started": "2026-12-17T06:15:08.286Z",
+      "ended": "2026-12-17T06:15:09.883Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "single PDF ranges, invalid inputs, clipping and large decimals",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "verified slice checks bytes outside the interval, upstream status and full size",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "post_photos.test.mjs",
+      "sha256": "2feca07dba2fce9d8cd58c2b13df597a5ff6a3e0a379ce482c26d5243c8a5ed9",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/post_photos.test.mjs"
+      ],
+      "started": "2026-12-17T06:15:09.888Z",
+      "ended": "2026-12-17T06:15:31.210Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "post photo publication, storage policies, replay, moderation and cleanup",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "project_reconciliation.test.mjs",
+      "sha256": "83a3f4efa64ec85db13294dec420fe9b81cab67eed56005f274a25c49b761810",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/project_reconciliation.test.mjs"
+      ],
+      "started": "2026-12-17T06:15:31.213Z",
+      "ended": "2026-12-17T06:15:51.341Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "historical project import preserves identities, acceptance and held originals",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "projects.test.mjs",
+      "sha256": "446890d5591e410d79c11c0e0f3148682fec7e7b2f1dfd688ce8417730d0c73e",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/projects.test.mjs"
+      ],
+      "started": "2026-12-17T06:15:51.343Z",
+      "ended": "2026-12-17T06:16:11.479Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "structured project lifecycle, confidentiality, last seat and durable operations",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "directory pages are stable and acceptance rechecks the currently advertised role",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "recommendations.test.mjs",
+      "sha256": "c31be0b65226f99ee73023ba6e1bdab9604926c73eeeb5a9745018a183ee804b",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/recommendations.test.mjs"
+      ],
+      "started": "2026-12-17T06:16:11.481Z",
+      "ended": "2026-12-17T06:16:26.253Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "recommendations",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "resources.test.mjs",
+      "sha256": "4d9275809e5371844cc9ccf7d300b2fbe79ae4ce54f0378dfc54deec18b3faae",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/resources.test.mjs"
+      ],
+      "started": "2026-12-17T06:16:26.255Z",
+      "ended": "2026-12-17T06:16:40.687Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "resources",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    },
+    {
+      "file": "structured_cms.test.mjs",
+      "sha256": "8b8864b1bf1769c55e7a3b6b6897d8710cc11d667788b670ae7bcaf5647c0fcd",
+      "args": [
+        "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/tests/structured_cms.test.mjs"
+      ],
+      "started": "2026-12-17T06:16:40.688Z",
+      "ended": "2026-12-17T06:16:56.847Z",
+      "exit": 0,
+      "signal": null,
+      "spawnError": null,
+      "events": [
+        {
+          "name": "CMS-01 server reconstruction, exact ASCII text and compatible references",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "Archived Alumni intake retains approved cohort and program snapshots; status and claim survive edits",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "Admin session lifecycle validates the term and year and public options exclude proposals",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "CMS import accepts parent-first proposals and never publishes session or degree codes during validation",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        },
+        {
+          "name": "Operator reconciliation retains a held legacy account without a reservation",
+          "nesting": 0,
+          "container": false,
+          "status": "passed"
+        }
+      ],
+      "totals": {
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "complete": true
+    }
+  ],
+  "totals": {
+    "passed": 45,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "todo": 0
+  },
+  "exit": 0,
+  "ended": "2026-12-17T06:16:56.848Z"
+}

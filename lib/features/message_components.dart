@@ -1,13 +1,18 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'ui_components.dart';
 
-class MessageBubble extends StatelessWidget {
+class MessageBubble extends StatefulWidget {
   const MessageBubble({
     super.key,
     required this.content,
     required this.mine,
     required this.time,
+    this.messageId,
+    this.showReceipt = true,
+    this.grouped = false,
     this.read = false,
     this.delivered = false,
     this.attachment,
@@ -26,136 +31,133 @@ class MessageBubble extends StatelessWidget {
   final VoidCallback? onDeleteForMe, onDeleteForEveryone, onCopy;
   final VoidCallback? onReply, onReport;
 
+  final String? messageId;
+  final bool showReceipt, grouped;
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 500),
+  State<MessageBubble> createState() => _MessageBubbleState();
+}
+
+class _MessageBubbleState extends State<MessageBubble> {
+  final menu = GlobalKey<PopupMenuButtonState<String>>();
+  @override
+  Widget build(BuildContext context) {
+    final m = widget;
+    final dark = m.mine && !m.removed;
+    final ink = dark ? Colors.white : CampusColors.ink;
+    final muted = dark ? Colors.white70 : campusMuted;
+    final status = m.read
+        ? 'Read'
+        : m.delivered
+        ? 'Delivered'
+        : 'Sent';
+    final actions = <String, VoidCallback?>{
+      if (m.onCopy != null) 'Copy': m.onCopy,
+      if (!m.removed) 'Reply': m.onReply,
+      if (m.onDeleteForMe != null) 'Delete for me': m.onDeleteForMe,
+      if (m.onDeleteForEveryone != null)
+        'Delete for everyone': m.onDeleteForEveryone,
+      if (!m.mine && !m.removed) 'Report message': m.onReport,
+    };
+    final options = Semantics(
+      identifier: m.messageId == null ? null : 'direct-options-${m.messageId}',
+      child: PopupMenuButton<String>(
+        key: menu,
+        tooltip: 'Message options',
+        icon: const Icon(Icons.more_horiz, size: 18),
+        onSelected: (action) => actions[action]?.call(),
+        itemBuilder: (_) => [
+          for (final entry in actions.entries)
+            PopupMenuItem(
+              value: entry.key,
+              enabled: entry.value != null,
+              child: Text(entry.key),
+            ),
+        ],
+      ),
+    );
+    final bubble = Flexible(
       child: Container(
-        margin: EdgeInsets.only(
-          bottom: 12,
-          left: mine ? 32 : 0,
-          right: mine ? 0 : 32,
-        ),
-        padding: const EdgeInsets.all(14),
+        constraints: const BoxConstraints(maxWidth: 480),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: mine && !removed ? campusPrimary : Colors.white,
+          color: dark ? campusPrimary : Colors.white,
+          border: dark ? null : Border.all(color: CampusColors.line),
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(mine ? 16 : 4),
-            bottomRight: Radius.circular(mine ? 4 : 16),
+            topLeft: const Radius.circular(14),
+            topRight: const Radius.circular(14),
+            bottomLeft: Radius.circular(m.mine ? 14 : 3),
+            bottomRight: Radius.circular(m.mine ? 3 : 14),
           ),
-          border: Border.all(color: CampusColors.line),
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (quote != null && !removed) quote!,
-            if (attachment != null && !removed) attachment!,
-            if (content.isNotEmpty)
+            if (!m.removed && m.quote != null) m.quote!,
+            if (!m.removed && m.attachment != null) m.attachment!,
+            if (m.content.isNotEmpty)
               SelectableText(
-                content,
-                semanticsLabel: content,
+                m.content,
+                semanticsLabel: m.content,
                 style: TextStyle(
-                  height: 1.5,
-                  color: removed
-                      ? campusMuted
-                      : mine
-                      ? Colors.white
-                      : CampusColors.ink,
-                  fontStyle: removed ? FontStyle.italic : FontStyle.normal,
+                  color: ink,
+                  height: 1.32,
+                  fontStyle: m.removed ? FontStyle.italic : FontStyle.normal,
                 ),
               ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 3),
             Wrap(
-              spacing: 10,
+              spacing: 6,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text(
-                  time,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: mine && !removed ? Colors.white : campusMuted,
-                  ),
-                ),
-                if (mine)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        read ? Icons.done_all : Icons.check,
-                        size: 15,
-                        color: removed ? campusMuted : Colors.white,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        read
-                            ? 'Read'
-                            : delivered
-                            ? 'Delivered'
-                            : 'Sent',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: removed ? campusMuted : Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                if (!removed || onDeleteForMe != null)
-                  PopupMenuButton<String>(
-                    tooltip: 'Message options',
-                    iconColor: mine ? Colors.white : campusMuted,
-                    iconSize: 18,
-                    padding: EdgeInsets.zero,
-                    onSelected: (action) {
-                      if (action == 'hide') {
-                        onDeleteForMe?.call();
-                      } else if (action == 'remove') {
-                        onDeleteForEveryone?.call();
-                      } else if (action == 'copy') {
-                        onCopy?.call();
-                      } else if (action == 'reply') {
-                        onReply?.call();
-                      } else {
-                        onReport?.call();
-                      }
-                    },
-                    itemBuilder: (_) => [
-                      if (onCopy != null)
-                        const PopupMenuItem(value: 'copy', child: Text('Copy')),
-                      if (onDeleteForMe != null)
-                        const PopupMenuItem(
-                          value: 'hide',
-                          child: Text('Delete for me'),
-                        ),
-                      if (onDeleteForEveryone != null)
-                        const PopupMenuItem(
-                          value: 'remove',
-                          child: Text('Delete for everyone'),
-                        ),
-                      if (!removed)
-                        PopupMenuItem(
-                          value: 'reply',
-                          enabled: onReply != null,
-                          child: const Text('Reply'),
-                        ),
-                      if (!mine && !removed)
-                        PopupMenuItem(
-                          value: 'report',
-                          enabled: onReport != null,
-                          child: const Text('Report message'),
-                        ),
-                    ],
+                Text(m.time, style: TextStyle(color: muted, fontSize: 11)),
+                if (m.mine && m.showReceipt)
+                  Semantics(
+                    identifier: m.messageId == null
+                        ? null
+                        : 'direct-status-${m.messageId}',
+                    container: true,
+                    label: status,
+                    excludeSemantics: true,
+                    child: Text(
+                      status,
+                      style: TextStyle(color: muted, fontSize: 11),
+                    ),
                   ),
               ],
             ),
           ],
         ),
       ),
-    ),
-  );
+    );
+    return Semantics(
+      identifier: m.messageId == null ? null : 'direct-message-${m.messageId}',
+      container: true,
+      explicitChildNodes: true,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: m.grouped ? 3 : 8),
+        child: GestureDetector(
+          behavior: HitTestBehavior.deferToChild,
+          onLongPress: actions.isEmpty
+              ? null
+              : () => menu.currentState?.showButtonMenu(),
+          onSecondaryTap: actions.isEmpty
+              ? null
+              : () => menu.currentState?.showButtonMenu(),
+          child: Row(
+            mainAxisAlignment: m.mine
+                ? MainAxisAlignment.end
+                : MainAxisAlignment.start,
+            children: [
+              if (m.mine && actions.isNotEmpty) options,
+              bubble,
+              if (!m.mine && actions.isNotEmpty) options,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class MessageQuote extends StatelessWidget {
@@ -204,8 +206,10 @@ class ConversationTile extends StatelessWidget {
     required this.unread,
     required this.onTap,
     this.selected = false,
+    this.fullTime,
   });
   final String name, preview, time;
+  final String? fullTime;
   final Widget role;
   final int unread;
   final bool selected;
@@ -219,7 +223,7 @@ class ConversationTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -229,23 +233,29 @@ class ConversationTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 2,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          name,
-                          style: TextStyle(
-                            fontWeight: unread > 0
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            fontSize: 16,
+                        Expanded(
+                          child: Text(
+                            name,
+                            style: TextStyle(
+                              fontWeight: unread > 0
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                            ),
                           ),
                         ),
-                        Text(
-                          time,
-                          style: Theme.of(context).textTheme.bodySmall,
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Tooltip(
+                            message: fullTime ?? time,
+                            child: Text(
+                              time,
+                              textAlign: TextAlign.end,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -265,20 +275,21 @@ class ConversationTile extends StatelessWidget {
                     if (unread > 0)
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          unread > 99 ? '99+ unread' : '$unread unread',
-                          style: const TextStyle(
-                            color: campusPrimary,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
+                        child: Badge(
+                          backgroundColor: CampusColors.tint,
+                          label: Text(
+                            unread > 99 ? '99+ unread' : '$unread unread',
+                            style: const TextStyle(
+                              color: campusPrimary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                       ),
                   ],
                 ),
               ),
-              const SizedBox(width: 4),
-              const Icon(Icons.chevron_right, size: 18, color: campusMuted),
             ],
           ),
         ),
@@ -324,19 +335,41 @@ class ChatComposer extends StatelessWidget {
               onPressed: busy || pending ? null : onAttach,
             ),
           Expanded(
-            child: TextField(
-              controller: controller,
-              readOnly: busy || pending,
-              minLines: 1,
-              maxLines: keyboardOpen ? 2 : 4,
-              maxLength: 3000,
-              decoration: const InputDecoration(
-                hintText: 'Write a message…',
-                counterText: '',
+            child: Focus(
+              canRequestFocus: false,
+              onKeyEvent: (_, event) {
+                final desktop = [
+                  TargetPlatform.macOS,
+                  TargetPlatform.windows,
+                  TargetPlatform.linux,
+                ].contains(defaultTargetPlatform);
+                if (!desktop ||
+                    event.logicalKey != LogicalKeyboardKey.enter ||
+                    HardwareKeyboard.instance.isShiftPressed ||
+                    !controller.value.composing.isCollapsed) {
+                  return KeyEventResult.ignored;
+                }
+                if (event is KeyDownEvent &&
+                    !busy &&
+                    (hasAttachments || controller.text.trim().isNotEmpty)) {
+                  onSend();
+                }
+                return KeyEventResult.handled;
+              },
+              child: TextField(
+                controller: controller,
+                readOnly: busy || pending,
+                minLines: 1,
+                maxLines: keyboardOpen ? 2 : 4,
+                maxLength: 3000,
+                decoration: const InputDecoration(
+                  hintText: 'Write a message…',
+                  counterText: '',
+                ),
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 6),
           ValueListenableBuilder<TextEditingValue>(
             valueListenable: controller,
             builder: (_, value, _) => IconButton.filled(
@@ -344,7 +377,7 @@ class ChatComposer extends StatelessWidget {
               onPressed: busy || (!hasAttachments && value.text.trim().isEmpty)
                   ? null
                   : onSend,
-              icon: busy && pending
+              icon: busy
                   ? const SizedBox(
                       width: 20,
                       height: 20,

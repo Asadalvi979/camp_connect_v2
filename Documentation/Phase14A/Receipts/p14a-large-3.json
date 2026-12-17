@@ -1,0 +1,27 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-large"
+  ],
+  "started": "2026-12-17T09:41:57.919788+00:00",
+  "ended": "2026-12-17T09:42:17.433467+00:00",
+  "exit": 1,
+  "observations": [
+    "PASSED enlarged-inbox 320",
+    "PASSED enlarged-inbox 360",
+    "PASSED enlarged-inbox 390",
+    "PASSED enlarged-inbox 768",
+    "PASSED enlarged-inbox 1024",
+    "PASSED enlarged-inbox 1440",
+    "PASSED enlarged-inbox 1920",
+    "PASSED requests-filter 1440",
+    "PASSED blocked-filter 1440",
+    "PASSED enlarged-thread 320",
+    "PASSED enlarged-thread 360",
+    "PASSED enlarged-thread 390",
+    "PASSED enlarged-thread 768",
+    "FAILED groups: p14a-large / enlarged-thread / AssertionError / phase14a_ui.cjs:32 phase14a_ui.cjs:106"
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "group": "p14a-directory",
+  "build": "583678a385696baa50bb661f4e047a09aa624d7e7da4af585675e7f1853d1ca4",
+  "entries": [
+    {
+      "scenario": "multiple-unread",
+      "role": "Student",
+      "viewport": [
+        1440,
+        900
+      ],
+      "textScale": 1,
+      "build": "583678a385696baa50bb661f4e047a09aa624d7e7da4af585675e7f1853d1ca4",
+      "file": "multiple-unread-1440.png",
+      "sha256": "2ce3b9014f4bbb2400a5c2297e083d46f9bf739255b1f76c914a2a70de8b08ff",
+      "visible": "Unread filter with two participant conversations."
+    },
+    {
+      "scenario": "multi-digit-notifications",
+      "role": "Student",
+      "viewport": [
+        320,
+        640
+      ],
+      "textScale": 1,
+      "build": "583678a385696baa50bb661f4e047a09aa624d7e7da4af585675e7f1853d1ca4",
+      "file": "multi-digit-notifications-320.png",
+      "sha256": "cf2326b324a962274e1cfed18848e4fe13136ecfe79bc63c73cf4513c4763f14",
+      "visible": "The shared notifications control shows a multi-digit count."
+    },
+    {
+      "scenario": "conversation-search",
+      "role": "Student",
+      "viewport": [
+        1440,
+        900
+      ],
+      "textScale": 1,
+      "build": "583678a385696baa50bb661f4e047a09aa624d7e7da4af585675e7f1853d1ca4",
+      "file": "conversation-search-1440.png",
+      "sha256": "2d5ed0e2d744d95a9d34b6ac669a4f5937a6358c06cd3092a087cc0c4bdcfc2f",
+      "visible": "The directory shows the matching participant."
+    },
+    {
+      "scenario": "selected-conversation",
+      "role": "Student",
+      "viewport": [
+        1440,
+        900
+      ],
+      "textScale": 1,
+      "build": "583678a385696baa50bb661f4e047a09aa624d7e7da4af585675e7f1853d1ca4",
+      "file": "selected-conversation-1440.png",
+      "sha256": "cf0cb9c661ae408fecb71d8b5e93924a0458885233ecccf3c644d4512f109123",
+      "visible": "The selected participant appears beside the filtered inbox and application navigation."
+    }
+  ],
+  "observations": [],
+  "times": {
+    "startupThroughInbox": [
+      24379
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

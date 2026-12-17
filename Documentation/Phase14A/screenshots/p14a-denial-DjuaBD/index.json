@@ -1,0 +1,23 @@
+{
+  "group": "p14a-denial",
+  "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+  "entries": [
+    {
+      "scenario": "unauthorized-conversation",
+      "role": "Student",
+      "viewport": [
+        1440,
+        960
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "unauthorized-conversation-1440.png",
+      "sha256": "77502ebcfe165ae8d14c4894c5f99179ca60e0e3b503bfbadfe93d597f8b6604",
+      "visible": "A stale notification opens the item-unavailable dialog."
+    }
+  ],
+  "observations": [],
+  "times": {},
+  "identity": null,
+  "errors": []
+}

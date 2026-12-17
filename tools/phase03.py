@@ -19,6 +19,9 @@ CLI = ROOT / "supabase/node_modules/.bin/supabase"
 NAME = re.compile(r"campconnect-p03-[0-9a-f]{16}")
 
 
+REVIEW_WORKERS = '\n[edge_runtime]\npolicy = "oneshot"\n'
+
+
 # Exact hook section added in 12D; older owned workspaces lack it.
 REGISTRATION_HOOK = ('\n[auth.hook.before_user_created]\nenabled = true\n'
                      'uri = "pg-functions://postgres/public/campus_registration_guard"\n')
@@ -77,7 +80,7 @@ def workspace(name):
     config = (work / "supabase/config.toml").read_text()
     expected = stack_config((ROOT / "supabase/config.toml").read_text(), name, marker.get("port_offset", 0))
     prior = expected.removesuffix(REGISTRATION_HOOK)
-    if config not in (expected, prior, prior.replace('max_frequency = "60s"\n', "")) or "env(" in config or "https://" in config:
+    if config.removesuffix(REVIEW_WORKERS) not in (expected, prior, prior.replace('max_frequency = "60s"\n', "")) or "env(" in config or "https://" in config:
         raise ValueError("Unexpected local configuration; prepare a fresh workspace.")
     for entry in [work / ".env", *work.glob("supabase/**/.env*"),
                   work / "supabase/.temp/linked-project.json", work / "supabase/.temp/pooler-url"]:
@@ -167,6 +170,8 @@ FOCUSED_ACCEPTANCE = {
     "registration-cutover": "integration/phase12d.mjs",
     "registration-conflicts": "integration/phase12d.mjs",
     "health-review": "integration/health.mjs",
+    "messaging-staging": "integration/phase14.mjs",
+    "messaging-policy-review": "integration/phase14.mjs",
     "messaging-file-review": "integration/phase14.mjs",
     "messaging-review": "integration/phase14.mjs",
     "messaging": "integration/phase14.mjs",
@@ -191,7 +196,10 @@ def main():
     parser.add_argument("--profile", choices=["test", "development"], default="test")
     parser.add_argument("--emulator", action="store_true")
     parser.add_argument("--source", help="Separate owned stack for restore verification")
+    parser.add_argument("--single-request-workers", action="store_true", help="Dispose each local review worker after its request")
     args = parser.parse_args()
+    if args.single_request_workers and args.action != "start-review":
+        parser.error("--single-request-workers requires start-review")
     if args.action in ("prepare", "prepare-legacy", "prepare-registration-baseline"):
         print(prepare(legacy=args.action == "prepare-legacy", registration_baseline=args.action == "prepare-registration-baseline"))
         return
@@ -212,10 +220,24 @@ def main():
             if hasattr(os, "sched_getaffinity"):
                 os.sched_setaffinity(0, set(sorted(os.sched_getaffinity(0))[:2]))
             extra = ["--exclude", "studio,analytics,pooler"]
-        cli(work, "stack", "start", "--stack", work.name, "--runtime", "native", "--preparation", "on-demand", *extra)
+        target = work / "supabase/config.toml"
+        previous = target.read_text()
+        config = previous.removesuffix(REVIEW_WORKERS) + (REVIEW_WORKERS if args.single_request_workers else "")
+        if previous != config:
+            target.write_text(config)
+        try:
+            cli(work, "stack", "start", "--stack", work.name, "--runtime", "native", "--preparation", "on-demand", *extra)
+        except BaseException:
+            if previous != config:
+                target.write_text(previous)
+            raise
         print("Started", work.name)
     elif args.action == "stop":
         cli(work, "stack", "stop", "--stack", work.name)
+        target = work / "supabase/config.toml"
+        config = target.read_text()
+        if config.endswith(REVIEW_WORKERS):
+            target.write_text(config.removesuffix(REVIEW_WORKERS))
         print("Stopped", work.name)
     elif args.action == "manifest":
         manifest(work, args.profile, args.emulator)

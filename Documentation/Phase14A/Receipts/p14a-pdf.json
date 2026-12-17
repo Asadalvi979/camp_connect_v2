@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-pdf"
+  ],
+  "started": "2026-12-17T06:52:28.355346+00:00",
+  "ended": "2026-12-17T06:53:52.008272+00:00",
+  "exit": 1,
+  "observations": [
+    "FAILED groups: p14a-pdf / open thread / TimeoutError / phase14a_ui.cjs:24 phase14a_ui.cjs:352"
+  ]
+}

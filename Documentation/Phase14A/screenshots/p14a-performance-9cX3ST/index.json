@@ -1,0 +1,47 @@
+{
+  "group": "p14a-performance",
+  "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+  "entries": [
+    {
+      "scenario": "typing",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "typing-390.png",
+      "sha256": "fb0bb675de051e72b67805f00994fda01725921c35b7f225b92d545a8056c541",
+      "visible": "Typing feedback from the independent recipient."
+    }
+  ],
+  "observations": [],
+  "times": {
+    "startupThroughInbox": [
+      6262
+    ],
+    "inbox": [
+      2071,
+      858,
+      4852
+    ],
+    "incoming": [
+      4469,
+      1243,
+      1737
+    ],
+    "typingAppearance": [
+      5640,
+      1746,
+      3004
+    ],
+    "typingVisibleDuration": [
+      73,
+      4450,
+      3863
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: structured project lifecycle, confidentiality, last seat and durable operations
+ok 1 - structured project lifecycle, confidentiality, last seat and durable operations
+  ---
+  duration_ms: 4221.352262
+  type: 'test'
+  ...
+# Subtest: directory pages are stable and acceptance rechecks the currently advertised role
+ok 2 - directory pages are stable and acceptance rechecks the currently advertised role
+  ---
+  duration_ms: 697.653032
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5003.995102

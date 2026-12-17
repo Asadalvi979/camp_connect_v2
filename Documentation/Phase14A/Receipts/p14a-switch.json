@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-switch"
+  ],
+  "started": "2026-12-17T10:08:04.941496+00:00",
+  "ended": "2026-12-17T10:08:21.469971+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED switched-conversation 1440"
+  ]
+}

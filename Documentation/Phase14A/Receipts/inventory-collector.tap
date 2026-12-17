@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: independent TAP streams count nested leaves, directives and failures once
+ok 1 - independent TAP streams count nested leaves, directives and failures once
+  ---
+  duration_ms: 32.346623
+  type: 'test'
+  ...
+# Subtest: interrupted output and missing process output cannot certify a suite
+ok 2 - interrupted output and missing process output cannot certify a suite
+  ---
+  duration_ms: 2.418007
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 147.015465

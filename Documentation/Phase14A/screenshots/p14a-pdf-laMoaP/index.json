@@ -1,0 +1,40 @@
+{
+  "group": "p14a-pdf",
+  "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+  "entries": [
+    {
+      "scenario": "pdf-card",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "pdf-card-390.png",
+      "sha256": "a592f1532e909d43e0c671886f128b2dfe6e5d8d3b7d9df5d2930ab746a5800e",
+      "visible": "Private research poster with file size, preview and download actions."
+    },
+    {
+      "scenario": "authenticated-pdf",
+      "role": "Student",
+      "viewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "build": "eadf33c3877daaf15850d0b82b8bd5ab81fb695e11b0ae867189ea0a5044afa3",
+      "file": "authenticated-pdf-390.png",
+      "sha256": "45532ea29211cd72196cdf9f10c1336d3ed9f844a1e39516a306b1a65c848f7e",
+      "visible": "Authenticated first PDF page."
+    }
+  ],
+  "observations": [],
+  "times": {
+    "startupThroughInbox": [
+      7231
+    ]
+  },
+  "identity": null,
+  "errors": []
+}

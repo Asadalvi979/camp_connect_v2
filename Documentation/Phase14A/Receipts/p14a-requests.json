@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-requests"
+  ],
+  "started": "2026-12-17T06:56:52.501827+00:00",
+  "ended": "2026-12-17T06:58:06.158306+00:00",
+  "exit": 1,
+  "observations": [
+    "PASSED incoming-request 390",
+    "FAILED groups: p14a-requests / accepted-request / Error / phase14a_ui.cjs:29 phase14a_ui.cjs:125"
+  ]
+}

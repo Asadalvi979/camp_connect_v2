@@ -1,0 +1,18 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-files"
+  ],
+  "started": "2026-12-17T06:47:55.871243+00:00",
+  "ended": "2026-12-17T06:49:42.798716+00:00",
+  "exit": 1,
+  "observations": [
+    "PASSED oversized-file 390",
+    "PASSED unsupported-file 390",
+    "PASSED selected-images 390",
+    "PASSED attachment-removed 390",
+    "FAILED groups: p14a-files / attachment-removed / TimeoutError / phase14a_ui.cjs:400"
+  ]
+}

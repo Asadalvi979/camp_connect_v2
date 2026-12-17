@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-account"
+  ],
+  "started": "2026-12-17T09:48:47.202895+00:00",
+  "ended": "2026-12-17T09:49:12.283098+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED switched-account 1440"
+  ]
+}

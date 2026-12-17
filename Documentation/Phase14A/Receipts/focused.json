@@ -1,0 +1,33 @@
+{
+  "command": [
+    "flutter",
+    "test",
+    "--no-pub",
+    "--reporter",
+    "expanded",
+    "--concurrency=1",
+    "test/phase14a_messaging_test.dart",
+    "test/message_components_test.dart",
+    "test/direct_messaging_test.dart"
+  ],
+  "started": "2026-12-17T06:17:03.994333+00:00",
+  "ended": "2026-12-17T06:17:56.029420+00:00",
+  "exit": 1,
+  "observations": [
+    "00:00 +0: loading /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase14a_messaging_test.dart",
+    "00:00 +0: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase14a_messaging_test.dart: S30 dense history directs keyboard and touch actions to the selected message",
+    "00:08 +0 -1: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase14a_messaging_test.dart: S30 dense history directs keyboard and touch actions to the selected message [E]",
+    "00:08 +0 -1: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase14a_messaging_test.dart: S30 desktop Enter sends once and IME or Shift+Enter stays in the editor",
+    "00:10 +0 -2: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase14a_messaging_test.dart: S30 desktop Enter sends once and IME or Shift+Enter stays in the editor [E]",
+    "00:10 +0 -2: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase14a_messaging_test.dart: S28 shell contains notification counts at all owner review widths and text sizes",
+    "00:12 +1 -2: loading /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/message_components_test.dart",
+    "00:15 +1 -2: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/message_components_test.dart: Inbox unread badge fits narrow layouts at large text sizes",
+    "00:19 +2 -2: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/message_components_test.dart: Messages wrap on small screens, show receipts and expose reply/report",
+    "00:22 +3 -2: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/message_components_test.dart: Latest message and Send stay in reach above the phone keyboard",
+    "00:24 +4 -2: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/message_components_test.dart: Removed messages hide quotes and reply actions",
+    "00:24 +5 -2: loading /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/direct_messaging_test.dart",
+    "00:27 +5 -2: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/direct_messaging_test.dart: FR-061 a granted attachment-only draft enables Send",
+    "00:32 +6 -2: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/direct_messaging_test.dart: FR-116 received messages and tombstones preserve approved controls at 200% text",
+    "00:34 +7 -2: Some tests failed."
+  ]
+}

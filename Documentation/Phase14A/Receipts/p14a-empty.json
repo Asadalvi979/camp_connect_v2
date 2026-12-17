@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14a-empty"
+  ],
+  "started": "2026-12-17T06:49:58.540354+00:00",
+  "ended": "2026-12-17T06:51:13.256264+00:00",
+  "exit": 1,
+  "observations": [
+    "FAILED groups: p14a-empty / empty-inbox / TimeoutError / phase14a_ui.cjs:29 phase14a_ui.cjs:108"
+  ]
+}
