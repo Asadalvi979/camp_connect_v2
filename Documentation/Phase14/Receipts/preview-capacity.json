@@ -1,0 +1,11 @@
+{
+  "before": {
+    "MemAvailable": 1708824,
+    "SwapFree": 1119472
+  },
+  "edgeRssKiB": [
+    3294404
+  ],
+  "stage": "between independent browser groups",
+  "releasedWorker": false
+}

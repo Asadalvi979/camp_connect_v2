@@ -82,3 +82,17 @@ Phase 10 stores no feed pages, search history or social bookmarks in SQLite. The
 ## Phase 11 · Managed academic resources
 
 Version 3 rebuilds drafts and draft_media transactionally, retaining identifiers, attachments, operations and foreign keys. Resource drafts accept exactly one selected document of at most 10,000,000 bytes; an incomplete draft may omit it. A completed download records the verified size and SHA-256. Inventory checks actual app-owned bytes. Opening or exporting rechecks live entitlement. Leaving the account fences stale callbacks. Removing a managed copy preserves shared referenced content and any separately exported copy. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)
+
+## Phase 12 mentorship
+
+Schema v4 adds account-owned mentorship and mentorshipDecision drafts. F08 retains the author’s structured input. Decision recovery stores the target, action and observed revision. Both use the existing frozen operation, epoch, retry lease and authoritative receipt. The workspace reopens unfinished operations. Private relationship history stays on the server. The schema upgrade copies existing drafts and media under the original foreign keys.
+
+## Phase 13 project collaboration
+
+Schema version 5 retains earlier account generations and adds project application, lifecycle, decision and membership draft kinds. The device stores account-bound form data, stable operation identifiers and frozen request payloads. Resolve a lost acknowledgement against the original server receipt. Project discussions, team rosters and attachment bodies have no new SQLite replica.
+
+[Project acceptance matrix](Phase13/Project_Acceptance.md) · [Completion report](CampConnect_Phase_13_Completion_Report.md)
+
+## Phase 14 · Private messaging
+
+Version 6 adds directRequest and directMessage to the account-generation draft allowlist. Direct-message operations freeze sender-authored text, reply reference and staged file IDs for original-operation retry. The device stores filenames for draft presentation. A committed send clears its draft and frozen payload through the existing receipt flow. An offline edit can update an existing unsent message on a verified device. Shared history, recipient content and typing are fetched from the service. [Draft implementation](../lib/local/draft_repository.dart)

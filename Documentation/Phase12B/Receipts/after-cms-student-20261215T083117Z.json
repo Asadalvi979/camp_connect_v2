@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "cms-student",
+    "12b-after"
+  ],
+  "start_utc": "20261215T083117Z",
+  "exit": 1,
+  "observations": [
+    "Capture failed open Select department Error",
+    "FAILED browser location phase08a_ui.cjs:33",
+    "FAILED checkpoint labels "
+  ],
+  "finish_utc": "20261215T083132Z"
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      1440,
+      900
+    ],
+    "file": "inbox-1440.png",
+    "sha256": "24a1ec57dbd5f1c935c8aac56fd9ebf28561f3c3dfeb5540b6bf37ca98cbeb98",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "inbox-390.png",
+    "sha256": "29bb9cb6ee04dcdec7cb552a22df2906ccf32b858a877adce8e85fedbebd0853",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "live-incoming-message",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "live-incoming-message-390.png",
+    "sha256": "c1e0c5e4136f73d3bc3708ba8bbe9198e574005643c90e9dcd05bb994766f2eb",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected live-incoming-message control or content after the live operation."
+  },
+  {
+    "scenario": "peer-typing",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "peer-typing-390.png",
+    "sha256": "94bf9e140efbad25efe8e83e3f59d6c19bdbd0d9fee97290947da66ea728961a",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected peer-typing control or content after the live operation."
+  }
+]

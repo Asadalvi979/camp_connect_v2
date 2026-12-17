@@ -1,0 +1,48 @@
+{
+  "initialObservedRssKiB": 4292708,
+  "commands": [
+    {
+      "command": [
+        "/usr/bin/python3",
+        "tools/phase03.py",
+        "stop",
+        "campconnect-p03-c967016c8592db46"
+      ],
+      "exit": 0,
+      "result": [
+        "Stopped campconnect-p03-c967016c8592db46"
+      ]
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "tools/phase03.py",
+        "start-review",
+        "campconnect-p03-c967016c8592db46"
+      ],
+      "exit": 0,
+      "result": [
+        "Started campconnect-p03-c967016c8592db46"
+      ]
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "tools/phase03.py",
+        "health-review",
+        "campconnect-p03-c967016c8592db46"
+      ],
+      "exit": 0,
+      "result": [
+        "PASSED PostgreSQL 17.12",
+        "PASSED Auth 200",
+        "PASSED PostgREST 200",
+        "PASSED Mailpit 200",
+        "PASSED Storage 200",
+        "PASSED campus Edge handler 405",
+        "PASSED Realtime socket connected"
+      ]
+    }
+  ],
+  "exit": 0
+}

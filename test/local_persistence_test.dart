@@ -65,6 +65,34 @@ void main() {
     await db.db.close();
     await root.delete(recursive: true);
   });
+  test('F08 and lifecycle decisions recover the original frozen receipt', () async {
+    for (final (kind,fields) in [
+      ('mentorship',<String,dynamic>{'mentorId':'mentor','categoryId':'topic','subject':'Internships','purpose':'Private purpose','guidance':'Portfolio feedback'}),
+      ('mentorshipDecision',<String,dynamic>{'id':'request','revision':1,'action':'accept'}),
+    ]) {
+      String? committed;
+      var writes=0;
+      Future<dynamic> transport(String command,Fields env) async {
+        expect(env['owner'],'A');
+        if(command=='resolveDraft') return {'confirmed':committed!=null,if(committed!=null)'id':'result'};
+        expect(env['payload'],fields);
+        committed=env['operation'];
+        writes++;
+        throw const CampusException('unavailable','Uncertain acknowledgement');
+      }
+      final editor=await DraftEditor.restore(a,kind,kind,transport,(){});
+      editor.change(fields);
+      await editor.submit((_)=>fields);
+      expect(writes,1);
+      expect(committed,isNotNull);
+      expect(await a.draft(kind),isNull);
+      editor.dispose();
+    }
+    await a.save('mine','mentorship',0,{'purpose':'Private purpose'},null);
+    final other=await db.activate('B',1,'other-session');
+    expect(await other.drafts(),isEmpty);
+    await expectLater(a.draft('mine'),throwsA(isA<LocalFailure>()));
+  });
   test(
     'versioned schema enables foreign keys and rejects duplicate records',
     () async {
@@ -73,7 +101,9 @@ void main() {
         (await db.db.rawQuery('PRAGMA foreign_keys')).single.values.single,
         1,
       );
-      expect((await db.db.query('local_schema')).map((r)=>r['version']), [1,2,3]);
+      // FR-059 adds the v6 unsent direct-message draft alongside v5 project drafts.
+      final migrations = await db.db.query('local_schema', orderBy: 'version');
+      expect(migrations.map((row) => row['version']), [1, 2, 3, 4, 5, 6]);
       await a.bookmark('r', true);
       await expectLater(
         db.db.insert('bookmarks', {
@@ -197,7 +227,7 @@ void main() {
       if (!online) throw const CampusException('unavailable', 'Local interruption');
       return {'confirmed':committed, if(committed) 'id':envelope['operation']};
     }
-    var editor = await DraftEditor.restore(a, 'guide', 'resource', transport, () {});
+    var editor = await DraftEditor.restore(a, 'resource', 'guide', transport, () {});
     editor.change(fields);
     await expectLater(editor.submit((_) => fields), throwsA(isA<CampusException>()));
     expect(requests, hasLength(4));
@@ -207,7 +237,7 @@ void main() {
     db = await LocalDatabase.open(databaseFactoryFfi, path, vault);
     a = await db.activate('A', 4, 'sessionA');
     online = true;
-    editor = await DraftEditor.restore(a, 'guide', 'resource', transport, () {});
+    editor = await DraftEditor.restore(a, 'resource', 'guide', transport, () {});
     expect(editor.unconfirmed, isTrue);
     await editor.submit((_) => throw StateError('Frozen envelope expected'), lookupOnly:true);
     for(final request in requests) { expect(request,requests.first); }
@@ -365,6 +395,11 @@ void main() {
       if (phase == 0) throw TimeoutException('unreachable');
       final id = envelope['operation'] as String;
       if (command == 'resolveDraft') {
+        // FR-050/F04: both the acknowledgement and the immediate receipt
+        // lookup are unavailable until the app restarts in phase three.
+        if (phase == 2 && receipts.containsKey(id)) {
+          throw TimeoutException('receipt delivery unavailable');
+        }
         return {'confirmed': receipts.containsKey(id), 'id': receipts[id]};
       }
       sends++;
@@ -406,6 +441,29 @@ void main() {
     expect(receipts, hasLength(1));
     expect(await a.draft('project'), null);
     editor.dispose();
+  });
+  test('F04 recovers an immediately available receipt after acknowledgement loss', () async {
+    String? committed;
+    final envelopes = <Fields>[];
+    var submits = 0;
+    final editor = await DraftEditor.restore(a, 'project', 'project', (command, envelope) async {
+      envelopes.add(Map.of(envelope));
+      if (command == 'submitDraft') {
+        submits++;
+        committed = envelope['operation'] as String;
+        throw TimeoutException('acknowledgement lost');
+      }
+      return {'confirmed': committed != null, 'id': committed};
+    }, () {});
+    addTearDown(editor.dispose);
+    editor.change(project);
+    await editor.submit((_) => project);
+    expect(submits, 1);
+    expect(envelopes, hasLength(3));
+    expect(envelopes.every((item) => item['operation'] == committed), isTrue);
+    expect(envelopes.last['payload'], envelopes.first['payload']);
+    expect(editor.confirmedId, committed);
+    expect(await a.draft('project'), isNull);
   });
   test('permanent rejection retains editable draft; next changed revision gets a fresh operation', () async {
     final ids = <String>[];

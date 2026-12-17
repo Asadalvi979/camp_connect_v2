@@ -400,19 +400,9 @@ class _CampusContextState extends State<CampusContext> {
         'feed_filter': 'notices',
         'page_size': 2,
       }),
-      campusStore
-          .collection('projects')
-          .where('visibility', isEqualTo: 'Published')
-          .where('status', isEqualTo: 'Open')
-          .orderBy('createdAt', descending: true)
-          .limit(2)
-          .get()
-          .then(
-            (v) => [
-              for (final r in v.docs)
-                {'kind': 'project', 'id': r.id, 'title': r['title']},
-            ],
-          ),
+      campusAction('listProjects',{'scope':'Recruiting','limit':2}).then<List<CampusItem>>((v)=>[
+        for(final r in v['rows']){'kind':'project','id':r['id'],'title':r['title']},
+      ]),
       campusStore
           .collection('resources')
           .where('status', isEqualTo: 'Published')
@@ -425,24 +415,9 @@ class _CampusContextState extends State<CampusContext> {
                 {'kind': 'resource', 'id': r.id, 'title': r['title']},
             ],
           ),
-      campusStore
-          .collection('mentorshipRequests')
-          .where(
-            alumni ? 'mentorId' : 'requesterId',
-            isEqualTo: campusAuth.currentUser!.id,
-          )
-          .where('status', isEqualTo: 'Pending')
-          .limit(3)
-          .get()
-          .then(
-            (v) => [
-              for (final r in v.docs)
-                {
-                  'kind': 'mentorship',
-                  'title': alumni ? r['requesterName'] : r['mentorName'],
-                },
-            ],
-          ),
+      campusAction('mentorshipSummary',{}).then((v)=><CampusItem>[
+        {'kind':'mentorship','title':"${v['pending']} ${alumni?'incoming':'pending'} · ${v['active']} active"},
+      ]),
     ]);
     return lists.expand((l) => l).toList();
   }

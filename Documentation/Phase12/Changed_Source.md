@@ -1,0 +1,43 @@
+# Source changes since Phase 11D
+
+- `Documentation/Phase08/Reconciliation.sql`
+- `lib/features/campus_feed.dart`
+- `lib/features/member_home.dart`
+- `lib/features/mentorship.dart`
+- `lib/features/mentorship_form.dart`
+- `lib/features/notifications.dart`
+- `lib/features/people_directory.dart`
+- `lib/local/draft_editor.dart`
+- `lib/local/draft_repository.dart`
+- `lib/local/offline_drafts.dart`
+- `lib/local/schema.dart`
+- `supabase/demo-fixtures.mjs`
+- `supabase/functions/campus/accounts_communities_mentorship.mjs`
+- `supabase/functions/campus/actions.mjs`
+- `supabase/functions/campus/database.mjs`
+- `supabase/functions/campus/draft_submissions.mjs`
+- `supabase/functions/campus/mentorship.mjs`
+- `supabase/functions/campus/messaging.mjs`
+- `supabase/functions/campus/recommendations.mjs`
+- `supabase/integration/health.mjs`
+- `supabase/integration/mentorship-inventory.mjs`
+- `supabase/integration/phase05.mjs`
+- `supabase/integration/phase12.mjs`
+- `supabase/integration/rehearse.mjs`
+- `supabase/migrations/202612140001_mentorship.sql`
+- `supabase/migrations/202612150001_mentorship_session.sql`
+- `supabase/tests/accounts.test.mjs`
+- `supabase/tests/database.mjs`
+- `supabase/tests/mentorship-fixture.mjs`
+- `supabase/tests/mentorship.test.mjs`
+- `supabase/tests/mentorship_sessions.test.mjs`
+- `supabase/tests/notifications.test.mjs`
+- `test/local_persistence_test.dart`
+- `test/mentorship_layout_test.dart`
+- `tools/phase03.py`
+- `tools/phase05_browser.dart`
+- `tools/phase05_browser.mjs`
+- `tools/phase07_ui.cjs`
+- `tools/phase12_ui.cjs`
+
+Hashes cover the working tree, including uncommitted inputs.

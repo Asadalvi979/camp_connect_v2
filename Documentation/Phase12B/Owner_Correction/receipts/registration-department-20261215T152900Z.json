@@ -1,0 +1,16 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "registration-department",
+    "12b1-after"
+  ],
+  "start": "2026-12-15T15:29:00.925308+00:00",
+  "finish": "2026-12-15T15:29:09.712800+00:00",
+  "exit": 0,
+  "observations": [
+    "Captured department-filter-menu",
+    "PASSED optional department filter loaded real departments and narrowed the degree choices"
+  ]
+}

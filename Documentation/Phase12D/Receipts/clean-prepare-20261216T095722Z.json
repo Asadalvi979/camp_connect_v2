@@ -1,0 +1,10 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "prepare"
+  ],
+  "started_utc": "2026-12-16T09:57:22.204156+00:00",
+  "exit": 0,
+  "observations": []
+}

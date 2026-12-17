@@ -531,10 +531,22 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Semantics(
+            header: true,
+            child: Text(
+              account['status'] ?? 'Account unavailable',
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+          ),
+          const SizedBox(height: 12),
           CampusNotice(
-            account['status'] == 'Pending Admin Review'
-                ? 'Your email is verified. Campus administration will review your graduation details before activating your account.'
-                : 'Review your account status below. Member features become available when your account is active.',
+            switch (account['status']) {
+              'Pending Admin Review' => 'Your email is verified. Campus administration will review your graduation details before activating your account.',
+              'Needs Information' => 'Review the requested changes below, then submit your updated details for another review.',
+              'Rejected' => 'Campus administration has reviewed your application. The decision is shown below.',
+              _ =>
+                'Member features become available when your account is active.',
+            },
             tone:
                 [
                   'Suspended',
@@ -543,11 +555,6 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                 ].contains(account['status'])
                 ? NoticeTone.error
                 : NoticeTone.warning,
-          ),
-          const SizedBox(height: 24),
-          Text(
-            account['status'] ?? 'Account unavailable',
-            style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 16),
           Text(
@@ -612,23 +619,30 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final section in [
-                'For you',
-                'People',
-                'Mentorship',
-                'Resources',
-                'Projects',
-              ])
-                ChoiceChip(
-                  label: Text(section),
-                  selected: exploreSection == section,
-                  onSelected: (_) => setState(() => exploreSection = section),
-                ),
-            ],
+          LayoutBuilder(
+            builder: (context, bounds) {
+              final scopes = [
+                for (final section in [
+                  'For you',
+                  'People',
+                  'Mentorship',
+                  'Resources',
+                  'Projects',
+                ])
+                  ChoiceChip(
+                    label: Text(section),
+                    selected: exploreSection == section,
+                    onSelected: (_) => setState(() => exploreSection = section),
+                  ),
+              ];
+              if (bounds.maxWidth >= 600) {
+                return Wrap(spacing: 8, runSpacing: 8, children: scopes);
+              }
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(spacing: 8, children: scopes),
+              );
+            },
           ),
           const SizedBox(height: 16),
           if (exploreSection == 'For you')
@@ -645,7 +659,14 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
       );
     }
     if (selected == 3) {
-      return MessagesWorkspace(showRequests: showMessageRequests);
+      return LayoutBuilder(builder:(context,box){
+        final inbox=MessagesWorkspace(showRequests:showMessageRequests);
+        if(box.maxWidth<850) return inbox;
+        return Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          SizedBox(width:355,child:inbox),const SizedBox(width:24),
+          const Expanded(child:EmptyPanel('Select a conversation','Choose a name in your inbox to see your messages.',icon:Icons.forum_outlined))
+        ]);
+      });
     }
     if (selected == 4) {
       return OwnProfile(
@@ -798,15 +819,52 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
     (items) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ExpansionTile(title:const Text('Resource moderation history'),children:[
-          records(db.collection('reports').where('type',isEqualTo:'resource').where('status',whereIn:['Actioned','Restored','Dismissed']).limit(pageSize),(history)=>Column(children:[
-            for(final report in history)ListTile(title:Text(report.data()['snapshot']??'Resource'),subtitle:Text('${report.data()['status']} · ${report.data()['reasonForDecision']??''}'),
-              trailing:report.data()['status']!='Actioned'?null:TextButton(onPressed:busy?null:()async{
-                final response=await edit('Restore resource',{'Reason':''});
-                if(response!=null)await call('moderateResource',{'reportId':report.id,'decision':'restore','reason':response['Reason']});
-              },child:const Text('Restore')))
-          ]))
-        ]),
+        ExpansionTile(
+          title: const Text('Resource moderation history'),
+          children: [
+            records(
+              db
+                  .collection('reports')
+                  .where('type', isEqualTo: 'resource')
+                  .where(
+                    'status',
+                    whereIn: ['Actioned', 'Restored', 'Dismissed'],
+                  )
+                  .limit(pageSize),
+              (history) => Column(
+                children: [
+                  for (final report in history)
+                    ListTile(
+                      title: Text(report.data()['snapshot'] ?? 'Resource'),
+                      subtitle: Text(
+                        '${report.data()['status']} · ${report.data()['reasonForDecision'] ?? ''}',
+                      ),
+                      trailing: report.data()['status'] != 'Actioned'
+                          ? null
+                          : TextButton(
+                              onPressed: busy
+                                  ? null
+                                  : () async {
+                                      final response = await edit(
+                                        'Restore resource',
+                                        {'Reason': ''},
+                                      );
+                                      if (response != null) {
+                                        await call('moderateResource', {
+                                          'reportId': report.id,
+                                          'decision': 'restore',
+                                          'reason': response['Reason'],
+                                        });
+                                      }
+                                    },
+                              child: const Text('Restore'),
+                            ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
         if (items.isEmpty) const Text('There are no open reports.'),
         for (final report in items)
           Card(
@@ -840,7 +898,8 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                             ? null
                             : () async {
                                 final communityReport =
-                                    report['communityId'] != null || report.data()['type']=='resource';
+                                    report['communityId'] != null ||
+                                    report.data()['type'] == 'resource';
                                 String? reason;
                                 if (communityReport) {
                                   final result = await edit(
@@ -867,15 +926,45 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                               },
                         child: const Text('Dismiss'),
                       ),
-                      if(report.data()['type']=='resource' && report.data()['decision']!='review')
-                        TextButton(onPressed:busy?null:()async{
-                          final response=await edit('Review resource',{'Reason':''});
-                          if(response!=null)await call('moderateResource',{'reportId':report.id,'decision':'review','reason':response['Reason']});
-                        },child:const Text('Mark under review')),
-                      if(report.data()['type']=='resource')OutlinedButton(onPressed:busy?null:()async{
-                        final response=await edit('Restrict resource',{'Reason':''});
-                        if(response!=null)await call('moderateResource',{'reportId':report.id,'decision':'restrict','reason':response['Reason']});
-                      },child:const Text('Restrict resource')),
+                      if (report.data()['type'] == 'resource' &&
+                          report.data()['decision'] != 'review')
+                        TextButton(
+                          onPressed: busy
+                              ? null
+                              : () async {
+                                  final response = await edit(
+                                    'Review resource',
+                                    {'Reason': ''},
+                                  );
+                                  if (response != null) {
+                                    await call('moderateResource', {
+                                      'reportId': report.id,
+                                      'decision': 'review',
+                                      'reason': response['Reason'],
+                                    });
+                                  }
+                                },
+                          child: const Text('Mark under review'),
+                        ),
+                      if (report.data()['type'] == 'resource')
+                        OutlinedButton(
+                          onPressed: busy
+                              ? null
+                              : () async {
+                                  final response = await edit(
+                                    'Restrict resource',
+                                    {'Reason': ''},
+                                  );
+                                  if (response != null) {
+                                    await call('moderateResource', {
+                                      'reportId': report.id,
+                                      'decision': 'restrict',
+                                      'reason': response['Reason'],
+                                    });
+                                  }
+                                },
+                          child: const Text('Restrict resource'),
+                        ),
                       FilledButton(
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(130, 44),
@@ -884,7 +973,8 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                             ? null
                             : () async {
                                 final communityReport =
-                                    report['communityId'] != null || report.data()['type']=='resource';
+                                    report['communityId'] != null ||
+                                    report.data()['type'] == 'resource';
                                 String? reason;
                                 if (communityReport) {
                                   final result = await edit(
@@ -1154,6 +1244,7 @@ class _CampusWorkspaceState extends State<CampusWorkspace> {
                   selected = i;
                 }),
                 selected: selected == i,
+                indicator: !widget.admin && !limited && i==3 ? MessageNavigationIcon(icons[i]) : null,
               ),
           ],
           secondary: widget.admin || limited

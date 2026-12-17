@@ -1,0 +1,65 @@
+[
+  {
+    "scenario": "creation-form",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "creation-form-1440.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "creation-form",
+    "role": "owner",
+    "viewport": "800x1000",
+    "file": "creation-form-800.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "creation-form",
+    "role": "owner",
+    "viewport": "390x844",
+    "file": "creation-form-390.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "required-validation",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "required-validation-1440.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "managed-category",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "managed-category-1440.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "restored-project-draft",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "restored-project-draft-1440.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "publication-preview",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "publication-preview-1440.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "unconfirmed-publication",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "unconfirmed-publication-1440.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "confirmed-publication",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "confirmed-publication-1440.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  }
+]

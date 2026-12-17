@@ -1,42 +1,43 @@
-import '../backend/campus_backend.dart';
-import 'messaging.dart';
-import 'mentorship_sessions.dart';
-import 'profile_components.dart';
-import 'ui_components.dart';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-const mentorshipTopics = [
-  'Career guidance',
-  'Academic support',
-  'Project guidance',
-  'Portfolio review',
-  'Interview preparation',
-  'Other',
-];
-const mentorshipModes = ['Flexible', 'Online', 'On campus'];
+import '../backend/academic_catalog.dart';
+import '../backend/authorized_refresh.dart';
+import '../backend/campus_backend.dart';
+import '../backend/campus_pages.dart';
+import '../design/journal_tokens.dart';
+import '../local/draft_editor.dart';
+import '../local/store.dart';
+import '../local/session.dart';
+import 'academic_selectors.dart';
+import 'mentorship_form.dart';
+import 'messaging.dart';
+import 'people_directory.dart';
+import 'ui_components.dart';
 
+String mentorshipDate(BuildContext context, num ms) =>
+    MaterialLocalizations.of(context)
+        .formatMediumDate(DateTime.fromMillisecondsSinceEpoch(ms.toInt()));
+String _message(Object e) => e is CampusException
+    ? e.message
+    : 'Could not refresh mentorship. Please try again.';
 Future<void> openMyMentorships(
   BuildContext context,
-  Map<String, dynamic> account, {
+  CampusItem account, {
   bool incoming = false,
 }) => Navigator.push<void>(
   context,
   MaterialPageRoute(
     builder: (_) => Scaffold(
       appBar: AppBar(title: const Text('My mentorships')),
-      body: Center(
+      body: Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 800),
+          constraints: const BoxConstraints(maxWidth: 840),
           child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              Mentorship(
-                account: account,
-                requestsOnly: true,
-                initiallyIncoming: incoming,
-              ),
-            ],
+            padding: const EdgeInsets.all(16),
+            children: [Mentorship(account: account, requestsOnly: true)],
           ),
         ),
       ),
@@ -51,641 +52,588 @@ class Mentorship extends StatefulWidget {
     this.requestsOnly = false,
     this.initiallyIncoming = false,
   });
-  final Map<String, dynamic> account;
+  final CampusItem account;
   final bool requestsOnly, initiallyIncoming;
   @override
   State<Mentorship> createState() => _MentorshipState();
 }
 
 class _MentorshipState extends State<Mentorship> {
-  final uid = campusAuth.currentUser!.id;
-  final mentors = <Map<String, dynamic>>[];
-  final searchController = TextEditingController();
-  String? cursor, error;
-  String search = '',
-      role = 'All roles',
-      department = 'All departments',
-      requestStatus = 'All';
-  bool availableOnly = false, busy = false, loaded = false, incoming = false;
-  int requestLimit = 25;
-  bool get canMentor => widget.account['category'] == 'Alumni';
-  bool get canRequest => widget.account['category'] == 'Student';
-
+  late bool workspace = widget.requestsOnly;
+  bool get alumni => widget.account['category'] == 'Alumni';
+  String group = 'Pending';
   @override
-  void initState() {
-    super.initState();
-    incoming = canMentor && (widget.initiallyIncoming || !canRequest);
-    if (!widget.requestsOnly) load();
-  }
-
-  @override
-  void dispose() {
-    searchController.dispose();
-    super.dispose();
-  }
-
-  Future<dynamic> call(String name, Map<String, dynamic> data) async {
-    if (busy) return null;
-    setState(() {
-      busy = true;
-      error = null;
-    });
-    try {
-      return (await campusAction(name, data));
-    } catch (e) {
-      if (mounted) {
-        setState(
-          () => error = e is CampusException ? e.message : 'Please try again.',
-        );
-      }
-      return null;
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  Future<void> load({bool reset = false}) async {
-    final result = await call('listMentors', {'cursor': reset ? null : cursor});
-    if (result == null || !mounted) return;
-    setState(() {
-      if (reset) mentors.clear();
-      for (final item in result['mentors']) {
-        final mentor = Map<String, dynamic>.from(item);
-        if (mentor['id'] != uid &&
-            !mentors.any((m) => m['id'] == mentor['id'])) {
-          mentors.add(mentor);
-        }
-      }
-      cursor = result['cursor'];
-      loaded = true;
-      if (!mentors.any((m) => m['department'] == department)) {
-        department = 'All departments';
-      }
-    });
-  }
-
-  Future<void> profile(Map<String, dynamic> mentor) async {
-    final sent = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (_) =>
-            MentorProfilePage(mentor: mentor, canRequest: canRequest),
-      ),
-    );
-    if (sent == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Mentorship request sent. Track it in My mentorships.'),
-        ),
-      );
-    }
-  }
-
-  Future<void> settings() async {
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (_) => _MentorSettings(account: widget.account),
-    );
-    if (saved == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Mentorship preferences saved.')),
-      );
-      await load(reset: true);
-    }
-  }
-
-  Future<void> respond(String id, String action) async {
-    if (action == 'complete') {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: const Text('Complete this mentorship?'),
-          content: const Text(
-            'This frees a mentee slot and moves the mentorship to Completed. Your conversation remains available.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Keep active'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Complete mentorship'),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true || !mounted) return;
-    }
-    if (await call('respondMentorship', {'id': id, 'action': action}) != null &&
-        mounted) {
-      await load(reset: true);
-    }
-  }
-
-  Widget requests() => StreamBuilder<CampusRows>(
-    // Keep the existing single-field query compatible with older records.
-    stream: campusStore
-        .collection('mentorshipRequests')
-        .where(incoming ? 'mentorId' : 'requesterId', isEqualTo: uid)
-        .limit(requestLimit)
-        .snapshots(),
-    builder: (context, snapshot) {
-      if (snapshot.hasError) {
-        return const CampusNotice(
-          'Requests are unavailable. Please reconnect and try again.',
-          tone: NoticeTone.error,
-        );
-      }
-      if (!snapshot.hasData) return const LinearProgressIndicator();
-      final all = snapshot.data!.docs.toList()
-        ..sort(
-          (a, b) =>
-              ((b.data()['updatedAt'] as DateTime?)?.millisecondsSinceEpoch ??
-                      0)
-                  .compareTo(
-                    (a.data()['updatedAt'] as DateTime?)
-                            ?.millisecondsSinceEpoch ??
-                        0,
-                  ),
-        );
-      final docs = all
-          .where(
-            (d) =>
-                requestStatus == 'All' || d.data()['status'] == requestStatus,
-          )
-          .toList();
-      return Column(
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topLeft,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 960),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (docs.isEmpty)
-            CampusNotice(
-              requestStatus == 'All'
-                  ? (incoming
-                        ? 'No requests yet. Keep your expertise and availability up to date so students can find you.'
-                        : 'Your mentorship journey starts with a request. Explore a mentor above to get started.')
-                  : 'No $requestStatus mentorships in the loaded requests.',
-            ),
-          for (final doc in docs)
-            Builder(
-              builder: (context) {
-                final data = doc.data(), status = data['status'];
-                final name =
-                    data[incoming ? 'requesterName' : 'mentorName'] as String;
-                return Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            MemberAvatar(name),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    name,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium,
-                                  ),
-                                  if (data[incoming
-                                          ? 'requesterCategory'
-                                          : 'mentorCategory'] !=
-                                      null)
-                                    Text(
-                                      data[incoming
-                                          ? 'requesterCategory'
-                                          : 'mentorCategory'],
-                                      style: const TextStyle(
-                                        color: campusMuted,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            StatusPill(
-                              status == 'Rejected' ? 'Declined' : status,
-                            ),
-                            if (data['topic'] != null)
-                              StatusPill(data['topic']),
-                            if (data['mode'] != null) StatusPill(data['mode']),
-                          ],
-                        ),
-                        if (data['goal'] != null) ...[
-                          const SizedBox(height: 16),
-                          Text(
-                            'Mentorship goal',
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(data['goal']),
-                        ],
-                        if (data['message'] != data['goal']) ...[
-                          const SizedBox(height: 10),
-                          Text(data['message']),
-                        ],
-                        const SizedBox(height: 14),
-                        Text(switch (status) {
-                          'Pending' =>
-                            incoming
-                                ? 'Review the goal and accept if you can help.'
-                                : 'Waiting for the mentor to respond.',
-                          'Accepted' => 'Start a conversation and agree on your next steps.',
-                          'Completed' => 'Mentorship completed. You can revisit your conversation.',
-                          'Rejected' => 'This request was declined. You can explore another mentor.',
-                          _ => 'This request was cancelled.',
-                        }, style: const TextStyle(color: campusMuted)),
-                        if (['Accepted', 'Completed'].contains(status))
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              OutlinedButton.icon(
-                                onPressed: () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => MentorshipSessionsPage(
-                                      mentorshipId: doc.id,
-                                      peerName: name,
-                                    ),
-                                  ),
-                                ),
-                                icon: const Icon(Icons.event_outlined),
-                                label: const Text('Sessions'),
-                              ),
-                              TextButton.icon(
-                                onPressed: busy
-                                    ? null
-                                    : () => openMemberChat(
-                                        context,
-                                        data[incoming
-                                            ? 'requesterId'
-                                            : 'mentorId'],
-                                      ),
-                                icon: const Icon(Icons.chat_bubble_outline),
-                                label: const Text('Open conversation'),
-                              ),
-                              if (incoming && status == 'Accepted')
-                                TextButton(
-                                  onPressed: busy
-                                      ? null
-                                      : () => respond(doc.id, 'complete'),
-                                  child: const Text('Complete mentorship'),
-                                ),
-                            ],
-                          ),
-                        if (status == 'Pending')
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              if (incoming)
-                                FilledButton(
-                                  onPressed: busy
-                                      ? null
-                                      : () => respond(doc.id, 'accept'),
-                                  child: const Text('Accept request'),
-                                ),
-                              TextButton(
-                                onPressed: busy
-                                    ? null
-                                    : () => respond(
-                                        doc.id,
-                                        incoming ? 'reject' : 'cancel',
-                                      ),
-                                child: Text(
-                                  incoming ? 'Decline' : 'Cancel request',
-                                ),
-                              ),
-                            ],
-                          ),
-                      ],
-                    ),
+          if (!widget.requestsOnly)
+            Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  label: const Text('Mentor directory'),
+                  selected: !workspace,
+                  onSelected: (_) => setState(() => workspace = false),
+                ),
+                ChoiceChip(
+                  label: Text(
+                    alumni ? 'Incoming mentorships' : 'My mentorships',
                   ),
-                );
-              },
+                  selected: workspace,
+                  onSelected: (_) => setState(() => workspace = true),
+                ),
+              ],
             ),
-          if (all.length == requestLimit)
-            TextButton(
-              onPressed: () => setState(() => requestLimit += 25),
-              child: const Text('Load more requests'),
+          if (workspace) ...[
+            const SizedBox(height: 16),
+            Semantics(
+              header: true,
+              child: Text(
+                alumni
+                    ? 'Incoming requests and mentorships'
+                    : 'Your mentorship requests',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
             ),
+            if (alumni)
+              MentorPreferences(
+                id: widget.account['uid'] ?? campusAuth.currentUser!.id,
+              ),
+            const SizedBox(height: 8),
+            MentorshipCounts(alumni: alumni),
+            const _SavedMentorshipWork(),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final s in ['Pending', 'Active', 'Completed', 'History'])
+                  ChoiceChip(
+                    label: Text(s),
+                    selected: group == s,
+                    onSelected: (_) => setState(() => group = s),
+                  ),
+              ],
+            ),
+            MentorshipList(
+              key: ValueKey(group),
+              command: 'mentorshipWorkspace',
+              args: {'group': group},
+              directory: false,
+            ),
+          ] else
+            const MentorDirectory(),
         ],
+      ),
+    ),
+  );
+}
+
+Stream<dynamic> _watchAction(String name, CampusItem params) =>
+    authorizedSnapshots(
+      read: () => campusAction(name, params),
+      changes: communityAccessChanges(),
+      session: () => campusReadSession,
+    );
+
+class MentorshipCounts extends StatefulWidget {
+  const MentorshipCounts({super.key, required this.alumni, this.onOpen});
+  final bool alumni;
+  final VoidCallback? onOpen;
+  @override
+  State<MentorshipCounts> createState() => _MentorshipCountsState();
+}
+
+class _MentorshipCountsState extends State<MentorshipCounts> {
+  late final counts = _watchAction('mentorshipSummary', {});
+  @override
+  Widget build(BuildContext context) => StreamBuilder(
+    stream: counts,
+    builder: (context, s) {
+      if (s.hasError) {
+        return TextButton(
+          onPressed: refreshCampusData,
+          child: const Text('Retry mentorship summary'),
+        );
+      }
+      if (!s.hasData) return const LinearProgressIndicator();
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(
+          widget.alumni
+              ? 'Incoming mentorship requests'
+              : 'My mentorship requests',
+        ),
+        subtitle: Text(
+          '${s.data['pending']} pending · ${s.data['active']} active',
+        ),
+        onTap: widget.onOpen,
+        trailing: widget.onOpen == null
+            ? null
+            : const Icon(Icons.chevron_right),
       );
     },
   );
+}
 
+class MentorDirectory extends StatefulWidget {
+  const MentorDirectory({super.key});
   @override
-  Widget build(BuildContext context) {
-    if (widget.requestsOnly) return requestSection();
-    final departments =
-        mentors
-            .map((m) => m['department'].toString())
-            .where((v) => v.isNotEmpty)
-            .toSet()
-            .toList()
-          ..sort();
-    final matches = mentors
-        .where(
-          (m) =>
-              '${m['name']} ${m['skills']} ${m['department']} ${m['jobTitle']} ${m['company']} ${m['help']}'
-                  .toLowerCase()
-                  .contains(search.toLowerCase()) &&
-              (role == 'All roles' || m['category'] == role) &&
-              (department == 'All departments' ||
-                  m['department'] == department) &&
-              (!availableOnly || m['available'] == true),
-        )
-        .toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SectionHeading(
-          'Find guidance. Build your future.',
-          subtitle: 'Learn from senior students and alumni who have been where you are.',
-        ),
-        if (canMentor)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Your mentoring space',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${widget.account['mentorshipAvailable'] == false ? 'Requests paused' : 'Accepting requests when a slot is available'} · Up to ${widget.account['mentorshipCapacity'] ?? 5} active mentees',
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: busy ? null : settings,
-                    icon: const Icon(Icons.tune),
-                    label: const Text('Mentorship preferences'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        if (busy) const LinearProgressIndicator(),
-        if (error != null) CampusNotice(error!, tone: NoticeTone.error),
-        const SizedBox(height: 16),
-        TextField(
-          controller: searchController,
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.search),
-            hintText: 'Search loaded mentors, skills or interests',
-          ),
-          onChanged: (v) => setState(() => search = v),
-        ),
-        const SizedBox(height: 12),
-        LayoutBuilder(
-          builder: (context, constraints) => Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              SizedBox(
-                width: constraints.maxWidth < 500 ? constraints.maxWidth : 190,
-                child: DropdownButtonFormField<String>(
-                  key: ValueKey(role),
-                  initialValue: role,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Mentor role'),
-                  items: [
-                    for (final value in ['All roles', 'Alumni'])
-                      DropdownMenuItem(value: value, child: Text(value)),
-                  ],
-                  onChanged: (v) => setState(() => role = v!),
-                ),
-              ),
-              SizedBox(
-                width: constraints.maxWidth < 500 ? constraints.maxWidth : 240,
-                child: DropdownButtonFormField<String>(
-                  key: ValueKey(department),
-                  initialValue: department,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Department'),
-                  items: [
-                    for (final value in ['All departments', ...departments])
-                      DropdownMenuItem(value: value, child: Text(value)),
-                  ],
-                  onChanged: (v) => setState(() => department = v!),
-                ),
-              ),
-              FilterChip(
-                label: const Text('Available only'),
-                selected: availableOnly,
-                onSelected: (v) => setState(() => availableOnly = v),
-              ),
-              TextButton(
-                onPressed: () => setState(() {
-                  role = 'All roles';
-                  department = 'All departments';
-                  availableOnly = false;
-                  search = '';
-                  searchController.clear();
-                }),
-                child: const Text('Clear filters'),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 12,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              '${matches.length} mentors in loaded results',
-              style: const TextStyle(color: campusMuted),
-            ),
-            TextButton.icon(
-              onPressed: busy ? null : () => load(reset: true),
-              icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Refresh mentors'),
-            ),
-          ],
-        ),
-        if (loaded && matches.isEmpty)
-          const CampusNotice(
-            'No mentors match these filters. Clear a filter or load more mentors.',
-          ),
-        CampusGrid(
-          children: [
-            for (final mentor in matches)
-              MentorCard(
-                mentor: mentor,
-                onOpen: busy ? null : () => profile(mentor),
-              ),
-          ],
-        ),
-        if (cursor != null)
-          TextButton(
-            onPressed: busy ? null : load,
-            child: const Text('Load more mentors'),
-          ),
-        const SizedBox(height: 32),
-        requestSection(),
-      ],
-    );
+  State<MentorDirectory> createState() => _MentorDirectoryState();
+}
+
+class _MentorDirectoryState extends State<MentorDirectory> {
+  final search = TextEditingController();
+  AcademicSelection academic = const AcademicSelection();
+  CatalogItem? topic;
+  bool filters = false, available = false;
+  String term = '';
+  Timer? debounce;
+  @override
+  void dispose() {
+    debounce?.cancel();
+    search.dispose();
+    super.dispose();
   }
 
-  Widget requestSection() => Column(
+  @override
+  Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (widget.requestsOnly && busy) const LinearProgressIndicator(),
-      if (widget.requestsOnly && error != null)
-        CampusNotice(error!, tone: NoticeTone.error),
-      SectionHeading(
-        widget.requestsOnly ? 'Requests' : 'My mentorships',
-        subtitle: 'Track your requests and keep your conversations moving.',
+      const SizedBox(height: 16),
+      Text(
+        'Mentor directory',
+        style: Theme.of(context).textTheme.headlineSmall,
       ),
-      if (canMentor && canRequest)
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final value in [false, true])
-              ChoiceChip(
-                label: Text(value ? 'As mentor' : 'As mentee'),
-                selected: incoming == value,
-                onSelected: (_) => setState(() {
-                  incoming = value;
-                  requestLimit = 25;
-                }),
-              ),
-          ],
-        ),
       const SizedBox(height: 12),
+      TextField(
+        controller: search,
+        maxLength: 100,
+        decoration: const InputDecoration(
+          labelText: 'Search mentors',
+          hintText: 'Name, skill, company, industry or graduation year',
+          counterText: '',
+          prefixIcon: Icon(Icons.search),
+        ),
+        onChanged: (v) {
+          debounce?.cancel();
+          debounce = Timer(const Duration(milliseconds: 300), () {
+            if (mounted) setState(() => term = v.trim());
+          });
+        },
+      ),
       Wrap(
         spacing: 8,
-        runSpacing: 8,
         children: [
-          for (final value in [
-            'All',
-            'Pending',
-            'Accepted',
-            'Completed',
-            'Rejected',
-            'Cancelled',
-          ])
-            ChoiceChip(
-              label: Text(value == 'Rejected' ? 'Declined' : value),
-              selected: requestStatus == value,
-              onSelected: (_) => setState(() => requestStatus = value),
+          FilterChip(
+            label: const Text('Available only'),
+            selected: available,
+            onSelected: (v) => setState(() => available = v),
+          ),
+          TextButton.icon(
+            icon: const Icon(Icons.tune),
+            label: const Text('Filters'),
+            onPressed: () => setState(() => filters = !filters),
+          ),
+          if (term.isNotEmpty ||
+              available ||
+              topic != null ||
+              academic.department != null)
+            TextButton(
+              onPressed: () {
+                debounce?.cancel();
+                search.clear();
+                setState(() {
+                  term = '';
+                  available = false;
+                  topic = null;
+                  academic = const AcademicSelection();
+                });
+              },
+              child: const Text('Clear filters'),
             ),
         ],
       ),
-      const SizedBox(height: 16),
-      requests(),
+      if (filters) ...[
+        AcademicSelectors(
+          value: academic,
+          withSemester: false,
+          onChanged: (v) => setState(() => academic = v),
+        ),
+        CatalogPicker(
+          label: 'Mentorship category',
+          kind: CatalogKind.category,
+          domain: 'mentorship',
+          selected: topic,
+          onChanged: (v) => setState(() => topic = v),
+        ),
+      ],
+      MentorshipList(
+        key: ValueKey((
+          term,
+          available,
+          academic.department?.id,
+          academic.program?.id,
+          topic?.id,
+        )),
+        command: 'listMentors',
+        args: {
+          'term': term,
+          'availableOnly': available,
+          'department': academic.department?.id.value,
+          'program': academic.program?.id.value,
+          'categoryId': topic?.id.value,
+        },
+        directory: true,
+      ),
     ],
   );
 }
 
-class MentorCard extends StatelessWidget {
-  const MentorCard({super.key, required this.mentor, required this.onOpen});
-  final Map<String, dynamic> mentor;
-  final VoidCallback? onOpen;
+class MentorshipList extends StatefulWidget {
+  const MentorshipList({
+    super.key,
+    required this.command,
+    required this.args,
+    required this.directory,
+  });
+  final String command;
+  final CampusItem args;
+  final bool directory;
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              MemberAvatar(mentor['name'], radius: 28),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      mentor['name'],
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    Text(
-                      mentor['category'],
-                      style: const TextStyle(color: campusPrimary),
-                    ),
-                  ],
+  State<MentorshipList> createState() => _MentorshipListState();
+}
+
+class _MentorshipListState extends State<MentorshipList> {
+  late final pages = CampusPages((after, limit) async {
+    final result = await campusAction(widget.command, {
+      ...widget.args,
+      'limit': limit,
+      if (widget.directory)
+        'cursor': after?['id']
+      else ...{
+        'afterId': after?['id'],
+        'afterStamp': after?['stamp'],
+      },
+    });
+    return (result[widget.directory ? 'mentors' : 'rows'] as List)
+        .map((v) => CampusItem.from(v))
+        .toList();
+  });
+  @override
+  void dispose() {
+    pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: pages,
+    builder: (context, _) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: Alignment.centerRight,
+          child: IconButton(
+            tooltip: 'Refresh results',
+            onPressed: pages.busy ? null : () => pages.refresh(newest: true),
+            icon: const Icon(Icons.refresh),
+          ),
+        ),
+        if (pages.busy) const LinearProgressIndicator(),
+        if (pages.error)
+          CampusNotice(
+            'Mentorship is unavailable. Check your connection and refresh.',
+            action: TextButton(
+              onPressed: () => pages.refresh(newest: true),
+              child: const Text('Retry'),
+            ),
+          ),
+        if (!pages.busy && !pages.error && pages.rows.isEmpty)
+          CampusNotice(
+            widget.directory
+                ? 'No mentors match these filters.'
+                : 'No mentorships in this group.',
+          ),
+        for (final row in pages.rows)
+          if (widget.directory)
+            MentorCard(mentor: row)
+          else
+            Card(
+              child: ListTile(
+                title: Text(row['subject'] ?? 'Historical mentorship'),
+                subtitle: Text(
+                  [
+                    row[row['requesterId'] == campusAuth.currentUser?.id
+                            ? 'mentorName'
+                            : 'requesterName'] ??
+                        'Campus member',
+                    if (row['category'] != null) row['category'],
+                    row['status'],
+                    mentorshipDate(context, row['stamp']),
+                  ].join(' · '),
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => MentorshipNotificationDetail(id: row['id']),
+                  ),
                 ),
               ),
-            ],
+            ),
+        if (pages.more)
+          TextButton(
+            onPressed: pages.busy ? null : pages.next,
+            child: const Text('Load more'),
           ),
-          const SizedBox(height: 14),
-          Text(
-            [
-              mentor['jobTitle'],
-              mentor['company'],
-              mentor['department'],
-            ].where((v) => v != null && v.toString().isNotEmpty).join(' · '),
-            style: const TextStyle(color: campusMuted),
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              StatusPill(
-                mentor['available'] == true ? 'Available' : 'Unavailable',
+      ],
+    ),
+  );
+}
+
+class MentorCard extends StatelessWidget {
+  const MentorCard({super.key, required this.mentor});
+  final CampusItem mentor;
+  @override
+  Widget build(BuildContext context) {
+    final name = mentor['name'] as String? ?? 'Alumni mentor';
+    final profession = [
+      mentor['jobTitle'],
+      mentor['company'],
+    ].whereType<String>().where((v) => v.isNotEmpty).join(' · ');
+    final academic = [
+      mentor['department'],
+      mentor['degree'],
+    ].whereType<String>().where((v) => v.isNotEmpty).join(' · ');
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(JournalTokens.inset),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                MemberAvatar(name),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          name,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                      ),
+                      if (profession.isNotEmpty)
+                        Text(
+                          profession,
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ),
+                      if (academic.isNotEmpty)
+                        Text(
+                          academic,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                _MentorStatus(available: mentor['available'] == true),
+                for (final skill
+                    in (mentor['skills'] ?? '')
+                        .toString()
+                        .split(',')
+                        .map((s) => s.trim())
+                        .where((s) => s.isNotEmpty))
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: JournalTokens.line),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: Text(skill),
+                    ),
+                  ),
+              ],
+            ),
+            if ((mentor['bio'] ?? '') != '')
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(
+                  mentor['bio'],
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-              Text(
-                '${mentor['activeMentees'] ?? 0}/${mentor['capacity'] ?? 5} active mentees',
-                style: const TextStyle(color: campusMuted),
-              ),
-            ],
+            const Divider(height: 24),
+            Wrap(
+              spacing: 8,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PublicMemberProfile(member: mentor),
+                    ),
+                  ),
+                  child: const Text('View profile'),
+                ),
+                _MentorAction(mentor: mentor),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MentorStatus extends StatelessWidget {
+  const _MentorStatus({required this.available});
+  final bool available;
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: JournalTokens.tint,
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            available ? Icons.check_circle_outline : Icons.pause_circle_outline,
+            size: 16,
           ),
-          const SizedBox(height: 16),
-          Text(
-            (mentor['help'] ?? '').toString().isNotEmpty
-                ? mentor['help']
-                : (mentor['bio'] ?? '').toString().isNotEmpty
-                ? mentor['bio']
-                : 'Explore this mentor’s profile to learn more.',
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(height: 1.6),
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final skill
-                  in (mentor['skills'] ?? '')
-                      .toString()
-                      .split(',')
-                      .map((v) => v.trim())
-                      .where((v) => v.isNotEmpty)
-                      .take(4))
-                StatusPill(skill),
-            ],
-          ),
-          const SizedBox(height: 18),
-          OutlinedButton.icon(
-            onPressed: onOpen,
-            icon: const Icon(Icons.arrow_forward, size: 18),
-            label: const Text('View mentor'),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              available
+                  ? 'Available for mentorship'
+                  : 'Unavailable for new requests',
+            ),
           ),
         ],
       ),
     ),
   );
+}
+
+class _MentorAction extends StatefulWidget {
+  const _MentorAction({required this.mentor});
+  final CampusItem mentor;
+  @override
+  State<_MentorAction> createState() => _MentorActionState();
+}
+
+class _MentorActionState extends State<_MentorAction> {
+  bool checking = false;
+  String? receiptId;
+  @override
+  void didUpdateWidget(_MentorAction old) {
+    super.didUpdateWidget(old);
+    if (old.mentor['id'] != widget.mentor['id'] ||
+        widget.mentor['relationshipId'] != null ||
+        old.mentor['relationshipId'] != widget.mentor['relationshipId']) {
+      receiptId = null;
+    }
+  }
+
+  Future<void> request() async {
+    if (checking) return;
+    final session = campusReadSession, mentorId = widget.mentor['id'];
+    setState(() => checking = true);
+    try {
+      // Returning to a cached directory may precede an invalidation. Reauthorize
+      // the pair before opening an editor or creating any local operation.
+      final rows =
+          (await campusAction('listMentors', {'mentorId': mentorId}))['mentors']
+              as List;
+      if (!mounted ||
+          session != campusReadSession ||
+          mentorId != widget.mentor['id']) {
+        return;
+      }
+      if (rows.isEmpty || rows.first['canRequest'] != true) {
+        refreshCampusData();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Mentorship availability has changed. Refreshing this mentor.',
+            ),
+          ),
+        );
+        return;
+      }
+      final id = await openMentorshipForm(context, widget.mentor);
+      if (mounted &&
+          session == campusReadSession &&
+          widget.mentor['id'] == mentorId) {
+        setState(() => receiptId = id);
+      }
+    } catch (e) {
+      if (mounted && session == campusReadSession) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(_message(e))));
+      }
+    } finally {
+      if (mounted) setState(() => checking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mentor = widget.mentor;
+    final id = mentor['relationshipId'] ?? receiptId;
+    final state =
+        mentor['relationshipState'] ?? (receiptId == null ? null : 'Pending');
+    if (id is String && (state == 'Pending' || state == 'Accepted')) {
+      return OutlinedButton(
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => MentorshipNotificationDetail(id: id),
+          ),
+        ),
+        child: Text(state == 'Pending' ? 'View my request' : 'View mentorship'),
+      );
+    }
+    if (mentor['canRequest'] == true) {
+      return FilledButton(
+        onPressed: checking ? null : request,
+        child: const Text('Request mentorship'),
+      );
+    }
+    return switch (mentor['requestRestriction']) {
+      'cooldown' => Text(
+        mentor['restrictionMessage'] ??
+            'Please wait before requesting this mentor again.',
+      ),
+      'pendingLimit' => Text(
+        mentor['restrictionMessage'] ??
+            'Resolve a pending request before sending another.',
+      ),
+      _ => const SizedBox.shrink(),
+    };
+  }
 }
 
 class MentorProfilePage extends StatelessWidget {
@@ -694,447 +642,457 @@ class MentorProfilePage extends StatelessWidget {
     required this.mentor,
     required this.canRequest,
   });
-  final Map<String, dynamic> mentor;
+  final CampusItem mentor;
   final bool canRequest;
-  String field(String key) => (mentor[key] ?? '').toString().trim();
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Mentor profile')),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 960),
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            CampusProfileHeader(
-              name: field('name'),
-              role: field('category'),
-              department: field('department'),
-              jobTitle: field('jobTitle'),
-              company: field('company'),
-            ),
-            const SizedBox(height: 24),
-            ProfileSection(
-              title: 'About',
-              icon: Icons.person_outline,
-              child: Text(
-                field('bio').isEmpty
-                    ? 'This mentor has not added an introduction yet.'
-                    : field('bio'),
-                style: const TextStyle(height: 1.65),
-              ),
-            ),
-            ProfileSection(
-              title: 'Skills & expertise',
-              icon: Icons.auto_awesome_outlined,
-              child: field('skills').isEmpty
-                  ? const Text('No skills added yet.')
-                  : Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final skill
-                            in field('skills')
-                                .split(',')
-                                .map((v) => v.trim())
-                                .where((v) => v.isNotEmpty))
-                          StatusPill(skill),
-                      ],
-                    ),
-            ),
-            ProfileSection(
-              title: 'How I can help',
-              icon: Icons.school_outlined,
-              child: Text(
-                field('help').isEmpty
-                    ? 'Share your goal in a request to discuss the guidance you need.'
-                    : field('help'),
-                style: const TextStyle(height: 1.65),
-              ),
-            ),
-            ProfileSection(
-              title: 'Availability & preferences',
-              icon: Icons.event_available_outlined,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      StatusPill(
-                        mentor['available'] == true
-                            ? 'Available for mentorship'
-                            : 'Not accepting requests',
-                      ),
-                      StatusPill(
-                        '${mentor['activeMentees'] ?? 0}/${mentor['capacity'] ?? 5} active mentees',
-                      ),
-                      StatusPill(
-                        field('mode').isEmpty ? 'Flexible' : field('mode'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    field('timings').isEmpty
-                        ? 'Agree on a suitable time in your conversation.'
-                        : 'Preferred times: ${field('timings')}',
-                  ),
-                  if (field('languages').isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text('Languages: ${field('languages')}'),
-                  ],
-                  const SizedBox(height: 20),
-                  if (canRequest)
-                    FilledButton.icon(
-                      onPressed: mentor['available'] != true
-                          ? null
-                          : () async {
-                              final sent = await showDialog<bool>(
-                                context: context,
-                                builder: (_) =>
-                                    _MentorshipRequestForm(mentor: mentor),
-                              );
-                              if (sent == true && context.mounted) {
-                                Navigator.pop(context, true);
-                              }
-                            },
-                      icon: const Icon(Icons.send_outlined, size: 18),
-                      label: const Text('Request mentorship'),
-                    )
-                  else
-                    const Text(
-                      'Students can request guidance from this mentor.',
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) => PublicMemberProfile(member: mentor);
 }
 
-class _MentorshipRequestForm extends StatefulWidget {
-  const _MentorshipRequestForm({required this.mentor});
-  final Map<String, dynamic> mentor;
+class MentorProfileEntry extends StatefulWidget {
+  const MentorProfileEntry({super.key, required this.id});
+  final String id;
   @override
-  State<_MentorshipRequestForm> createState() => _MentorshipRequestFormState();
+  State<MentorProfileEntry> createState() => _MentorProfileEntryState();
 }
 
-class _MentorshipRequestFormState extends State<_MentorshipRequestForm> {
-  final form = GlobalKey<FormState>();
-  final goal = TextEditingController(), message = TextEditingController();
-  String topic = mentorshipTopics.first, mode = 'Flexible';
-  String? error;
-  bool busy = false;
+class _MentorProfileEntryState extends State<MentorProfileEntry> {
+  late final changes = _watchAction('listMentors', {'mentorId': widget.id});
   @override
-  void dispose() {
-    goal.dispose();
-    message.dispose();
-    super.dispose();
-  }
-
-  Future<void> send() async {
-    if (!form.currentState!.validate()) return;
-    setState(() {
-      busy = true;
-      error = null;
-    });
-    try {
-      await campusAction('requestMentorship', {
-        'mentorId': widget.mentor['id'],
-        'topic': topic,
-        'goal': goal.text.trim(),
-        'message': message.text.trim(),
-        'mode': mode,
-      });
-      if (mounted) Navigator.pop(context, true);
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          error = e is CampusException
-              ? e.message
-              : 'Unable to send. Please try again.';
-          busy = false;
-        });
+  Widget build(BuildContext context) => StreamBuilder(
+    stream: changes,
+    builder: (context, s) {
+      if (s.hasError) {
+        return TextButton(
+          onPressed: refreshCampusData,
+          child: const Text('Retry mentorship availability'),
+        );
       }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !busy,
-    child: Dialog(
-      constraints: const BoxConstraints(maxWidth: 600),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: form,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Request mentorship',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Tell ${widget.mentor['name']} what you would like to achieve.',
-                style: const TextStyle(color: campusMuted),
-              ),
-              const SizedBox(height: 24),
-              DropdownButtonFormField<String>(
-                initialValue: topic,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Mentorship topic',
-                ),
-                items: [
-                  for (final v in mentorshipTopics)
-                    DropdownMenuItem(value: v, child: Text(v)),
-                ],
-                onChanged: busy ? null : (v) => setState(() => topic = v!),
-              ),
-              const SizedBox(height: 20),
-              TextFormField(
-                controller: goal,
-                enabled: !busy,
-                minLines: 2,
-                maxLines: 4,
-                maxLength: 1000,
-                decoration: const InputDecoration(
-                  labelText: 'Your goal',
-                  hintText: 'What would a successful mentorship help you do?',
-                  alignLabelWithHint: true,
-                ),
-                validator: (v) => (v ?? '').trim().isEmpty
-                    ? 'Describe your mentorship goal.'
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: message,
-                enabled: !busy,
-                minLines: 2,
-                maxLines: 4,
-                maxLength: 1000,
-                decoration: const InputDecoration(
-                  labelText: 'Introduction',
-                  hintText: 'Introduce yourself and share relevant context.',
-                  alignLabelWithHint: true,
-                ),
-                validator: (v) => (v ?? '').trim().isEmpty
-                    ? 'Add a short introduction.'
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: mode,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Preferred meeting mode',
-                ),
-                items: [
-                  for (final v in mentorshipModes)
-                    DropdownMenuItem(value: v, child: Text(v)),
-                ],
-                onChanged: busy ? null : (v) => setState(() => mode = v!),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'This is a preference, not a booking. Agree on details after your mentor accepts.',
-                style: TextStyle(color: campusMuted),
-              ),
-              if (error != null) CampusNotice(error!, tone: NoticeTone.error),
-              if (busy) const LinearProgressIndicator(),
-              const SizedBox(height: 20),
-              Wrap(
-                alignment: WrapAlignment.end,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  TextButton(
-                    onPressed: busy ? null : () => Navigator.pop(context),
-                    child: const Text('Cancel'),
-                  ),
-                  FilledButton(
-                    onPressed: busy ? null : send,
-                    child: Text(busy ? 'Sending…' : 'Send request'),
-                  ),
-                ],
-              ),
-            ],
-          ),
+      if (!s.hasData) return const LinearProgressIndicator();
+      final m = (s.data['mentors'] as List).firstOrNull;
+      if (m == null) return const SizedBox.shrink();
+      return ListTile(
+        title: Text(
+          m['available'] == true
+              ? 'Available for mentorship'
+              : 'Unavailable for new requests',
         ),
-      ),
-    ),
+        subtitle: Align(
+          alignment: Alignment.centerLeft,
+          child: _MentorAction(mentor: CampusItem.from(m)),
+        ),
+      );
+    },
   );
 }
 
-class _MentorSettings extends StatefulWidget {
-  const _MentorSettings({required this.account});
-  final Map<String, dynamic> account;
+class MentorPreferences extends StatefulWidget {
+  const MentorPreferences({super.key, required this.id});
+  final String id;
   @override
-  State<_MentorSettings> createState() => _MentorSettingsState();
+  State<MentorPreferences> createState() => _MentorPreferencesState();
 }
 
-class _MentorSettingsState extends State<_MentorSettings> {
-  late bool available = widget.account['mentorshipAvailable'] != false;
-  late int capacity = widget.account['mentorshipCapacity'] ?? 5;
-  late String mode = widget.account['mentorshipMode'] ?? 'Flexible';
-  late final help = TextEditingController(
-    text: widget.account['mentorshipHelp'] ?? '',
-  );
-  late final timings = TextEditingController(
-    text: widget.account['mentorshipTimings'] ?? '',
-  );
-  late final languages = TextEditingController(
-    text: widget.account['mentorshipLanguages'] ?? '',
-  );
-  bool busy = false;
-  String? error;
-  Future<void> save() async {
+class _MentorPreferencesState extends State<MentorPreferences> {
+  late final stream = _watchAction('listMentors', {'mentorId': widget.id});
+  bool saving = false;
+  String? notice;
+  Future<void> save(bool available, List ids) async {
     setState(() {
-      busy = true;
-      error = null;
+      saving = true;
+      notice = null;
     });
     try {
       await campusAction('setMentorshipAvailability', {
         'available': available,
-        'capacity': capacity,
-        'help': help.text.trim(),
-        'timings': timings.text.trim(),
-        'languages': languages.text.trim(),
-        'mode': mode,
+        'topics': ids,
       });
-      if (mounted) Navigator.pop(context, true);
+      refreshCampusData();
     } catch (e) {
+      if (mounted) setState(() => notice = _message(e));
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder(
+    stream: stream,
+    builder: (context, s) {
+      if (s.hasError) {
+        return TextButton(
+          onPressed: refreshCampusData,
+          child: const Text('Retry availability settings'),
+        );
+      }
+      if (!s.hasData) return const LinearProgressIndicator();
+      final m = (s.data['mentors'] as List).firstOrNull;
+      if (m == null) {
+        return const CampusNotice('Availability settings unavailable.');
+      }
+      final topics = m['topics'] as List,
+          ids = [for (final t in topics) t['id']];
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(JournalTokens.inset),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  'Mentor availability',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                subtitle: const Text(
+                  'Pausing requests keeps your current mentorships open.',
+                ),
+                title: const Text('Available for new requests'),
+                value: m['available'],
+                onChanged: saving ? null : (v) => save(v, ids),
+              ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final t in topics)
+                    InputChip(
+                      label: Text(t['name']),
+                      onDeleted: saving
+                          ? null
+                          : () => save(
+                              m['available'],
+                              ids.where((id) => id != t['id']).toList(),
+                            ),
+                    ),
+                  TextButton(
+                    onPressed: saving
+                        ? null
+                        : () async {
+                            final t = await showDialog<CatalogItem>(
+                              context: context,
+                              builder: (_) => const CatalogSearch(
+                                repository: CatalogRepository(),
+                                kind: CatalogKind.category,
+                                domain: 'mentorship',
+                              ),
+                            );
+                            if (t != null && mounted) {
+                              await save(
+                                m['available'],
+                                {...ids, t.id.value}.toList(),
+                              );
+                            }
+                          },
+                    child: const Text('Add mentorship topic'),
+                  ),
+                ],
+              ),
+              if (notice != null)
+                Semantics(liveRegion: true, child: Text(notice!)),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class MentorshipNotificationDetail extends StatefulWidget {
+  const MentorshipNotificationDetail({super.key, required this.id});
+  final String id;
+  @override
+  State<MentorshipNotificationDetail> createState() =>
+      _MentorshipNotificationDetailState();
+}
+
+class _MentorshipNotificationDetailState
+    extends State<MentorshipNotificationDetail> {
+  late final stream = campusStore
+      .doc('mentorshipRequests/${widget.id}')
+      .snapshots();
+  bool busy = false;
+  String? notice;
+  static const labels = {
+    'accept': 'Accept request',
+    'reject': 'Reject request',
+    'cancel': 'Cancel request',
+    'complete': 'Complete mentorship',
+    'end': 'End mentorship',
+  };
+  Future<void> transition(String action, int revision) async {
+    if (busy) return;
+    setState(() => busy = true);
+    DraftEditor? editor;
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text('${labels[action]}?'),
+          content: Text(
+            ['end', 'complete'].contains(action)
+                ? 'This moves the relationship to history. Existing messaging remains subject to account access and blocking.'
+                : 'Both participants will see this decision.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Go back'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(labels[action]!),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      editor = await DraftEditor.open(
+        'mentorshipDecision',
+        'decision-${widget.id}-$revision',
+      );
+      final fields = {'id': widget.id, 'action': action, 'revision': revision};
+      if (editor.unconfirmed && editor.data?.fields['action'] != action) {
+        throw const CampusException(
+          'conflict',
+          'Check the previous decision before choosing another action.',
+        );
+      }
+      if (!editor.unconfirmed) editor.change(fields);
+      await editor.submit((_) => fields);
+      if (mounted) setState(() => notice = 'Decision recorded.');
+    } catch (e) {
+      if (mounted) setState(() => notice = _message(e));
+    } finally {
+      editor?.dispose();
+      refreshCampusData();
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('Mentorship details'),
+      actions: [
+        IconButton(
+          onPressed: refreshCampusData,
+          tooltip: 'Refresh details',
+          icon: const Icon(Icons.refresh),
+        ),
+      ],
+    ),
+    body: StreamBuilder(
+      stream: stream,
+      builder: (context, s) {
+        if (s.hasError || s.hasData && !s.data!.exists) {
+          return const Center(
+            child: Text('This mentorship is unavailable to this account.'),
+          );
+        }
+        if (!s.hasData) return const Center(child: CircularProgressIndicator());
+        final d = s.data!.data()!,
+            incoming = d['mentorId'] == campusAuth.currentUser?.id;
+        final peer = d[incoming ? 'requesterId' : 'mentorId'],
+            name =
+                d[incoming ? 'requesterName' : 'mentorName'] ?? 'Campus member';
+        final state = d['status'];
+        final actions = state == 'Pending'
+            ? (incoming ? ['accept', 'reject'] : ['cancel'])
+            : state == 'Accepted'
+            ? ['complete', 'end']
+            : <String>[];
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Text(
+                  d['subject'] ?? 'Historical mentorship',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                Text(
+                  '${d['categoryName'] ?? d['topic'] ?? 'Historical request'} · $state',
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: MemberAvatar(name),
+                  title: Text(name),
+                  subtitle: const Text('View member profile'),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PublicMemberProfile(member: {'id': peer}),
+                    ),
+                  ),
+                ),
+                for (final (title, value) in [
+                  ('Purpose', d['purpose'] ?? d['goal'] ?? d['message']),
+                  ('Expected guidance', d['guidance']),
+                ])
+                  if (value != null) ...[
+                    const SizedBox(height: 12),
+                    Text(title, style: Theme.of(context).textTheme.titleMedium),
+                    SelectableText(value),
+                  ],
+                const SizedBox(height: 16),
+                Text('History', style: Theme.of(context).textTheme.titleMedium),
+                for (final h in d['history'] ?? [])
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 3),
+                          child: Icon(
+                            Icons.history,
+                            size: 18,
+                            color: JournalTokens.muted,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            "${h['state']} · ${mentorshipDate(context, h['at'])}${h['actor'] == null
+                                ? ''
+                                : h['actor'] == campusAuth.currentUser?.id
+                                ? ' · You'
+                                : ' · $name'}",
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const Divider(height: 24),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final a in actions)
+                      if (a == 'accept' || a == 'complete')
+                        FilledButton(
+                          onPressed: busy
+                              ? null
+                              : () => transition(a, d['revision']),
+                          child: Text(labels[a]!),
+                        )
+                      else
+                        OutlinedButton(
+                          onPressed: busy
+                              ? null
+                              : () => transition(a, d['revision']),
+                          child: Text(labels[a]!),
+                        ),
+                  ],
+                ),
+                if (d['conversationAuthorized'] == true)
+                  MentorshipChatEntry(peer: peer),
+                if (busy) const LinearProgressIndicator(),
+                if (notice != null)
+                  Semantics(liveRegion: true, child: Text(notice!)),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+class MentorshipChatEntry extends StatefulWidget {
+  const MentorshipChatEntry({super.key, required this.peer});
+  final String peer;
+  @override
+  State<MentorshipChatEntry> createState() => _MentorshipChatEntryState();
+}
+
+class _MentorshipChatEntryState extends State<MentorshipChatEntry> {
+  late final stream = _watchAction('mentorshipContact', {
+    'peerId': widget.peer,
+  });
+  @override
+  Widget build(BuildContext context) => StreamBuilder(
+    stream: stream,
+    builder: (context, s) => s.data?['allowed'] == true && !s.hasError
+        ? TextButton.icon(
+            onPressed: () => openMemberChat(context, widget.peer),
+            icon: const Icon(Icons.chat_bubble_outline),
+            label: const Text('Open conversation'),
+          )
+        : const SizedBox.shrink(),
+  );
+}
+
+class _SavedMentorshipWork extends StatefulWidget {
+  const _SavedMentorshipWork();
+  @override
+  State<_SavedMentorshipWork> createState() => _SavedMentorshipWorkState();
+}
+
+class _SavedMentorshipWorkState extends State<_SavedMentorshipWork> {
+  late Future<List<DraftData>> rows = Future.sync(
+    () => DeviceSession.current.drafts(),
+  );
+  bool busy = false;
+  String? notice;
+  Future<void> resume(DraftData d) async {
+    if (busy) return;
+    setState(() => busy = true);
+    DraftEditor? editor;
+    try {
+      if (d.kind == 'mentorship') {
+        await openMentorshipForm(context, {
+          'id': d.fields['mentorId'],
+          'name': d.fields['mentorName'],
+        });
+      } else {
+        editor = await DraftEditor.open(d.kind, d.id);
+        if (editor.unconfirmed) {
+          await editor.submit((_) => d.fields);
+          if (mounted) setState(() => notice = 'Decision confirmed.');
+        } else if (mounted) {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => MentorshipNotificationDetail(id: d.fields['id']),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) setState(() => notice = _message(e));
+    } finally {
+      editor?.dispose();
+      refreshCampusData();
       if (mounted) {
         setState(() {
           busy = false;
-          error = e is CampusException
-              ? e.message
-              : 'Unable to save. Please try again.';
+          rows = Future.sync(() => DeviceSession.current.drafts());
         });
       }
     }
   }
 
   @override
-  void dispose() {
-    help.dispose();
-    timings.dispose();
-    languages.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !busy,
-    child: Dialog(
-      constraints: const BoxConstraints(maxWidth: 600),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Mentorship preferences',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 12),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Accepting requests'),
-              subtitle: const Text(
-                'Pausing does not end existing mentorships.',
-              ),
-              value: available,
-              onChanged: busy ? null : (v) => setState(() => available = v),
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<int>(
-              initialValue: capacity,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Maximum active mentees',
-              ),
-              items: [
-                for (var i = 1; i <= 20; i++)
-                  DropdownMenuItem(value: i, child: Text('$i mentees')),
-              ],
-              onChanged: busy ? null : (v) => setState(() => capacity = v!),
-            ),
-            const SizedBox(height: 20),
-            TextField(
-              controller: help,
-              enabled: !busy,
-              minLines: 2,
-              maxLines: 4,
-              maxLength: 600,
-              decoration: const InputDecoration(
-                labelText: 'How I can help',
-                hintText: 'Career advice, portfolio reviews, project guidance…',
-                alignLabelWithHint: true,
+  Widget build(BuildContext context) => FutureBuilder(
+    future: rows,
+    builder: (context, s) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final d in s.data ?? <DraftData>[])
+          if (d.kind.startsWith('mentorship'))
+            TextButton(
+              onPressed: busy ? null : () => resume(d),
+              child: Text(
+                d.kind == 'mentorship'
+                    ? "Resume request to ${d.fields['mentorName']}"
+                    : 'Review previous mentorship decision',
               ),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: timings,
-              enabled: !busy,
-              maxLength: 200,
-              decoration: const InputDecoration(
-                labelText: 'Preferred timings (include time zone)',
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: languages,
-              enabled: !busy,
-              maxLength: 100,
-              decoration: const InputDecoration(labelText: 'Languages'),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: mode,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Meeting preference',
-              ),
-              items: [
-                for (final v in mentorshipModes)
-                  DropdownMenuItem(value: v, child: Text(v)),
-              ],
-              onChanged: busy ? null : (v) => setState(() => mode = v!),
-            ),
-            if (error != null) CampusNotice(error!, tone: NoticeTone.error),
-            if (busy) const LinearProgressIndicator(),
-            const SizedBox(height: 24),
-            Wrap(
-              alignment: WrapAlignment.end,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                TextButton(
-                  onPressed: busy ? null : () => Navigator.pop(context),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  onPressed: busy ? null : save,
-                  child: Text(busy ? 'Saving…' : 'Save preferences'),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+        if (notice != null) Text(notice!),
+      ],
     ),
   );
 }

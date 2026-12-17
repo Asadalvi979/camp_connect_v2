@@ -1,0 +1,12 @@
+{
+  "fixtureBytes": 410794,
+  "requests": [
+    {
+      "method": "OPTIONS",
+      "status": 204,
+      "allowed": "GET, OPTIONS",
+      "allowedHeaders": "authorization, apikey, range, if-range",
+      "exposed": "Content-Range, Accept-Ranges, Content-Length, ETag"
+    }
+  ]
+}

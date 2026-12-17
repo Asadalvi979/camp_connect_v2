@@ -97,12 +97,13 @@ class _ResourcesPageState extends State<ResourcesPage> {
         );
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Bookmark sync interrupted. Retry to continue.'),
           ),
         );
+      }
     }
   }
 
@@ -419,7 +420,7 @@ class ResourceDetailPage extends StatefulWidget {
 
 class _ResourceDetailPageState extends State<ResourceDetailPage> {
   bool busy = false;
-  String? error;
+  String? error, fileStatus;
   final uid = campusAuth.currentUser!.id;
   Future<bool> call(String name, Map<String, dynamic> data) async {
     if (busy) return false;
@@ -455,9 +456,27 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
     final account = DeviceSession.current;
     setState(() {
       busy = true;
+      fileStatus = switch (purpose) {
+        'download' => 'Downloading document…',
+        'preview' => 'Opening PDF preview…',
+        _ => 'Preparing document copy…',
+      };
       error = null;
     });
     try {
+      if (purpose == 'preview') {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => Scaffold(
+              appBar: AppBar(title: const Text('PDF preview')),
+              body: AcademicPdfPreview(resource: widget.id, version: row['version'] as String,
+                size: row['bytes'] as int, digest: row['sha256'] as String, account: account),
+            ),
+          ),
+        );
+        return;
+      }
       final bytes = await authorizedDocument(
         widget.id,
         row,
@@ -465,17 +484,7 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
         manage: purpose == 'download',
       );
       if (!mounted || !identical(DeviceSession.current, account)) return;
-      if (purpose == 'preview') {
-        await Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => Scaffold(
-              appBar: AppBar(title: const Text('PDF preview')),
-              body: academicPdfPreview(bytes),
-            ),
-          ),
-        );
-      } else if (purpose == 'export') {
+      if (purpose == 'export') {
         final exported = await exportDocument(
           documentName(row),
           documentMime[row['format']]!,
@@ -503,7 +512,12 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
         );
       }
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() {
+          busy = false;
+          fileStatus = null;
+        });
+      }
     }
   }
 
@@ -650,7 +664,17 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                if (busy) const LinearProgressIndicator(),
+                if (busy) ...[
+                  const LinearProgressIndicator(),
+                  if (fileStatus != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(fileStatus!),
+                      ),
+                    ),
+                ],
                 if (error != null) CampusNotice(error!, tone: NoticeTone.error),
                 Wrap(
                   spacing: 12,

@@ -1,0 +1,23 @@
+[
+  {
+    "scenario": "home-project-entry",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "home-project-entry-1440.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "campus-search-project",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "campus-search-project-1440.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "project-notifications",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "project-notifications-1440.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  }
+]

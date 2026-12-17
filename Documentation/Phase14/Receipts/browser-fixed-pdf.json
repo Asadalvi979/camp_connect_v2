@@ -1,0 +1,16 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14-pdf"
+  ],
+  "started": "2026-12-16T17:59:19.719184+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED rendered inbox 1440",
+    "PASSED rendered inbox 390",
+    "PASSED rendered private-conversation 390",
+    "PASSED rendered authenticated-pdf-preview 390"
+  ]
+}

@@ -23,7 +23,11 @@ void main() {
           home: const AccountFlow(),
         ),
       );
-      await tester.tap(find.text('New here? Create an account'));
+      final register = find.text('New here? Create an account');
+      await tester.ensureVisible(register);
+      await tester.pumpAndSettle();
+      expect(register.hitTestable(), findsOneWidget);
+      await tester.tap(register);
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Alumni'));
       await tester.tap(find.text('Alumni'));
@@ -31,14 +35,20 @@ void main() {
       for (final label in [
         'Full name',
         'CMS ID',
-        'Department',
-        'Degree program',
         'Personal email',
         'Graduation year',
         'Confirm password',
       ]) {
         expect(find.byKey(ValueKey(label)), findsOneWidget);
       }
+      // F02 exposes the owner-approved anchored selectors under their visible names.
+      for (final name in ['Select admission session', 'Select degree program']) {
+        final button = find.widgetWithText(OutlinedButton, name);
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        expect(button.hitTestable(), findsOneWidget);
+      }
+      expect(find.text('Select semester'), findsNothing);
       expect(find.byKey(const ValueKey('University email')), findsNothing);
       expect(tester.takeException(), isNull);
     },

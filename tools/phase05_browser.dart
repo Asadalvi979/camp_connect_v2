@@ -55,6 +55,30 @@ Future<String> run(String action, String arg) async {
         final draft = await a.draft('post');
         final media = await a.photos('post');
         return '${draft?.revision}:${media.firstOrNull?.join(",")}';
+      case 'directDrafts':
+        await a.save('direct-request-peer', 'directRequest', 0,
+            {'peerId': 'peer', 'intro': 'Compare our seminar notes?'}, null);
+        await a.save('direct-pair', 'directMessage', 0,
+            {'id': 'pair', 'content': 'Thursday at the library.', 'files': <String>[]}, null);
+        return 'saved';
+      case 'directDraftText':
+        final request = await a.draft('direct-request-peer');
+        final message = await a.draft('direct-pair');
+        return [request?.fields['intro'] ?? '', message?.fields['content'] ?? ''].join('|');
+      case 'projectApplicationDraft':
+        await a.save('application-sample', 'projectApplication', 0, {
+          'id': 'sample', 'skills': 'Mapping', 'preferredRole': 'Researcher',
+          'experience': 'A field study', 'reason': 'Verify campus routes',
+          'advertisedRoles': 'Researcher', 'title': 'Campus routes',
+        }, null);
+        return 'saved';
+      case 'projectApplicationReason':
+        return (await a.draft('application-sample'))?.fields['reason'] ?? 'absent';
+      case 'mentorshipDraft':
+        await a.save('request','mentorship',0,{'mentorId':'mentor','purpose':'Review my project'},null);
+        return 'saved';
+      case 'mentorshipPurpose':
+        return (await a.draft('request'))?.fields['purpose'] ?? 'absent';
       case 'claim':
         final claim = await a.claim(
           (await a.draft('post'))!,

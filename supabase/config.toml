@@ -40,3 +40,7 @@ content_path = "./supabase/templates/email_change.html"
 [functions.campus]
 # index.ts validates the token against Auth before dispatching any operation.
 verify_jwt = false
+
+[auth.hook.before_user_created]
+enabled = true
+uri = "pg-functions://postgres/public/campus_registration_guard"

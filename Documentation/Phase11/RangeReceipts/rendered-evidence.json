@@ -1,0 +1,12 @@
+{
+  "manifest_sha256": "845fc4de29e5e6e1890396e74472f08eac23d49772b80aed18276393c0218b71",
+  "browser_receipt": "render-final-065753.json",
+  "capture_directory": "screenshots/11d-range-jNsveI",
+  "artifacts": {
+    "pdf-range-page-two.png": "506cedc8c2c796356bfdd95c47bb16e484acaff76b5429f34ce16d9444cb1a19",
+    "network.json": "19a8369145dcb5c31a2e9e016c8c7767537d4ce2e0321c38e995a4a2be0b88e7",
+    "pdf-range-revoked-mobile.png": "fa44a60df06eff80d5b935f10d90ba4b6aced741028dca9a15cd28cd375428d4",
+    "pdf-range-desktop.png": "73d41baae96902814ea9f4d6161a050dbf2cfce34f2dd9311a711dfc51197969",
+    "pdf-range-mobile.png": "946f9c8ce4bbb47f19874477bf03093e1bc772deb604d904af9688cac466f902"
+  }
+}

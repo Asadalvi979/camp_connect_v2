@@ -1,0 +1,23 @@
+{
+  "command": [
+    "flutter",
+    "test",
+    "--no-pub",
+    "--reporter",
+    "expanded",
+    "--concurrency=1",
+    "test/phase08a_cms_test.dart",
+    "test/phase08_catalog_test.dart",
+    "test/auth_accessibility_test.dart",
+    "test/phase07_account_test.dart",
+    "test/widget_test.dart"
+  ],
+  "start": "2026-12-15T13:21:10.019454+00:00",
+  "finish": "2026-12-15T13:21:39.545020+00:00",
+  "exit": 0,
+  "observations": [
+    "00:00 +1: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase08a_cms_test.dart: Timed out menu can retry and ignore a late completion after dismissal",
+    "00:19 +20: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase07_account_test.dart: S05 can resume from a captured mailbox code after restarting the app",
+    "00:23 +24: All tests passed!"
+  ]
+}

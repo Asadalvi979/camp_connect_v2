@@ -1,0 +1,12 @@
+{
+  "command": [
+    "python3",
+    "/tmp/cc12-start.py"
+  ],
+  "start_utc": "20261215T032215Z",
+  "exit": 0,
+  "observations": [
+    "Started owned review stack with two CPUs, Studio/analytics/pooler excluded"
+  ],
+  "finish_utc": "20261215T032218Z"
+}

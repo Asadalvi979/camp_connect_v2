@@ -124,3 +124,29 @@ Home derives the actor from the JWT and verifies the current member session befo
 ## Phase 11 · Managed academic resources
 
 The academic-files bucket is private. Authenticated inserts require a current epoch, a live member, the exact generated stage and its expiry. Object reads, listing, updates and deletes have no ordinary client grant. Each new preview or download goes through live Auth, identity/session checks, publication status and the exact current version. Bytes and metadata must agree. Historical external URLs are held under restricted reconciliation. Delivered or exported copies cannot be recalled. The local R2 disposition and residual PDF/Office and hosted-runtime risks are recorded in the report. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)
+
+The independent academic tests passed concurrent revision, expired-stage, non-owner edit/restore and private preview checks. See the [R2 case matrix](Phase11/R2_Acceptance.md) for scope and outstanding cases.
+
+## Phase 11D · Per-request PDF authorization
+
+GET preview requires a live authenticated Active member with a current session and an eligible PDF version. The broker rechecks eligibility before evaluating range metadata. Suspension, deactivation, a revoked prior session, restriction, removal and replacement were exercised through the local gateway with eligible positive controls. The Web host fences outstanding responses on account change or viewer closure. Existing private Storage grants remain in force. [Range evidence](Phase11/Range_Verification.md)
+
+## Phase 12 mentorship
+
+Live Auth, session freshness and the canonical account apply to every command. F08 rejects extra ownership fields. The receiving Alumni decides Pending requests, the Student cancels them, and either participant closes Accepted. A relational revision check prevents stale decisions. Discovery projects permitted profile fields. Participant RLS protects the private document and notification destinations reauthorize the document when opened. Existing block and account checks override mentorship communication permission.
+
+Mentorship detail and child-record SELECTs require a live Auth session as well as ordinary RLS authorization. A participant reading the same relationship from an independent current session remains authorized. [Phase 12A evidence](Phase12/Final_Acceptance.md)
+
+## Phase 12B · 15 December 2026
+
+Student, Alumni and provisioned Admin authentication still pass through Supabase Auth. The account/session check gates navigation; only approved Active Alumni enter member areas. Mentor cards consume the privacy-filtered profile projection. The private owner may retain a biography while other members see an empty field. [Privacy controls and qualification](Phase12B/Verification.md)
+
+## Phase 13 project collaboration
+
+Each project command checks a live session and current Active Student/Alumni status. Application narratives belong to the applicant and creator. Team discussion reads and attachment delivery require current membership. The creator cannot remove their own seat. An Admin can review a submitted moderation case through the existing case workflow. The private project bucket permits a scoped staged insert and the broker checks bytes and membership at retrieval. A previously delivered local export cannot be recalled. Hosted delivery, operational retention and malware controls remain open.
+
+[Project acceptance matrix](Phase13/Project_Acceptance.md) · [Completion report](CampConnect_Phase_13_Completion_Report.md)
+
+## Phase 14 · Private messaging
+
+The direct-chat command checks the acting Auth session, active member role and canonical participant endpoints. An accepted request or an accepted, completed or ended mentorship grants history. Both directions of blocking and peer eligibility veto sends, typing and outward receipts. The legacy read projection carries only participant metadata. Message bodies and private object downloads require the checked command. An assigned active Admin may view the submitted case evidence and reporter identity. Account-authored drafts, typing and conversation history have no general Admin read path. Text snapshots are voluntary and reports leave source visibility intact. Transport and service access controls govern confidentiality. [Acceptance](Phase14/Messaging_Acceptance.md) · [Attachment access](Phase14/Message_File_Acceptance.md)

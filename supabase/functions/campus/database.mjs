@@ -188,7 +188,7 @@ export async function dispatch(actions, name, auth, data) {
         return actions.get(name)({auth:{...auth,epoch:Number(a?.epoch),token:{admin}},data});
       }));
     } catch (error) {
-      if (!( ['40001','40P01'].includes(error.code) || (name === 'submitDraft' && error.code === '23505')) || attempt >= 5) throw error;
+      if (!( ['40001','40P01'].includes(error.code) || (['submitDraft','requestMentorship'].includes(name) && error.code === '23505')) || attempt >= 5) throw error;
       await new Promise(resolve => setTimeout(resolve, attempt * 20));
     }
   }
@@ -230,7 +230,8 @@ export const db = {
       return row.result;
     } catch (error) {
       const reasons = {'22023':['invalid-argument','Check the required identity fields and consent.'],
-        '22P02':['invalid-argument','Invalid identity input.'], '23505':['already-exists','CMS identifier already reserved.'],
+        '22P02':['invalid-argument','Invalid identity input.'], '23505':['already-exists',name === 'register_identity'
+          ? 'Registration could not continue. Check your registration details or contact campus support.' : 'CMS identifier already reserved.'],
         '42501':['permission-denied','Identity operation denied.'], '55000':['failed-precondition','Identity state does not permit this action.'],
         '40003':['aborted','The account changed. Refresh and try again.']};
       if (reasons[error.code]) throw new CampusError(...reasons[error.code]);
@@ -265,7 +266,9 @@ export const db = {
             update: (ref, data) => writes.push(['update', ref, data]),
             delete: (ref) => writes.push(['delete', ref]),
           };
-          const result = await action(tx);
+          // Relational reads made by the action must share this transaction,
+          // including when a local caller enters without an outer dispatch.
+          const result = await scope.run(connection, action, tx);
           for (const [mode, ref, data] of writes) await write(connection, mode, ref, data);
           return result;
         });

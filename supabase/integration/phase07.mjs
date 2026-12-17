@@ -40,6 +40,7 @@ async function no(r, codes) {
     console.error('Private fixture expectation', 'line', line ?? 'unknown', 'HTTP', res.status);
   }
   assert.ok(codes.includes(res.status), 'Unexpected HTTP ' + res.status);
+  return res.status;
 }
 const login = (email, p = password) =>
   ok(api('/auth/v1/token?grant_type=password', { email, password: p }));
@@ -80,7 +81,45 @@ async function signup(role, label) {
   const token = await otpFor(cfg, email, since, new Set());
   return { session: await ok(verify(email, 'signup', token)), email, fields };
 }
+async function verifyGraduation({ session: student, email: studentEmail, fields }) {
+  const owner = student.user.id;
+  stage = 'Graduation review, dual mailbox verification, preserved claim and revoked prior session';
+  const personal = address('graduated');
+  await ok(edge(student, 'requestAccountReview', { kind: 'graduation', email: personal }));
+  const r = (await ok(edge(admin, 'graduationQueue'))).requests.find((r) => r.uid === owner);
+  assert.ok(r);
+  await no(edge(member, 'reviewGraduation', { id: r.id, reference: 'Test', year: '2026' }), [403]);
+  await ok(edge(admin, 'reviewGraduation', { id: r.id, reference: 'Synthetic case', year: '2026' }));
+  const since = Date.now(),
+    seen = new Set();
+  await ok(api('/auth/v1/user', { email: personal }, student.access_token, 'PUT'));
+  const oldCode = await otpFor(cfg, studentEmail, since, seen),
+    newCode = await otpFor(cfg, personal, since, seen);
+  await ok(verify(studentEmail, 'email_change', oldCode));
+  assert.equal((await ok(edge(student, 'personalProfile'))).category, 'Student');
+  await ok(verify(personal, 'email_change', newCode));
+  const graduate = await login(personal);
+  assert.equal(graduate.user.id, owner);
+  const after = await ok(edge(graduate, 'personalProfile'));
+  assert.equal(after.category, 'Alumni');
+  assert.equal(after.cmsId, fields.cmsId);
+  assert.equal(after.graduationYear, '2026');
+  const privateStatus = await no(edge(student, 'personalProfile'), [401, 403]);
+  console.log('OBSERVED old session personalProfile HTTP', privateStatus);
+  const protectedStatus = await no(edge(student, 'getHomeOverview'), [401, 403]);
+  console.log('OBSERVED old session getHomeOverview HTTP', protectedStatus);
+  const claims = await sql`select cms from campus_private.cms_claims where uid=${owner} and released_at is null`;
+  assert.deepEqual(claims.map(row => row.cms), [fields.cmsId]);
+  assert.equal((await ok(edge(graduate, 'personalProfile'))).cmsId, fields.cmsId);
+  console.log('PASSED new Alumni session reads its own profile and retains one original canonical claim');
+  passed();
+  return personal;
+}
 async function main() {
+  if (process.argv.includes('--profiles-graduation')) {
+    await verifyGraduation(await signup('Student', 'graduation'));
+    return;
+  }
   stage = 'F01/F02 mandatory academic fields and Alumni OTP isolation';
   const bad = form('Student');
   delete bad.departmentId;
@@ -224,29 +263,7 @@ async function main() {
   assert.equal((await ok(edge(student, 'personalProfile'))).cmsId, fields.cmsId);
   passed();
 
-  stage = 'Graduation review, dual mailbox verification, preserved claim and revoked prior session';
-  const personal = address('graduated');
-  await ok(edge(student, 'requestAccountReview', { kind: 'graduation', email: personal }));
-  const r = (await ok(edge(admin, 'graduationQueue'))).requests.find((r) => r.uid === owner);
-  assert.ok(r);
-  await no(edge(member, 'reviewGraduation', { id: r.id, reference: 'Test', year: '2026' }), [403]);
-  await ok(edge(admin, 'reviewGraduation', { id: r.id, reference: 'Synthetic case', year: '2026' }));
-  const since = Date.now(),
-    seen = new Set();
-  await ok(api('/auth/v1/user', { email: personal }, student.access_token, 'PUT'));
-  const oldCode = await otpFor(cfg, studentEmail, since, seen),
-    newCode = await otpFor(cfg, personal, since, seen);
-  await ok(verify(studentEmail, 'email_change', oldCode));
-  assert.equal((await ok(edge(student, 'personalProfile'))).category, 'Student');
-  await ok(verify(personal, 'email_change', newCode));
-  const graduate = await login(personal);
-  assert.equal(graduate.user.id, owner);
-  const after = await ok(edge(graduate, 'personalProfile'));
-  assert.equal(after.category, 'Alumni');
-  assert.equal(after.cmsId, fields.cmsId);
-  assert.equal(after.graduationYear, '2026');
-  await no(edge(student, 'personalProfile'), [401, 403]);
-  passed();
+  const personal = await verifyGraduation({ session: student, email: studentEmail, fields });
 
   stage = 'A07 captures use a separate case awaiting requested corrections';
   const { session: pending, email: pendingEmail } = await signup('Alumni', 'screens');

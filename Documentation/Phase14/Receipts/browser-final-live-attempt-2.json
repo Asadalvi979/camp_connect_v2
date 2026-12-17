@@ -1,0 +1,18 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14-live"
+  ],
+  "started": "2026-12-17T03:50:11.439037+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED rendered inbox 1440",
+    "PASSED rendered inbox 390",
+    "PASSED incoming browser message 3600 ms",
+    "PASSED rendered live-incoming-message 390",
+    "PASSED rendered peer-typing 390",
+    "PASSED typing expiry in browser"
+  ]
+}

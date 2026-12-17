@@ -1,0 +1,18 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-form"
+  ],
+  "start_utc": "20261214T125153Z",
+  "exit": 1,
+  "observations": [
+    "Captured structured-request",
+    "Captured required-fields",
+    "Captured submission-confirmation",
+    "FAILED browser checkpoint capture submission-confirmation AssertionError Expected values to be strictly equal:",
+    "Capture failed undefined AssertionError"
+  ],
+  "finish_utc": "20261214T125420Z"
+}

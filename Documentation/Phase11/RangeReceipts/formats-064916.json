@@ -1,0 +1,22 @@
+{
+  "start_utc": "2026-12-14T06:49:16.654325+00:00",
+  "finish_utc": "2026-12-14T06:49:37.751589+00:00",
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "academic-formats",
+    "campconnect-p03-3bc388814164176a"
+  ],
+  "exit": 0,
+  "observations": [
+    "PASSED A09 Storage and validator accepted 9999999 actual PDF bytes",
+    "PASSED A09 Storage and validator accepted 10000000 actual PDF bytes",
+    "PASSED A09 trusted intent refuses 10000001 bytes",
+    "PASSED Rejected harmless text never becomes attachable and its object is reclaimed",
+    "PASSED A28 another eligible publisher cannot associate the staged file; owner can still publish",
+    "PASSED A11 published and retrieved verified DOCX bytes",
+    "PASSED A11 published and retrieved verified PPTX bytes",
+    "PASSED A11 published and retrieved verified XLSX bytes",
+    "PASSED A11 published and retrieved verified PDF bytes"
+  ]
+}

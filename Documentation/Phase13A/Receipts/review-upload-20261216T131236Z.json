@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-661d1fc1afe26e24",
+    "p13-upload",
+    "13a-final"
+  ],
+  "started_utc": "2026-12-16T13:12:36.881061+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED selection, removal, reselection and guarded upload from the Flutter discussion",
+    "PASSED rendered p13-upload 1 captures"
+  ]
+}

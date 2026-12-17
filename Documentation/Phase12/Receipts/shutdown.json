@@ -1,0 +1,169 @@
+{
+  "time_utc": "2026-12-15T03:38:10.074755+00:00",
+  "logical_cpus": 8,
+  "memory_KiB": {
+    "MemAvailable": 4587660,
+    "SwapTotal": 4194300,
+    "SwapFree": 2766676
+  },
+  "stacks": {
+    "campconnect-p03-3bc388814164176a": {
+      "owner_lock_available": true,
+      "local_tcp": {
+        "gateway": {
+          "port": 54901,
+          "result": "ECONNREFUSED"
+        },
+        "database": {
+          "port": 54902,
+          "result": "ECONNREFUSED"
+        }
+      },
+      "cli_readiness": "unavailable",
+      "cli_owner": "unavailable",
+      "cli_service_states": {
+        "database": "unavailable",
+        "analytics": "unavailable",
+        "pgmeta": "unavailable",
+        "rest": "unavailable",
+        "auth": "unavailable",
+        "realtime": "unavailable",
+        "storage": "unavailable",
+        "functions": "unavailable",
+        "studio": "unavailable",
+        "mail": "unavailable"
+      }
+    },
+    "campconnect-p03-73af6953853f453f": {
+      "owner_lock_available": true,
+      "local_tcp": {
+        "gateway": {
+          "port": 55241,
+          "result": "ECONNREFUSED"
+        },
+        "database": {
+          "port": 55242,
+          "result": "ECONNREFUSED"
+        }
+      },
+      "cli_readiness": "unavailable",
+      "cli_owner": "unavailable",
+      "cli_service_states": {
+        "database": "unavailable",
+        "rest": "unavailable",
+        "auth": "unavailable",
+        "realtime": "unavailable",
+        "storage": "unavailable",
+        "functions": "unavailable",
+        "mail": "unavailable"
+      }
+    },
+    "campconnect-p03-9b25fcca723a32f8": {
+      "owner_lock_available": true,
+      "local_tcp": {
+        "gateway": {
+          "port": 55161,
+          "result": "ECONNREFUSED"
+        },
+        "database": {
+          "port": 55162,
+          "result": "ECONNREFUSED"
+        }
+      },
+      "cli_readiness": "unavailable",
+      "cli_owner": "unavailable",
+      "cli_service_states": {
+        "database": "unavailable",
+        "analytics": "unavailable",
+        "pgmeta": "unavailable",
+        "rest": "unavailable",
+        "auth": "unavailable",
+        "realtime": "unavailable",
+        "storage": "unavailable",
+        "functions": "unavailable",
+        "studio": "unavailable",
+        "mail": "unavailable"
+      }
+    },
+    "campconnect-p03-baebd688412c1f77": {
+      "owner_lock_available": true,
+      "local_tcp": {
+        "gateway": {
+          "port": 55201,
+          "result": "ECONNREFUSED"
+        },
+        "database": {
+          "port": 55202,
+          "result": "ECONNREFUSED"
+        }
+      },
+      "cli_readiness": "unavailable",
+      "cli_owner": "unavailable",
+      "cli_service_states": {
+        "database": "unavailable",
+        "analytics": "unavailable",
+        "pgmeta": "unavailable",
+        "rest": "unavailable",
+        "auth": "unavailable",
+        "realtime": "unavailable",
+        "storage": "unavailable",
+        "functions": "unavailable",
+        "studio": "unavailable",
+        "mail": "unavailable"
+      }
+    },
+    "campconnect-p03-bf0a7fc8128c70cd": {
+      "owner_lock_available": true,
+      "local_tcp": {
+        "gateway": {
+          "port": 55221,
+          "result": "ECONNREFUSED"
+        },
+        "database": {
+          "port": 55222,
+          "result": "ECONNREFUSED"
+        }
+      },
+      "cli_readiness": "unavailable",
+      "cli_owner": "unavailable",
+      "cli_service_states": {
+        "database": "unavailable",
+        "rest": "unavailable",
+        "auth": "unavailable",
+        "realtime": "unavailable",
+        "storage": "unavailable",
+        "functions": "unavailable",
+        "mail": "unavailable"
+      }
+    },
+    "campconnect-p03-fb30e2f3efe484ea": {
+      "owner_lock_available": true,
+      "local_tcp": {
+        "gateway": {
+          "port": 55181,
+          "result": "ECONNREFUSED"
+        },
+        "database": {
+          "port": 55182,
+          "result": "ECONNREFUSED"
+        }
+      },
+      "cli_readiness": "unavailable",
+      "cli_owner": "unavailable",
+      "cli_service_states": {
+        "database": "unavailable",
+        "analytics": "unavailable",
+        "pgmeta": "unavailable",
+        "rest": "unavailable",
+        "auth": "unavailable",
+        "realtime": "unavailable",
+        "storage": "unavailable",
+        "functions": "unavailable",
+        "studio": "unavailable",
+        "mail": "unavailable"
+      }
+    }
+  },
+  "owned_verification_processes": [],
+  "exit": 0
+}

@@ -1,0 +1,16 @@
+{
+  "command": [
+    "flutter",
+    "build",
+    "apk",
+    "--debug",
+    "--no-pub",
+    "--dart-define-from-file=.phase03/campconnect-p03-93a037aee1c6b0be/test.json"
+  ],
+  "started_utc": "2026-12-16T09:59:28.052085+00:00",
+  "exit": 0,
+  "observations": [
+    "WARNING: Restricted methods will be blocked in a future release unless native access is enabled",
+    "\u2713 Built build/app/outputs/flutter-apk/app-debug.apk"
+  ]
+}

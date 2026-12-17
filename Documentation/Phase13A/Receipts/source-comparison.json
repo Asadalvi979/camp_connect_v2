@@ -1,0 +1,26 @@
+{
+  "reference": "Documentation/Phase12D/Source.sha256",
+  "referenceManifestSha256": "caa09e9fd096b058c46dffbefda6700d4f9f055dd4f523f76e3bfd9188d84c43",
+  "currentInputs": 399,
+  "changedOrAdded": [
+    "lib/features/campus_workspace.dart",
+    "lib/features/project_fields.dart",
+    "lib/features/project_presentation.dart",
+    "lib/features/project_views.dart",
+    "lib/features/projects.dart",
+    "lib/features/registration_options.dart",
+    "supabase/functions/campus/projects.mjs",
+    "supabase/integration/phase13.mjs",
+    "test/project_refinement_test.dart",
+    "tools/phase07_ui.cjs",
+    "tools/phase13_ui.cjs"
+  ],
+  "unchangedMigrations": 29,
+  "artifactsSha256": {
+    "build/app/outputs/flutter-apk/app-debug.apk": "f9119694dc281588c33421f3b00f277e52bbe806d8b1cfbef8ec04c0cad0001e",
+    "build/linux/x64/debug/bundle/camp_connect_v2": "518a7ecfda190526ae6c83f1406f29301c5870f32edc25c8399c12c654f2c62a",
+    "build/phase13a-debug/main.dart.js": "d9f6970ecf8e80dc7c4c7b1ea1636fae96b8e79fe61a5916fde007c332d3f966",
+    "build/phase13a-verified/main.dart.js": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21"
+  },
+  "manifestSha256": "bcd935ec9d0e375717df1ab014f925a4e1f529e4bbdef5d3f64d81e441aa2c28"
+}

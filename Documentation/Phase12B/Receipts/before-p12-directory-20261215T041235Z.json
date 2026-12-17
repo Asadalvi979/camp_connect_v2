@@ -1,0 +1,20 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-directory",
+    "12b-before"
+  ],
+  "start_utc": "20261215T041235Z",
+  "exit": 0,
+  "observations": [
+    "Captured student-home",
+    "Captured mentor-directory",
+    "Captured unavailable-mentor",
+    "Captured mentor-filters",
+    "Captured mentor-profile",
+    "Captured large-text-directory"
+  ],
+  "finish_utc": "20261215T041304Z"
+}

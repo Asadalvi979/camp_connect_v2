@@ -1,7 +1,7 @@
 import {seedSyntheticCatalog,studentSelection} from './synthetic-catalog.mjs';
 import {socketJoin,otpFor} from './transport.mjs';
 import { strict as assert } from 'node:assert';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { fixtureAccount } from './synthetic-account.mjs';
 import postgres from 'postgres';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -156,10 +156,30 @@ async function main(){
   if(!process.argv.includes('--acceptance')) {
   await check('Mailpit signup, numeric OTP, invalid OTP, recovery, server refresh and logout',authFlow);
   await check('REST actor isolation for conversations, projects and applicant',async()=>{
-    for(const [collection,id] of [['conversations/p03-chat/messages','p03-message'],['projects/p03-project/messages','p03-discussion']]){
-      for(const [who,length] of [['student',1],['alumni',1],['outsider',0],['pending',0],['admin',0]]){
-        assert.ok(session[who]);assert.equal((await rows(session[who],collection,id)).length,length);
-      }
+    // FR-055 and BR-013 moved project discussion reads behind the current-
+    // membership command. Keep direct read denial and participant positives.
+    const edge=(who,action,data)=>request('/functions/v1/campus',{method:'POST',token:session[who],body:{action,data}});
+    const id=randomUUID();
+    await jsonOk(await edge('student','saveProject',{id,title:'Workspace access control',categoryId:'08000000-0000-4000-8000-000000000051',
+      description:'Check an isolated student discussion.',outcome:'A verified team discussion.',difficulty:'Beginner',skills:'Writing',roles:'Reviewer',capacity:2}));
+    const application=await jsonOk(await edge('alumni','applyToProject',{id,preferredRole:'Reviewer',skills:'Writing',experience:'Campus review',reason:'Review the discussion.'}));
+    await jsonOk(await edge('student','reviewProjectApplication',{id:application.id,revision:1,decision:'accept'}));
+    const message=await jsonOk(await edge('student','sendProjectMessage',{id,operationId:randomUUID(),content:'Private test discussion'}));
+    // FR-060/117 private messages use visible participant-specific pages.
+    const chat=await jsonOk(await edge('student','openConversation',{peerId:actors.alumni,intro:'Discuss the campus map.'}));
+    const current=await jsonOk(await edge('alumni','directHistory',{id:chat.id}));
+    if(!current.conversation.granted)await jsonOk(await edge('alumni','respondMessageRequest',{id:chat.id,requestId:current.conversation.requestId,decision:'accept'}));
+    const sent=await jsonOk(await edge('student','sendMessage',{id:chat.id,operationId:randomUUID(),content:'Synthetic private discussion'}));
+    for(const [who,length] of [['student',1],['alumni',1],['outsider',0],['pending',0],['admin',0]]){
+      assert.ok(session[who]);
+      assert.equal((await rows(session[who],'conversations/p03-chat/messages','p03-message')).length,0);
+      const dm=await edge(who,'directHistory',{id:chat.id});
+      if(length)assert.ok((await jsonOk(dm)).rows.some(m=>m.id===sent.id));
+      else {assert.equal(dm.status,403);await dm.body?.cancel();}
+      assert.equal((await rows(session[who],'projects/p03-project/messages','p03-discussion')).length,0);
+      const response=await edge(who,'projectWorkspace',{id});
+      if(length) assert.ok((await jsonOk(response)).rows.some(row=>row.id===message.id));
+      else {assert.equal(response.status,403);await response.body?.cancel();}
     }
     assert.ok([401,403].includes((await request('/rest/v1/campus_records?select=id&limit=1')).status));
   });
@@ -208,6 +228,6 @@ async function expiry(){
   const error=await result.json();
   assert.ok([400,403].includes(result.status));assert.equal(error.error_code||error.code,'otp_expired');
 }
-try{if(process.argv.includes('--expiry'))await check('expired numeric OTP after configured window',expiry);else await main();} catch(error){ console.error('FAILED integration setup',error.name);process.exitCode=1; }
+try{if(process.argv.includes('--shared-fixtures'))await check('guarded synthetic account and catalog inventory',fixtures);else if(process.argv.includes('--expiry'))await check('expired numeric OTP after configured window',expiry);else await main();} catch(error){ console.error('FAILED integration setup',error.name);process.exitCode=1; }
 finally{await sql.end();}
 if(tests.includes(false))process.exitCode=1;

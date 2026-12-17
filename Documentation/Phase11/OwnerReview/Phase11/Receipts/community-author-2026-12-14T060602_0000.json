@@ -1,0 +1,21 @@
+{
+  "command": "python3 tools/phase03.py community-author campconnect-p03-3bc388814164176a",
+  "started_utc": "2026-12-14T06:06:02+00:00",
+  "finished_utc": "2026-12-14T06:06:18+00:00",
+  "exit": 1,
+  "before": {
+    "available_MiB": 2299,
+    "swap_used_MiB": 3263,
+    "load_1m": 1.96
+  },
+  "after": {
+    "available_MiB": 1631,
+    "swap_used_MiB": 3321,
+    "load_1m": 1.75
+  },
+  "observations": [
+    "OBSERVED joined non-owner editComment edit HTTP 403",
+    "OBSERVED joined non-owner editComment delete HTTP 403",
+    "FAILED authors edit and remove their own comment and post; removed photos lose access ERR_ASSERTION  phase09.mjs:266"
+  ]
+}

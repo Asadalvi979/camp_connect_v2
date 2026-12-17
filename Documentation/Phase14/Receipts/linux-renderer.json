@@ -1,0 +1,11 @@
+{
+  "command": [
+    "python3",
+    "/tmp/camp14_poppler.py"
+  ],
+  "started": "2026-12-16T17:57:47.981422+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED Linux Poppler stdin PDF preview stream, one page, PNG dimensions 900 x 1200"
+  ]
+}

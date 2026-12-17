@@ -1,0 +1,22 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "rehearse",
+    "campconnect-p03-73af6953853f453f"
+  ],
+  "start_utc": "20261215T033248Z",
+  "exit": 0,
+  "observations": [
+    "PASSED synthetic historical baseline, migration checks and pre-cutover rollback",
+    "PASSED academic migration rollback restored all five synthetic original records",
+    "PASSED Phase 09 transactional rollback retains all twelve historic rows and removes the uncommitted projections",
+    "PASSED mentorship cutover, six historical states, exact original evidence, duplicate pair rollback and held incomplete permissions",
+    "PASSED academic reconciliation preserves exact historical metadata and closes unsafe projections",
+    "PASSED CMS reconciliation: one canonical and two noncanonical owned claims; four unresolved historical records; no guessed origins",
+    "PASSED catalog migration: seven original identifiers and labels retained; zero inferred assignments, fixtures or published records",
+    "PASSED twelve historical community records including order, replies, reaction, report, frozen receipt and unresolved private membership",
+    "PASSED committed cutover, three UUID mappings, four holds, restricted audience, nine relationship and audit records and acknowledged write retained across reconciliation"
+  ],
+  "finish_utc": "20261215T033251Z"
+}

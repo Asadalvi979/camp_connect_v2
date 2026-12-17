@@ -1,0 +1,19 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-0b85af295f6459f3",
+    "registration-alumni",
+    "12c"
+  ],
+  "started_utc": "2026-12-16T09:03:30.740652+00:00",
+  "exit": 0,
+  "observations": [
+    "Captured alumni-registration-1440",
+    "Captured alumni-registration-768",
+    "Captured alumni-registration-390",
+    "Captured alumni-completed-form",
+    "PASSED alumni submitted via live Auth; verified registration payload and email verification route 200",
+    "PASSED public catalog HTTP responses department 200, session 200, program 200, program 200, program 200, session 200, department 200, program 200, program 200, program 200"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "--test",
+    "supabase/tests/projects.test.mjs"
+  ],
+  "started_utc": "2026-12-16T04:03:15.503233+00:00",
+  "exit": 1,
+  "observations": [
+    "not ok 1 - supabase/tests/projects.test.mjs",
+    "error: 'test failed'",
+    "# pass 0",
+    "# fail 1"
+  ]
+}

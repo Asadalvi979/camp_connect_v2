@@ -1,0 +1,18 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14-live"
+  ],
+  "started": "2026-12-16T18:01:08.698923+00:00",
+  "exit": 1,
+  "observations": [
+    "PASSED rendered inbox 1440",
+    "PASSED rendered inbox 390",
+    "PASSED rendered private-conversation 390",
+    "Browser response failures []",
+    "FAILED rendered private-conversation AssertionError phase14_ui.cjs:192 [\"Omar Raza\",\"Send message\"]",
+    "Capture failed undefined AssertionError"
+  ]
+}

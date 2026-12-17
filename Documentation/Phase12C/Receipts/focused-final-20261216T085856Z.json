@@ -1,0 +1,17 @@
+{
+  "command": [
+    "flutter",
+    "test",
+    "--no-pub",
+    "--reporter",
+    "expanded",
+    "test/phase08a_cms_test.dart"
+  ],
+  "started_utc": "2026-12-16T08:58:56.805664+00:00",
+  "exit": 1,
+  "observations": [
+    "Expected: no matching candidates",
+    "Test failed. See exception logs above.",
+    "00:06 +6 -1: Some tests failed."
+  ]
+}

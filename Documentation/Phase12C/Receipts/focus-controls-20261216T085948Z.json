@@ -1,0 +1,16 @@
+{
+  "command": [
+    "flutter",
+    "test",
+    "--no-pub",
+    "--reporter",
+    "expanded",
+    "test/phase08a_cms_test.dart"
+  ],
+  "started_utc": "2026-12-16T08:59:48.586042+00:00",
+  "exit": 1,
+  "observations": [
+    "Test failed. See exception logs above.",
+    "00:07 +6 -1: Some tests failed."
+  ]
+}

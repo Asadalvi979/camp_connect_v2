@@ -1,0 +1,13 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-1f1072a8dce4be98",
+    "p13-large"
+  ],
+  "started_utc": "2026-12-16T04:55:23.078870+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED rendered p13-large 1 captures"
+  ]
+}

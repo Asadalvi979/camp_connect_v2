@@ -1,0 +1,23 @@
+{
+  "command": "python3 tools/phase03.py academic-delivery-contract campconnect-p03-3bc388814164176a",
+  "started_utc": "2026-12-14T06:09:55+00:00",
+  "finished_utc": "2026-12-14T06:10:07+00:00",
+  "exit": 1,
+  "before": {
+    "available_MiB": 2081,
+    "swap_used_MiB": 3357,
+    "load_1m": 1.69
+  },
+  "after": {
+    "available_MiB": 3501,
+    "swap_used_MiB": 3337,
+    "load_1m": 3.57
+  },
+  "observations": [
+    "OBSERVED published raw object HTTP 400 and non-academic parent HTTP 404",
+    "OBSERVED expired staging grant upload HTTP 400 with zero stored objects",
+    "OBSERVED authorized preview with 16-byte range HTTP 200 received 8192 of 8192 bytes; Content-Range present false",
+    "PASSED Authorized whole-file preview matches the current document digest",
+    "FAILED FILE_ACCESS authorized partial PDF delivery AssertionError assertion or service error phase11.mjs:74"
+  ]
+}

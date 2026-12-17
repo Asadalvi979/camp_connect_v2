@@ -1,4 +1,6 @@
-import {configureAcademicValidation,cleanupAcademic} from './academic_files.mjs';
+import {configureDirectFiles,directPdfPreview,cleanupDirectFiles} from './direct_files.mjs';
+import {configureProjectFiles,cleanupProjectFiles} from './project_files.mjs';
+import {configureAcademicValidation,cleanupAcademic,academicPdfPreview} from './academic_files.mjs';
 import {configureCommunityMedia,readStagedPostPhoto} from './community_media.mjs';
 import {configureIdentityStorage} from './account_management.mjs';
 import {downloadIdentityFile,writeIdentityFile,reclaimIdentityFiles} from './identity_storage.mjs';
@@ -8,13 +10,19 @@ import { actions } from './actions.mjs';
 import { CampusError, configureDatabase, db, dispatch } from './database.mjs';
 
 // Keep document parser initialization off account, feed and messaging requests.
-configureAcademicValidation(async (format:string) => {
+async function loadDocumentParser(format:string) {
   if(format==='pdf') {
     const parser=await import('npm:pdf-lib@1.17.1/dist/pdf-lib.min.js');
     return {pdf:parser.default??parser};
   }
   const parser=await import('npm:saxes@6.0.0');
   return {xml:parser.SaxesParser};
+}
+configureAcademicValidation(loadDocumentParser);
+configureDirectFiles(loadDocumentParser);
+configureProjectFiles(async () => {
+  const parser=await import('npm:pdf-lib@1.17.1/dist/pdf-lib.min.js');
+  return parser.default??parser;
 });
 configureCommunityMedia(readStagedPostPhoto);
 const publishableKeys = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') || '{}');
@@ -71,9 +79,22 @@ async function cleanUnusedPhotos() {
   }
 }
 
+// This GET-only command uses the same dispatch/session gate as whole-document delivery.
+const previewActions = new Map([['academicDelivery',academicPdfPreview],['directFileDelivery',directPdfPreview]]);
+const previewHeaders = {...headers,
+  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Headers': 'authorization, apikey, range, if-range',
+  'Access-Control-Expose-Headers': 'Content-Range, Accept-Ranges, Content-Length, ETag',
+  'Cache-Control': 'private, no-store',
+};
 Deno.serve(async (request) => {
+  const url = new URL(request.url);
+  const directPreview = ['/campus/direct-preview','/functions/v1/campus/direct-preview'].includes(url.pathname);
+  const preview = directPreview || ['/campus/academic-preview', '/functions/v1/campus/academic-preview'].includes(url.pathname);
+  if (preview && request.method === 'OPTIONS') return new Response(null, {status: 204, headers: previewHeaders});
+  if (preview && request.method !== 'GET') return new Response(null, {status: 405, headers: {...previewHeaders, Allow: 'GET, OPTIONS'}});
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
-  if (request.method !== 'POST') return reply({ message: 'Use POST.' }, 405);
+  if (!preview && request.method !== 'POST') return reply({ message: 'Use POST.' }, 405);
   const requestId = crypto.randomUUID();
   let boundary = 'auth';
   let command = 'unparsed';
@@ -98,7 +119,11 @@ Deno.serve(async (request) => {
     boundary = 'request';
     let payload;
     try {
-      payload = await request.json();
+      payload = preview ? {action: directPreview?'directFileDelivery':'academicDelivery', data: {
+        id: url.searchParams.get('id'), version: url.searchParams.get('version'), fileId:url.searchParams.get('version'), messageId:url.searchParams.get('messageId'),
+        purpose: url.searchParams.get('purpose') ?? 'preview',
+        range: request.headers.get('Range'), ifRange: request.headers.get('If-Range'),
+      }} : await request.json();
     } catch {
       throw new CampusError('invalid-argument', 'Invalid request.');
     }
@@ -118,10 +143,11 @@ Deno.serve(async (request) => {
       operation = payload.data.operation;
     }
     boundary = 'dispatch';
-    const result = await dispatch(actions, payload.action, {
+    const result = await dispatch(preview ? previewActions : actions, payload.action, {
       uid: user.id, sessionId:claims.session_id, email: user.email, emailConfirmed: !!user.email_confirmed_at,
     }, payload.data);
     boundary = 'post-commit';
+    if (preview) return new Response(result.bytes, {status: result.status, headers: {...previewHeaders, ...result.headers}});
     if (payload.action === 'publishPhotoPost' || (payload.action === 'submitDraft' && payload.data.kind === 'post') || payload.action === 'moderatePost' ||
       (payload.action === 'editPost' && payload.data.remove === true)) {
       EdgeRuntime.waitUntil(cleanUnusedPhotos());
@@ -130,7 +156,9 @@ Deno.serve(async (request) => {
     if (command==='validateAcademicUpload' || command==='beginAcademicUpload' || (command==='submitDraft' && payload.data.kind==='resource')) {
       EdgeRuntime.waitUntil(cleanupAcademic().catch(()=>console.warn('Academic storage cleanup deferred')));
     }
-    if (command==='academicDelivery') return new Response(result,{headers:{...headers,
+    if(command==='stageProjectFile') EdgeRuntime.waitUntil(cleanupProjectFiles().catch(()=>console.warn('Project storage cleanup deferred')));
+    if(command==='stageDirectFile') EdgeRuntime.waitUntil(cleanupDirectFiles().catch(()=>console.warn('Direct file cleanup deferred')));
+    if (['academicDelivery','projectFileDelivery','directFileDelivery'].includes(command)) return new Response(result,{headers:{...headers,
       'Content-Type':'application/octet-stream','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
     return reply(result);
   } catch (error) {

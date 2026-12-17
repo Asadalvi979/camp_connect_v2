@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-reject",
+    "12b-after"
+  ],
+  "start_utc": "20261215T084037Z",
+  "exit": 0,
+  "observations": [
+    "PASSED browser-confirmed transition Rejected",
+    "Captured rejected-request",
+    "PASSED rejection, no mentorship grant, independent conversation preserved"
+  ],
+  "finish_utc": "20261215T084102Z"
+}

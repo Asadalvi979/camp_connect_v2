@@ -1,0 +1,79 @@
+[
+  {
+    "scenario": "directory",
+    "role": "member",
+    "viewport": "1440x960",
+    "file": "directory-1440.png",
+    "buildSha256": "357a485dc257c9504e35fa4b37a50137b857d1414351cfbb1c28ba988724c2f0"
+  },
+  {
+    "scenario": "directory",
+    "role": "member",
+    "viewport": "1920x1080",
+    "file": "directory-1920.png",
+    "buildSha256": "357a485dc257c9504e35fa4b37a50137b857d1414351cfbb1c28ba988724c2f0"
+  },
+  {
+    "scenario": "directory",
+    "role": "member",
+    "viewport": "1024x900",
+    "file": "directory-1024.png",
+    "buildSha256": "357a485dc257c9504e35fa4b37a50137b857d1414351cfbb1c28ba988724c2f0"
+  },
+  {
+    "scenario": "directory",
+    "role": "member",
+    "viewport": "768x1024",
+    "file": "directory-768.png",
+    "buildSha256": "357a485dc257c9504e35fa4b37a50137b857d1414351cfbb1c28ba988724c2f0"
+  },
+  {
+    "scenario": "directory",
+    "role": "member",
+    "viewport": "390x844",
+    "file": "directory-390.png",
+    "buildSha256": "357a485dc257c9504e35fa4b37a50137b857d1414351cfbb1c28ba988724c2f0"
+  },
+  {
+    "scenario": "directory",
+    "role": "member",
+    "viewport": "360x800",
+    "file": "directory-360.png",
+    "buildSha256": "357a485dc257c9504e35fa4b37a50137b857d1414351cfbb1c28ba988724c2f0"
+  },
+  {
+    "scenario": "directory-filters",
+    "role": "member",
+    "viewport": "1440x960",
+    "file": "directory-filters-1440.png",
+    "buildSha256": "357a485dc257c9504e35fa4b37a50137b857d1414351cfbb1c28ba988724c2f0"
+  },
+  {
+    "scenario": "private-workspace",
+    "role": "member",
+    "viewport": "1440x960",
+    "file": "private-workspace-1440.png",
+    "buildSha256": "357a485dc257c9504e35fa4b37a50137b857d1414351cfbb1c28ba988724c2f0"
+  },
+  {
+    "scenario": "private-workspace",
+    "role": "member",
+    "viewport": "390x844",
+    "file": "private-workspace-390.png",
+    "buildSha256": "357a485dc257c9504e35fa4b37a50137b857d1414351cfbb1c28ba988724c2f0"
+  },
+  {
+    "scenario": "protected-attachment",
+    "role": "member",
+    "viewport": "1440x960",
+    "file": "protected-attachment-1440.png",
+    "buildSha256": "357a485dc257c9504e35fa4b37a50137b857d1414351cfbb1c28ba988724c2f0"
+  },
+  {
+    "scenario": "authorized-retrieval",
+    "role": "member",
+    "viewport": "1440x960",
+    "file": "authorized-retrieval-1440.png",
+    "buildSha256": "357a485dc257c9504e35fa4b37a50137b857d1414351cfbb1c28ba988724c2f0"
+  }
+]

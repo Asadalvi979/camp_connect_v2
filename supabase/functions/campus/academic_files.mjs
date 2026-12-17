@@ -1,5 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {CampusError,db,Timestamp} from './database.mjs';
+import {pdfRange,verifiedInterval} from './pdf_range.mjs';
 import {academicLimit,academicMime,validateAcademic} from './academic_validation.mjs';
 
 const q=(s,v=[])=>db.accountQuery(s,v);
@@ -137,6 +138,24 @@ async function currentFile(data) {
   return f;
 }
 export async function academicDelivery({data}) {return bytesFor(await currentFile(data));}
+export async function academicPdfPreview({data}) {
+  requireInput(data.purpose === 'preview');
+  const file = await currentFile(data);
+  const size = Number(file.size_bytes);
+  requireInput(Number.isSafeInteger(size) && size > 0 && size <= academicLimit);
+  const tag = '"sha256-' + file.digest + '"';
+  const range = pdfRange(data.ifRange === null || data.ifRange === tag ? data.range : null, size);
+  const headers = {'Accept-Ranges': 'bytes', 'Cache-Control': 'private, no-store',
+    'Content-Type': 'application/pdf', 'X-Content-Type-Options': 'nosniff', ETag: tag};
+  if (range.status === 416) {
+    return {status: 416, headers: {...headers, 'Content-Range': 'bytes */' + size, 'Content-Length': '0'}, bytes: null};
+  }
+  const response = await store(file.object_key, {redirect: 'error'});
+  const bytes = await verifiedInterval(response, size, file.digest, range.start, range.end, createHash('sha256'));
+  if (range.status === 206) headers['Content-Range'] = 'bytes ' + range.start + '-' + range.end + '/' + size;
+  headers['Content-Length'] = String(bytes.byteLength);
+  return {status: range.status, headers, bytes};
+}
 export async function academicFileAccess({data}) {
   const file=await currentFile(data);
   const [object]=await q("select 1 from storage.objects where bucket_id='academic-files' and name=$1",[file.object_key]);

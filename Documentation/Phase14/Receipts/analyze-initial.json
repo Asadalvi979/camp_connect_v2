@@ -1,0 +1,12 @@
+{
+  "command": [
+    "flutter",
+    "analyze",
+    "--no-pub"
+  ],
+  "started": "2026-12-16T15:28:28.988928+00:00",
+  "exit": 1,
+  "observations": [
+    "  error \u2022 The argument type 'Map<String, dynamic> Function(Map<dynamic, dynamic>)' can't be assigned to the parameter type 'Object? Function(dynamic)'.  \u2022 lib/features/direct_thread.dart:421:36 \u2022 argument_type_not_assignable"
+  ]
+}

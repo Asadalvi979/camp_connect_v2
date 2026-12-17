@@ -1,0 +1,51 @@
+[
+  {
+    "scenario": "login-360",
+    "role": "Public / Student",
+    "viewport": "360x800",
+    "file": "login-360.png",
+    "sha256": "3658f5ec5987d1ec412616b989b9ab204f0d998372c9bc6d9a2f929b7e2b8d05"
+  },
+  {
+    "scenario": "registration-360",
+    "role": "Public / Student",
+    "viewport": "360x800",
+    "file": "registration-360.png",
+    "sha256": "9a1540b86d6d5550552436a8e82e70cb67ea6b9be07b2cd90eeccd259e5cf487"
+  },
+  {
+    "scenario": "02-session-open",
+    "role": "Public / Student",
+    "viewport": "360x800",
+    "file": "02-session-open.png",
+    "sha256": "b465723010d34a4d35cf3edf6244ae293a83c58f586220189ce07c6b6c4bf934"
+  },
+  {
+    "scenario": "03-session-selected",
+    "role": "Public / Student",
+    "viewport": "360x800",
+    "file": "03-session-selected.png",
+    "sha256": "7d96f5093d2a466df48d020c2d7d9d65e6ae66884096d62d24743c7864c0bef4"
+  },
+  {
+    "scenario": "degree-open",
+    "role": "Public / Student",
+    "viewport": "360x800",
+    "file": "degree-open.png",
+    "sha256": "3732a98b14db54e18b1ca37cc29dbfe55d0905e4567591ed5b3799ada6443616"
+  },
+  {
+    "scenario": "combined-cms",
+    "role": "Public / Student",
+    "viewport": "360x800",
+    "file": "combined-cms.png",
+    "sha256": "f07d584e48453e21d774e706ba5e395d033656d880ec07cc236e36186687c8cc"
+  },
+  {
+    "scenario": "semester-open",
+    "role": "Public / Student",
+    "viewport": "360x800",
+    "file": "semester-open.png",
+    "sha256": "8ae0a29330ed1d8a69e1f71a81dac55e8b4e8ba5bed3b470190216f70a27a402"
+  }
+]

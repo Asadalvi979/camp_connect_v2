@@ -1,0 +1,13 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14-denial"
+  ],
+  "started": "2026-12-17T03:49:44.294997+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED rendered unauthorized-conversation-denial 390"
+  ]
+}

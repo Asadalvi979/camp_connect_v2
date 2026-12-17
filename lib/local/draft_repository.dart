@@ -33,7 +33,7 @@ extension DraftRepository on LocalAccount {
     'skills',
     'roles',
     'category',
-    'projectType',
+    'projectType','outcome','duration','categoryId','difficulty',
     'status',
     'capacity',
     'applicationDeadline',
@@ -69,10 +69,18 @@ extension DraftRepository on LocalAccount {
         ? _projectKeys
         : kind == 'resource'
         ? _resourceKeys
-        : null;
+        : kind == 'mentorship'
+        ? {'mentorId','mentorName','categoryId','categoryName','subject','purpose','guidance'}
+        : kind == 'directRequest' ? {'peerId','intro'}
+        : kind == 'directMessage' ? {'id','content','replyTo','files','fileNames'}
+        : kind == 'projectApplication' ? {'id','skills','preferredRole','experience','reason','portfolio','advertisedRoles','title'}
+        : kind == 'projectLifecycle' ? {'id','revision','action'}
+        : kind == 'projectDecision' ? {'id','revision','decision'}
+        : kind == 'projectMembership' ? {'id','revision','memberId'}
+        : kind == 'mentorshipDecision' ? {'id','revision','action','reason'} : null;
     if (keys == null ||
         fields.keys.any((k) => !keys.contains(k)) ||
-        (photos?.length ?? 0) > (kind == 'resource' ? 1 : 5)) {
+        (photos?.length ?? 0) > ((kind.startsWith('direct') || kind.startsWith('mentorship') || kind.startsWith('project')) ? 0 : kind == 'resource' ? 1 : 5)) {
       throw ArgumentError('Unsupported draft fields');
     }
     final payload = jsonEncode(fields);

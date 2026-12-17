@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-661d1fc1afe26e24",
+    "p13-member",
+    "13a-final"
+  ],
+  "started_utc": "2026-12-16T14:35:08.404413+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED protected file retrieved through Flutter; SHA-256 matches original PDF",
+    "PASSED rendered p13-member 11 captures"
+  ]
+}

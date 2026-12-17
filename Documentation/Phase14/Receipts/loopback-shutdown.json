@@ -1,0 +1,36 @@
+{
+  "checked_utc": "2026-12-17T04:04:55.057420+00:00",
+  "name": "campconnect-p03-c967016c8592db46",
+  "owner_lock_available": true,
+  "ports": {
+    "gateway": {
+      "port": 55421,
+      "result": "ECONNREFUSED"
+    },
+    "database": {
+      "port": 55422,
+      "result": "ECONNREFUSED"
+    },
+    "mail": {
+      "port": 25751,
+      "result": "ECONNREFUSED"
+    }
+  },
+  "cli_owner": "unavailable",
+  "states": {
+    "database": "unavailable",
+    "rest": "unavailable",
+    "auth": "unavailable",
+    "realtime": "unavailable",
+    "storage": "unavailable",
+    "functions": "unavailable",
+    "mail": "unavailable"
+  },
+  "endpoints": 0,
+  "owned_processes": [],
+  "memory_KiB": [
+    "MemAvailable:    4917464 kB",
+    "SwapFree:        2729492 kB"
+  ],
+  "exit": 0
+}

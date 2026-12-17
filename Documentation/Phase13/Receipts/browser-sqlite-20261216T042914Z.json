@@ -1,0 +1,9 @@
+{
+  "command": [
+    "node",
+    "tools/phase05_browser.mjs"
+  ],
+  "started_utc": "2026-12-16T04:29:14.190653+00:00",
+  "exit": 1,
+  "observations": []
+}

@@ -85,3 +85,25 @@ The production member shell mounts CampusFeed. PostgreSQL projects ordered recor
 ## Phase 11 · Managed academic resources
 
 Flutter stores an incomplete F05 and its file in the account-scoped draft store. The existing draft operation identifies a private upload intent. The member writes once to the generated stage. The campus broker validates bytes and attaches the version in the same serializable publication transaction as the member-facing projection and receipt. The same shared refresh coordinator reloads current library results. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)
+
+## Phase 11D · Academic PDF ranges
+
+Flutter Web owns the authenticated transport and gives the bundled PDF.js iframe a per-viewer message port bound to one resource and immutable version. Each range passes through the existing live Auth and transactional account gate. The broker hashes the full bounded upstream stream and sends the requested interval. The whole-document POST path supports existing download and export callers. [Delivery architecture](Phase11/Range_Delivery.md)
+
+## Phase 12 mentorship
+
+The Edge handler runs request creation, decisions, history, the participant read projection and inbox events in the existing serializable transaction. PostgreSQL owns relationship state. CampusPages and authorizedSnapshots reconcile after private invalidations, foreground recovery and explicit refresh. Flutter uses the existing identity-gated Navigator and DraftEditor.
+
+## Phase 12B · 15 December 2026
+
+AuthShell composes branding, breakpoint selection and scrolling. The existing entry controller owns credentials, validation, the session check and trusted routing. DraftEditor exposes the confirmed entity ID after device reconciliation. Mentor controls consume the trusted viewer projection and recheck eligibility before opening F08. [Contract](Phase12B/Mentorship_Policy.md)
+
+## Phase 13 project collaboration
+
+The Flutter project screens use the existing CampusShell, campusAction, authorization refresh coordinator and account-scoped DraftEditor. The Edge project commands resolve the current Auth session and run inside the existing PostgreSQL transaction boundary. Home, search and profiles consume a restricted listing. Team discussions and applications use separate participant-scoped reads. A committed event can trigger a refresh, while each read independently checks authorization.
+
+[Project acceptance matrix](Phase13/Project_Acceptance.md) · [Completion report](CampConnect_Phase_13_Completion_Report.md)
+
+## Phase 14 · Private messaging
+
+The live Auth entry and serializable command transaction authorize direct requests, pair membership, durable grants, session-scoped fetch acknowledgements and private attachment access. Statement results come from relational state. Personal broadcasts invalidate views. SQLite stores unsent owner-authored content and a frozen operation for retry. [Messaging and recovery](Phase14/Messaging_Acceptance.md)

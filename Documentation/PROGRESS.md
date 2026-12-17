@@ -1,6 +1,22 @@
 # Phase progress and review queue
 
-**13 December 2026 · Release held · Phase 11 local verification**
+## Phase 14 engineering checkpoint · 17 December 2026
+
+All 155 Flutter tests, 45 embedded backend tests, 14 browser SQLite scenarios and two architecture checks passed locally. 15 independent messaging groups passed across the full and focused service runs. The latest browser results were 17 passed and 0 failed. The owner-review archive indexes 49 distinct final-build screenshots. The owner decision is pending. [Owner report](CampConnect_Phase_14_Completion_Report.md) · [Verification](Phase14/Verification.md)
+
+## Phase 13 acceptance and Phase 14 authorization · 16 December 2026
+
+The owner approved local acceptance of Phase 13 and 13A and authorized Phase 14 private messaging. Main-roadmap acceptance stands at **14/20 (70%)**. Phase 17 refinements and existing release blockers remain open. [Owner checkpoint](Phase13/Final_Acceptance.md)
+
+## Historical owner checkpoint · 16 December 2026
+
+**13 of 20 main phases accepted (65%).** Phases 00–12 count once each. The owner approved qualified local acceptance of Phase 12, including 12A through 12D. The complete Phase 13 implementation awaits final owner review. Phase 14 is on hold pending explicit authorization.
+
+The latest local baseline is 149 Flutter tests, 41 backend tests, two architecture gates, three successful platform debug builds (Android, Linux and Web) and 29 migrations. The concurrent signup HTTP 500, CMS enumeration protection and all existing production blockers remain open. [Final acceptance](Phase12/Final_Acceptance.md) · [Verification](Phase12D/Verification.md) · [Risk register](RISKS.md#phase-12-production-release-blockers)
+
+## Historical progress snapshots
+
+**14 December 2026 · Release held · Phase 11D owner review**
 
 | Phase | State | Evidence / next gate |
 |---|---|---|
@@ -67,3 +83,53 @@ Phase 10 is ready for local owner review. Static analysis was clean, 126 Flutter
 ## Phase 11 · Managed academic resources
 
 Phase 11 implementation and independent verification are recorded in the linked report. The release remains held. The current phase supersedes the Phase 10 follow-up proposing a later academic-file implementation. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)
+
+Phase 11B passed full academic formats, expired-stage handling, concurrent resource edits, unauthorized restore denial, independent community access, draft receipts and Realtime recovery. All 131 Flutter tests passed with clean analysis, and 17 feed/search groups passed after correcting an epoch-bound test fixture. Local release remains held pending the outstanding gates. [Phase 11B ledger](Phase11/Verification.md)
+
+## Phase 11C · Owner review
+
+Graduation revocation, the complete structured CMS regression and community author removal passed locally. The owner package contains 57 refined screenshots. The academic whole-file path is ready for qualified owner review. PDF range delivery and production release remain open. [Final acceptance](Phase11/Final_Acceptance.md)
+
+## Phase 11D · Academic PDF acceptance evidence
+
+The focused local checkpoint adds authorized partial PDF delivery and actual Web viewer integration. The 57-image Phase 11B review archive remains intact. The source, fresh receipts and new targeted screenshots are listed in the verification ledger. The owner decision gate remains open. [Range verification](Phase11/Range_Verification.md)
+
+## Phase 12 owner authorization
+
+"Approve local academic-file acceptance and proceed with Phase 12. Preserve global R2, upstream range efficiency, hosted reliability, native-device qualification and all existing production release blockers."
+
+The owner accepted Phase 11D local academic A09, A10, A11 and A28. The historical range failure and all deployment qualifications remain recorded.
+
+## Phase 12A local verification
+
+Recommend Phase 12 local acceptance for project-owner approval. [Final report and per-check results](Phase12/Final_Acceptance.md#current-disposition)
+
+## Phase 12B · 15 December 2026
+
+Phase 12B is ready for local owner review. All 14 mentorship and seven authentication/registration browser groups passed, including the repaired F08 receipt recovery, enlarged directory navigation and biography account switch. Flutter analysis, 140 Flutter tests and the Android, Linux and Web debug builds passed. The named disposable stack shut down with both ports closed and its lock available. [Completion report](Phase12B/Completion_Report.md) · [Command ledger](Phase12B/Verification.md) · [Owner archive](Phase12B/CampConnect_Phase12B_OwnerReview.zip)
+
+## Phase 12B.1 · Owner visual-review checkpoint
+
+The earlier authentication recommendation was returned for correction. The stock photograph has been removed, the public catalog has bounded loading and Retry, and the combined CMS field derives its prefix and department from approved catalog selections. Owner visual approval remains pending. [Corrected screens and results](Phase12B/Owner_Correction/Visual_Review.md)
+
+### Registration email verification
+
+S03 now shows the masked registration address, six code slots, expiry, resend and a return action. The code from the disposable Mailpit inbox was accepted through the Flutter UI. The local invalid-code and recovery checks also passed. Real inbox delivery requires a configured and verified hosted Brevo sender. [Review and local inbox instructions](Phase12B/Email_Verification/README.md)
+
+## Phase 13 project collaboration
+
+The Phase 13 implementation and receipts are recorded in the project collaboration report. The guarded real-service run exercised publication recovery, independent applicant accounts, one-seat contention, private PNG/JPEG/PDF byte delivery, removal and revoked sessions. Earlier frontend and fixture failures remain in the verification ledger. The final runs passed 147 Flutter tests, 41 embedded backend tests, all 11 project browser groups and the clean and historical migration rehearsals. The evidence package is ready for project-owner review.
+
+[Project acceptance matrix](Phase13/Project_Acceptance.md) · [Completion report](CampConnect_Phase_13_Completion_Report.md)
+
+## Phase 12C registration dropdowns
+
+The registration screen now uses compact, anchored catalog menus for both roles. All 149 Flutter tests and the Android, Linux and Web debug builds passed. Chromium verified both roles and the four requested viewports. The next decision is the owner’s visual acceptance. [Verification](Phase12C/Verification.md)
+
+## Phase 12D registration acceptance · 16 December 2026
+
+A committed CMS ID now receives HTTP 409 on public signup. A simultaneous first claim can still receive a provider HTTP 500 on the losing request. Independent database checks found one owner and no account or reservation for that applicant. The owner review is qualified by this response-code limitation. [Completion report](Phase12D/Completion_Report.md) · [Verification](Phase12D/Verification.md)
+
+## Phase 13A · Project collaboration owner review
+
+The local project UI refinement covers discovery, F04/F09, applicant decisions and participant discussion. The review package records current-source checks and their limitations. Phase 13 awaits the owner’s visual decision. Main-roadmap acceptance stands at **13/20 (65%)**. [Owner review](Phase13A/Completion_Report.md)

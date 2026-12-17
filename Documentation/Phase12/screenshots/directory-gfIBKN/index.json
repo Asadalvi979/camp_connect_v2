@@ -1,0 +1,86 @@
+[
+  {
+    "scenario": "student-home",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "student-home-1440.png"
+  },
+  {
+    "scenario": "mentor-directory",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "mentor-directory-1440.png"
+  },
+  {
+    "scenario": "mentor-directory",
+    "role": "student",
+    "viewport": "320×780",
+    "file": "mentor-directory-320.png"
+  },
+  {
+    "scenario": "mentor-directory",
+    "role": "student",
+    "viewport": "360×800",
+    "file": "mentor-directory-360.png"
+  },
+  {
+    "scenario": "mentor-directory",
+    "role": "student",
+    "viewport": "390×844",
+    "file": "mentor-directory-390.png"
+  },
+  {
+    "scenario": "mentor-directory",
+    "role": "student",
+    "viewport": "768×1024",
+    "file": "mentor-directory-768.png"
+  },
+  {
+    "scenario": "unavailable-mentor",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "unavailable-mentor-1440.png"
+  },
+  {
+    "scenario": "unavailable-mentor",
+    "role": "student",
+    "viewport": "390×844",
+    "file": "unavailable-mentor-390.png"
+  },
+  {
+    "scenario": "mentor-filters",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "mentor-filters-1440.png"
+  },
+  {
+    "scenario": "mentor-filters",
+    "role": "student",
+    "viewport": "390×844",
+    "file": "mentor-filters-390.png"
+  },
+  {
+    "scenario": "mentor-profile",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "mentor-profile-1440.png"
+  },
+  {
+    "scenario": "mentor-profile",
+    "role": "student",
+    "viewport": "390×844",
+    "file": "mentor-profile-390.png"
+  },
+  {
+    "scenario": "large-text-directory",
+    "role": "student",
+    "viewport": "390×844",
+    "file": "large-text-directory-390.png"
+  },
+  {
+    "scenario": "large-text-directory",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "large-text-directory-1440.png"
+  }
+]

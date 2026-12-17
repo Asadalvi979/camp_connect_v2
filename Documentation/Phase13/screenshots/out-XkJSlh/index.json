@@ -1,0 +1,65 @@
+[
+  {
+    "scenario": "directory",
+    "role": "out",
+    "viewport": "1440x960",
+    "file": "directory-1440.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "directory",
+    "role": "out",
+    "viewport": "800x1000",
+    "file": "directory-800.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "directory",
+    "role": "out",
+    "viewport": "390x844",
+    "file": "directory-390.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "directory-filters",
+    "role": "out",
+    "viewport": "1440x960",
+    "file": "directory-filters-1440.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "project-detail",
+    "role": "out",
+    "viewport": "1440x960",
+    "file": "project-detail-1440.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "project-detail",
+    "role": "out",
+    "viewport": "390x844",
+    "file": "project-detail-390.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "application-form",
+    "role": "out",
+    "viewport": "1440x960",
+    "file": "application-form-1440.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "application-form",
+    "role": "out",
+    "viewport": "390x844",
+    "file": "application-form-390.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "pending-application",
+    "role": "out",
+    "viewport": "1440x960",
+    "file": "pending-application-1440.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  }
+]

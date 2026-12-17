@@ -1,0 +1,9 @@
+{
+  "captured_web_bundle_sha256": "cf06a200abc126136821056d46d691a40783a9eeb9b85fdc8c7dfc4e1cdfa4d4",
+  "locally_built_artifacts": {
+    "build/phase12c-web/main.dart.js": "cf06a200abc126136821056d46d691a40783a9eeb9b85fdc8c7dfc4e1cdfa4d4",
+    "build/phase12c-debug/main.dart.js": "d0f93b41c973a29749c5a9fe46230142371fa02adfc5d241313865ee20a910b2",
+    "build/app/outputs/flutter-apk/app-debug.apk": "c5a17058b5cb2b1abd79c52e21969326401f672745f87fc64b2ef3a3d59cfe8c",
+    "build/linux/x64/debug/bundle/camp_connect_v2": "518a7ecfda190526ae6c83f1406f29301c5870f32edc25c8399c12c654f2c62a"
+  }
+}

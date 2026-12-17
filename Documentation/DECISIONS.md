@@ -1,5 +1,15 @@
 # Decision register
 
+## Phase 13 acceptance and Phase 14 authorization · 16 December 2026
+
+The owner approved local acceptance of Phase 13 and 13A and authorized Phase 14 private messaging. Main-roadmap acceptance stands at **14/20 (70%)**. Phase 17 refinements and existing release blockers remain open. [Owner checkpoint](Phase13/Final_Acceptance.md)
+
+## 16 December 2026 · Project-owner decision on Phase 12
+
+> Approve qualified local acceptance of Phase 12. Preserve concurrent signup HTTP 500, CMS enumeration protection and all existing production release blockers. Keep Phase 14 on hold pending explicit authorization.
+
+The project owner accepted Phase 12 and refinements 12A, 12B (including 12B.1), 12C and 12D for local use. This brings main roadmap progression to **13 of 20 phases accepted (65%)**, counting phases 00–12 once each. The complete Phase 13 implementation awaits final owner review. [Final acceptance](Phase12/Final_Acceptance.md) · [Mandatory production blockers](RISKS.md#phase-12-production-release-blockers)
+
 ## 12 December 2026 · Academic Journal approved for production integration
 
 The project owner selected the refined Academic Journal system and authorized Phase 06B, including the ordered, manually navigated Instagram-style post carousel. Adopt the light palette, two font families, original-proportion crest, five mobile destinations, intermediate rail, wide sidebar, focused project page and responsive post editor. The decision supersedes the historical candidate reviews below. University crest authorization, release devices and formal institutional sign-off remain open. Existing state management, Navigator, Auth, Storage, SQLite and publication receipts continue to own their respective contracts. No new dependency or schema transition. [Integration and qualifications](CampConnect_Phase_06B_Completion_Report.md)
@@ -154,3 +164,64 @@ Use a provisional 20 visible items per page and one lookahead row, with a bounde
 ## Phase 11 · Managed academic resources
 
 Phase 11 uses the existing decimal file limit of 10,000,000 bytes. One generated private object remains immutable from staging to publication. A trusted database association controls delivery. A new file replaces the pointer atomically. Office documents use download/export. Web PDF preview uses locally shipped Mozilla PDF.js 5.6.205. Structural validation uses pinned pdf-lib and saxes, native bounded ZIP inflation and an explicit conservative PDF subset. Institutional scanning, retention and hosted qualification remain owner decisions. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)
+
+## Phase 11C · Owner decision pending
+
+Recommendation only. Accept the three verified local regressions and the academic whole-file flows as a bounded engineering result. Keep authorized PDF ranges, other file classes and production release open. The owner has not approved a range-contract exception, full Phase 11 acceptance or Phase 12. [Final acceptance](Phase11/Final_Acceptance.md)
+
+## Phase 11D · Owner-selected local PDF transport
+
+The owner chose authenticated PDF range delivery before Mentorship. This adds a dedicated GET to the existing campus broker, binds the viewer to one immutable version, and preserves the existing SHA-256 verification using bounded upstream reads. The existing relational model and dependency locks suffice. Full-file cost per range remains a deployment qualification item. Owner sign-off on the final local evidence is pending. [Transport rationale](Phase11/Range_Delivery.md)
+
+## Phase 12 owner authorization
+
+"Approve local academic-file acceptance and proceed with Phase 12. Preserve global R2, upstream range efficiency, hosted reliability, native-device qualification and all existing production release blockers."
+
+The owner accepted Phase 11D local academic A09, A10, A11 and A28. The historical range failure and all deployment qualifications remain recorded.
+
+Phase 12A keeps one participant-only relationship detail as the destination for both directory and profile actions. A viewer's existing Pending or Accepted pair determines the action even while the Alumni pauses new requests. The existing configurable Student pending cap and pair rejection cooldown remain local qualification values. Production policy sign-off is outstanding. [Mentorship contract](Phase12/Mentorship_Acceptance.md#current-policy-and-participant-actions)
+
+Phase 12A uses a forward restrictive policy on private mentorship SELECTs to require a live Auth session as well as participant authorization. [Phase 12A evidence](Phase12/Final_Acceptance.md)
+
+## Phase 12B · 15 December 2026
+
+The owner approved FR-098 at three simultaneous Pending per Student and a duration-based three-day rejection cooldown per pair. Only a rejection starts this cooldown. Keep 200/2,000/2,000 and unlimited Accepted capacity. SRS FR-004 and S01 specify the existing email/password entry for registered members including provisioned Admin. FR-002 requires numeric email OTP for registration. [Controlled amendment](Phase12B/Mentorship_Policy.md)
+
+## Phase 12B.1 · Owner presentation amendment
+
+The owner rejected the stock photograph and the earlier Login and Registration presentation. The owner approved session, degree and one prefixed CMS entry control for S02/F01/F02. The degree supplies the required managed department. FR-004 email/password sign-in, email verification, the registrar’s catalog and PostgreSQL claim ownership continue to govern. [CMS-01a and authority](Phase12B/Owner_Correction/CMS_Presentation_Amendment.md)
+
+## Registration email verification
+
+S03 follows the owner’s six-box reference with one editable, pasteable numeric code and a masked destination. The app shows a countdown when it knows the send time. FR-002 selects Supabase Auth and Brevo SMTP for real email. Local verification uses the disposable Mailpit inbox. [Delivery and UI evidence](Phase12B/Email_Verification/README.md)
+
+## Phase 13 workspace attachments
+
+On 15 December 2026 the owner approved one PDF, JPEG or PNG per private project message, with a maximum file size of 5 MB (5,000,000 bytes). This settles those OI-08 values for this class. File validation, current participant access and R2 qualification remain acceptance obligations. [Project acceptance](Phase13/Project_Acceptance.md)
+
+The project cutover retains legacy project identifiers as text so that existing links and case evidence remain resolvable. New creation uses the operation UUID. Membership, application and file relationships use checked foreign keys and current-session commands. The public document projection serves approved listing fields to existing consumers. This choice preserves the original identifiers without inferring access from a historical roster. [Reconciliation evidence](Phase13/Project_Acceptance.md)
+
+## Phase 12C registration dropdowns
+
+The owner requires S02 catalog options to open directly beneath their own field with the registration form visible. F01 and F02 retain the three-control CMS presentation and trusted registration rules. Selecting a degree supplies its parent department. [Presentation and verification](Phase12C/Completion_Report.md)
+
+## Phase 12D · CMS rejection at signup
+
+Engineering disposition at handoff, subsequently accepted for local use on 16 December. Use the Supabase before-user-created hook for a neutral signup rejection. PostgreSQL remains responsible for committing the claim and Auth identity together. A public availability endpoint would disclose registration state, and a separate pre-signup reservation could hold a CMS ID after a failed signup. [Decision and remaining race](Phase12D/Completion_Report.md)
+
+## Phase 13A · Presentation and pending owner decision
+
+Reuse the approved anchored managed selector for project category and preserve the canonical F04/F09 values when editing chips. The guarded workspace projects the authorized title and a viewer-relative authorship flag to support the new header and message layout. This records the engineering implementation. Final project-owner visual approval is pending. [Visual review](Phase13A/Visual_Review.md)
+
+## Private messaging policy · 16 December 2026
+
+The owner approved ten outgoing pending requests, one pending introduction per canonical pair, voluntary withdrawal without cooldown, and a 72-hour cooldown for the rejecting recipient and original sender. Accepted, rejected and withdrawn requests leave the pending count. The server denies global sender deletion at exactly 24 hours. FR-104 and FR-117 apply independently of mentorship limits.
+
+For FR-061/OI-08 the owner approved up to five JPG/JPEG, PNG, PDF, DOCX, PPTX or XLSX attachments, 2,000,000 bytes each, 25,000,000 bytes combined and 24-hour staging. Five maximum-size files total 10,000,000 bytes. Attachment-only messages require a granted, unblocked conversation. Images and PDFs permit authenticated preview. Office documents permit download. Introductory requests are text only. Malware scanning, R2 and hosted qualification remain release gates.
+
+
+Direct PDF preview reuses the existing authenticated Web viewer. Android uses the platform PdfRenderer. The Linux desktop renderer calls the installed Poppler pdfinfo and pdftoppm executables with fixed arguments, private bytes on standard input and bounded raster dimensions. Linux packaging must include those utilities for preview. Native page changes check current entitlement and digest again. Other native targets retain authorized export pending platform qualification.
+
+## Phase 14 implementation decisions
+
+Private messages use the existing trusted command, personal Broadcast and SQLite draft mechanisms. The normalized direct-message tables preserve historical identifiers and hold ambiguous source pairs for operator review. The strict global-deletion deadline uses one server-side predicate for the action and its UI entitlement. The sender can still hide a message from their own history after the deadline. The optional report excerpt defaults to excluded. The owner’s approved limits apply only to direct messaging. [Messaging contract](Phase14/Messaging_Acceptance.md) · [Files](Phase14/Message_File_Acceptance.md)

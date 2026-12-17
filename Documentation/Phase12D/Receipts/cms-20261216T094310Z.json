@@ -1,0 +1,18 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "cms",
+    "campconnect-p03-93a037aee1c6b0be"
+  ],
+  "started_utc": "2026-12-16T09:43:10.695141+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED loopback CORS preflight HTTP 200 and anonymous department, program and session projections contained only permitted fields",
+    "PASSED invalid signup metadata rolls back Auth identity and reservation",
+    "PASSED concurrent case variants yield one Auth UUID, one claim, numeric OTP and idempotent retry",
+    "PASSED confirmed Alumni duplicate returned HTTP 409, retained the original Student owner and disclosed no owner identity",
+    "PASSED duplicate across roles denied; archived cohort with same number preserves Alumni review and isolation",
+    "PASSED academic correction and semester progression retain the original claim; legacy account signs in"
+  ]
+}

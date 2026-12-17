@@ -1,0 +1,134 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Project collaboration lifecycle",
+    "output": "Project_Lifecycle.html",
+    "animation": "trace",
+    "quality_profile": "standard"
+  },
+  "mainPath": [
+    "open",
+    "full",
+    "work",
+    "done"
+  ],
+  "states": [
+    {
+      "id": "open",
+      "type": "start",
+      "label": "Open",
+      "sublabel": "Check admissions and deadline"
+    },
+    {
+      "id": "full",
+      "type": "waiting",
+      "label": "Team Full",
+      "sublabel": "Every seat is occupied"
+    },
+    {
+      "id": "work",
+      "type": "active",
+      "label": "In Progress",
+      "sublabel": "Recruitment closed"
+    },
+    {
+      "id": "done",
+      "type": "success",
+      "label": "Completed",
+      "sublabel": "Read-only history"
+    },
+    {
+      "id": "cancel",
+      "type": "failure",
+      "label": "Cancelled",
+      "sublabel": "Read-only history"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "open-full",
+      "from": "open",
+      "to": "full",
+      "label": "Last seat filled"
+    },
+    {
+      "id": "full-open",
+      "from": "full",
+      "to": "open",
+      "label": "Seat available"
+    },
+    {
+      "id": "full-work",
+      "from": "full",
+      "to": "work",
+      "label": "Creator starts"
+    },
+    {
+      "id": "open-work",
+      "from": "open",
+      "to": "work",
+      "label": "Creator starts"
+    },
+    {
+      "id": "work-open",
+      "from": "work",
+      "to": "open",
+      "label": "Explicit reopen"
+    },
+    {
+      "id": "work-done",
+      "from": "work",
+      "to": "done",
+      "label": "Complete"
+    },
+    {
+      "id": "open-done",
+      "from": "open",
+      "to": "done",
+      "label": "Complete"
+    },
+    {
+      "id": "full-done",
+      "from": "full",
+      "to": "done",
+      "label": "Complete"
+    },
+    {
+      "id": "open-cancel",
+      "from": "open",
+      "to": "cancel",
+      "label": "Cancel"
+    },
+    {
+      "id": "full-cancel",
+      "from": "full",
+      "to": "cancel",
+      "label": "Cancel"
+    },
+    {
+      "id": "work-cancel",
+      "from": "work",
+      "to": "cancel",
+      "label": "Cancel"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Seat allocation",
+      "items": [
+        "A one-person project starts Team Full.",
+        "A freed seat requires explicit reopening of admissions."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Terminal states",
+      "items": [
+        "The active creator can complete or cancel an ongoing project.",
+        "A current participant may read historical discussion."
+      ]
+    }
+  ]
+}

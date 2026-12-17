@@ -1,3 +1,4 @@
+import {listMentors} from './mentorship.mjs';
 import {allowed} from './community_governance.mjs';
 import { CampusError, db, Timestamp } from './database.mjs';
 
@@ -57,8 +58,8 @@ export async function getRecommendations(r) {
       'Pending',
       'Accepted',
     ]).get(),
-    db.collection('conversations').where('participants', 'array-contains', uid).get(),
-    db.collection('projectApplications').where('applicantId', '==', uid).get(),
+    db.accountQuery('select peer from campus_private.direct_access where viewer=$1 and blocked',[uid]),
+    db.accountQuery('select project_id from campus_private.project_applications where applicant=$1 union select project_id from campus_private.project_members where member=$1 and ended_ms is null',[uid]),
   ]);
   const p = prefs.data() || {},
     interests = p.interests || [],
@@ -68,11 +69,9 @@ export async function getRecommendations(r) {
     joined = new Set(memberships.docs.map((d) => d.id)),
     requested = new Set(requests.docs.map((d) => d.data().mentorId));
   const blocked = new Set(
-      conversations.docs.filter((d) => Object.values(d.data().blockedBy || {}).some(Boolean)).flatMap((d) =>
-        d.data().participants.filter((p) => p !== uid)
-      ),
+      conversations.map(row=>row.peer),
     ),
-    applied = new Set(applications.docs.map((d) => d.data().projectId));
+    applied = new Set(applications.map((d) => d.project_id));
   const skills = String(a.skills || '').split(',').map((s) => s.trim()).filter(Boolean),
     program = norm(String(a.cmsId || '').split('-')[1]);
   const unavailable = [], candidates = [];
@@ -152,13 +151,13 @@ export async function getRecommendations(r) {
         const v = d.data();
         if (
           v.status !== 'Open' || !Number.isInteger(v.capacity) || applied.has(d.id) || v.ownerId === uid ||
-          (v.members || []).includes(uid) || (v.members || []).length >= v.capacity ||
+          v.admissions!==true || v.memberCount >= v.capacity ||
           v.applicationDeadline?.toMillis() <= Date.now()
         ) continue;
         add('project', d.id, v, {
           title: v.title,
           subtitle: String(v.description || '').slice(0, 180),
-          label: v.projectType || 'Project',
+          label: v.category || 'Project',
         });
       }
     }),
@@ -176,48 +175,10 @@ export async function getRecommendations(r) {
     }),
     section('mentor', async () => {
       if (a.category !== 'Student') return;
-      const q = await db.collection('accounts').where('status', '==', 'Active').where('category', 'in', [
-        'Alumni',
-      ]).limit(40).get();
-      // Bound concurrent count queries; eligibility and ranking stay unchanged.
-      for (let offset = 0; offset < q.docs.length; offset += 8) {
-        await Promise.all(
-          q.docs.slice(offset, offset + 8).map(async (d) => {
-            const v = d.data();
-            if (
-              d.id === uid || blocked.has(d.id) || v.mentorshipAvailable === false || requested.has(d.id)
-            ) return;
-            const active = (await db.collection('mentorshipRequests').where('mentorId', '==', d.id).where(
-              'status',
-              '==',
-              'Accepted',
-            ).count().get()).data().count;
-            if (active >= (v.mentorshipCapacity ?? 5)) return;
-            const mentor = {
-              id: d.id,
-              name: v.name,
-              category: v.category,
-              department: v.department || '',
-              skills: v.skills || '',
-              bio: v.bio || '',
-              jobTitle: v.jobTitle || '',
-              company: v.company || '',
-              help: v.mentorshipHelp || '',
-              timings: v.mentorshipTimings || '',
-              languages: v.mentorshipLanguages || '',
-              mode: v.mentorshipMode || 'Flexible',
-              available: true,
-              activeMentees: active,
-              capacity: v.mentorshipCapacity ?? 5,
-            };
-            add('mentor', d.id, v, {
-              title: v.name,
-              subtitle: v.mentorshipHelp || v.skills || v.department || '',
-              label: v.category,
-              mentor,
-            });
-          }),
-        );
+      const {mentors} = await listMentors({auth:r.auth,data:{availableOnly:true,limit:40}});
+      for (const mentor of mentors) {
+        if (!mentor.canRequest || requested.has(mentor.id) || blocked.has(mentor.id)) continue;
+        add('mentor', mentor.id, mentor, {title:mentor.name,subtitle:mentor.skills || mentor.department,label:'Alumni',mentor});
       }
     }),
   ]);

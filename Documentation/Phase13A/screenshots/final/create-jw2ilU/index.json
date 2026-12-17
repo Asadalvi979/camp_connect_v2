@@ -1,0 +1,58 @@
+[
+  {
+    "scenario": "creation-form",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "creation-form-1440.png",
+    "buildSha256": "f19e1e1d8148b8c2bf6c6e50a3338bf8f47806013b08a823e7057a1c1d34a0d4"
+  },
+  {
+    "scenario": "creation-form",
+    "role": "owner",
+    "viewport": "800x1000",
+    "file": "creation-form-800.png",
+    "buildSha256": "f19e1e1d8148b8c2bf6c6e50a3338bf8f47806013b08a823e7057a1c1d34a0d4"
+  },
+  {
+    "scenario": "creation-form",
+    "role": "owner",
+    "viewport": "390x844",
+    "file": "creation-form-390.png",
+    "buildSha256": "f19e1e1d8148b8c2bf6c6e50a3338bf8f47806013b08a823e7057a1c1d34a0d4"
+  },
+  {
+    "scenario": "required-validation",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "required-validation-1440.png",
+    "buildSha256": "f19e1e1d8148b8c2bf6c6e50a3338bf8f47806013b08a823e7057a1c1d34a0d4"
+  },
+  {
+    "scenario": "managed-category",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "managed-category-1440.png",
+    "buildSha256": "f19e1e1d8148b8c2bf6c6e50a3338bf8f47806013b08a823e7057a1c1d34a0d4"
+  },
+  {
+    "scenario": "skills-and-roles",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "skills-and-roles-1440.png",
+    "buildSha256": "f19e1e1d8148b8c2bf6c6e50a3338bf8f47806013b08a823e7057a1c1d34a0d4"
+  },
+  {
+    "scenario": "publication-preview",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "publication-preview-1440.png",
+    "buildSha256": "f19e1e1d8148b8c2bf6c6e50a3338bf8f47806013b08a823e7057a1c1d34a0d4"
+  },
+  {
+    "scenario": "confirmed-publication",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "confirmed-publication-1440.png",
+    "buildSha256": "f19e1e1d8148b8c2bf6c6e50a3338bf8f47806013b08a823e7057a1c1d34a0d4"
+  }
+]

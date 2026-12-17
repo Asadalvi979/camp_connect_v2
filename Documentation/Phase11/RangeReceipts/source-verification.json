@@ -1,0 +1,37 @@
+{
+  "phase11c_manifest_sha256": "ccef6d24b22ad85e7d23aee2476e24fcc582fcb816c392d794d9fcd24dbfe44c",
+  "final_manifest_sha256": "845fc4de29e5e6e1890396e74472f08eac23d49772b80aed18276393c0218b71",
+  "phase11c_entries": 360,
+  "final_entries": 366,
+  "new_paths": [
+    "supabase/functions/campus/pdf_range.mjs",
+    "supabase/integration/academic-range-contract.mjs",
+    "supabase/tests/pdf_preview_host.test.mjs",
+    "supabase/tests/pdf_range.test.mjs",
+    "tools/phase11_range_ui.cjs",
+    "web/academic-preview/host.mjs"
+  ],
+  "changed_paths": [
+    "lib/features/academic_preview_native.dart",
+    "lib/features/academic_preview_web.dart",
+    "lib/features/resources.dart",
+    "supabase/functions/campus/academic_files.mjs",
+    "supabase/functions/campus/index.ts",
+    "supabase/integration/phase11.mjs",
+    "tools/phase03.py",
+    "tools/phase07_ui.cjs",
+    "tools/phase11_ui.cjs",
+    "web/academic-preview/index.html",
+    "web/academic-preview/viewer.mjs",
+    "web/index.html"
+  ],
+  "web_build_assets_sha256": {
+    "viewer.mjs": "739b7c11e9681fb5bb21bb4eb9540b2229a9f5f70a95f25f9bb376a75b68b904",
+    "index.html": "912c80a88a78dd795836f0e3a6a980a29790593dd4c815cb010e60dbd0f68f51",
+    "pdf.worker.min.mjs": "51a2fd1ea47f1a9b0814e65e0c336c739c54957795ee774e8f93cb81e8028dd1",
+    "pdf.min.mjs": "2221020ea508479dcc1221f36f2731656339230097c69ba1f78802832c0ad685",
+    "host.mjs": "742ceb7e458f8f4fe0c0354e17e83666119953d2767cf43db5036021846e8ab6"
+  },
+  "historical_owner_zip_sha256": "cd0f7ead508391d71572b61726bd94edf76483bff16779b19d1bc2449039821f",
+  "historical_images_verified": 57
+}

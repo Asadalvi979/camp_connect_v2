@@ -238,10 +238,16 @@ try {
     title:resourceTitle,description:'A synthetic guide to documenting campus events.',subject:'Photography',
     course:'PHOTO',semester:4,type:'Notes',status:'Published',authorId:owner.id,fileAvailable:false
   })}) on conflict(collection,id) do update set data=excluded.data`;
+  // Receipt identity includes the account epoch. A new test epoch needs its own
+  // fixture, while repeated discovery within an epoch must resolve the same ID.
+  const fixtureHash = createHash('sha256').update('phase10-discovery-f04:'+owner.id+':'+owner.epoch).digest('hex');
+  const projectOperation = [fixtureHash.slice(0,8),fixtureHash.slice(8,12),'4'+fixtureHash.slice(13,16),
+    '8'+fixtureHash.slice(17,20),fixtureHash.slice(20,32)].join('-');
   const project = {
-    owner: owner.id, epoch: owner.epoch, kind: 'project', operation: '03000000-0000-4000-8000-000000000010',
+    owner: owner.id, epoch: owner.epoch, kind: 'project', operation: projectOperation,
     payload: {title: projectTitle, description: 'Document the campus exhibition for the student archive.',
-      skills: 'Photography and editing', roles: 'Student photographer', capacity: 4, status: 'Open'}
+      outcome: 'A curated photo archive of the campus exhibition.', categoryId:'08000000-0000-4000-8000-000000000051',
+      skills: 'Photography and editing', roles: 'Student photographer', capacity: 4, difficulty: 'Beginner'}
   };
   const prior = await action(owner, 'resolveDraft', project);
   if (!prior.confirmed) await action(owner, 'submitDraft', project);

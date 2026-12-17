@@ -1,0 +1,25 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-0b85af295f6459f3",
+    "registration-student",
+    "12c"
+  ],
+  "started_utc": "2026-12-16T09:03:08.278925+00:00",
+  "exit": 1,
+  "observations": [
+    "Captured login-1440",
+    "Captured login-768",
+    "Captured login-390",
+    "Captured student-registration-1440",
+    "Captured student-registration-768",
+    "Captured student-registration-390",
+    "Captured admission-session-menu",
+    "Captured degree-program-menu",
+    "FAILED registration review choose Test \u00b7 Fall 2024 AssertionError registration_review.cjs:258",
+    "Capture failed undefined AssertionError",
+    "FAILED browser location browser",
+    "FAILED checkpoint labels Alumni | Join your campus"
+  ]
+}

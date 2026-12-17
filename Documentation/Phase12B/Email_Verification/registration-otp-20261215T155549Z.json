@@ -1,0 +1,16 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "registration-otp",
+    "email-verification"
+  ],
+  "exit": 1,
+  "observations": [
+    "FAILED registration review focus getByRole('textbox', { name: /four-digit registration number/i }).first() TimeoutError registration_review.cjs:138",
+    "Capture failed undefined TimeoutError",
+    "FAILED browser location browser",
+    "FAILED checkpoint labels Alumni | Join your campus"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "command": [
+    "flutter",
+    "analyze",
+    "--no-pub"
+  ],
+  "started_utc": "2026-12-16T11:07:19.153294+00:00",
+  "exit": 1,
+  "observations": [
+    "info \u2022 Statements in an if should be enclosed in a block. Try wrapping the statement in a block \u2022 lib/features/campus_workspace.dart:639:17 \u2022 curly_braces_in_flow_control_structures",
+    "info \u2022 Statements in an if should be enclosed in a block. Try wrapping the statement in a block \u2022 lib/features/campus_workspace.dart:845:41 \u2022 curly_braces_in_flow_control_structures",
+    "info \u2022 Statements in an if should be enclosed in a block. Try wrapping the statement in a block \u2022 lib/features/campus_workspace.dart:931:37 \u2022 curly_braces_in_flow_control_structures",
+    "info \u2022 Statements in an if should be enclosed in a block. Try wrapping the statement in a block \u2022 lib/features/campus_workspace.dart:949:37 \u2022 curly_braces_in_flow_control_structures",
+    "info \u2022 Statements in an if should be enclosed in a block. Try wrapping the statement in a block \u2022 lib/features/project_fields.dart:46:7 \u2022 curly_braces_in_flow_control_structures",
+    "info \u2022 Statements in an if should be enclosed in a block. Try wrapping the statement in a block \u2022 lib/features/project_fields.dart:149:29 \u2022 curly_braces_in_flow_control_structures",
+    "info \u2022 Statements in an if should be enclosed in a block. Try wrapping the statement in a block \u2022 lib/features/project_views.dart:1014:17 \u2022 curly_braces_in_flow_control_structures"
+  ]
+}

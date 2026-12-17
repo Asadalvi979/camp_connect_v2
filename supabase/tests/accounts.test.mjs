@@ -1,3 +1,4 @@
+import {mentorshipInput} from './mentorship-fixture.mjs';
 import {managedFixture} from './resource-fixture.mjs';
 import {cmsParts,studentSelection} from '../integration/synthetic-catalog.mjs';
 import test from 'node:test';
@@ -11,12 +12,13 @@ import {
   identity,
   user,
   ok,
+  sql,
   suffix,
   Timestamp,
   visible,
 } from './database.mjs';
 
-test('registration, approval and cross-feature access', async () => {
+test('registration, approval and cross-feature access', async (t) => {
   const [student, wrongDomain, duplicate, alumni, signedAdmin] = await Promise.all([
     identity('student'),
     identity('wrong', false, 'wrong@example.com'),
@@ -137,7 +139,7 @@ test('registration, approval and cross-feature access', async () => {
   await denied('reportPost',alumni,{communityId:community,postId,reason:'Spam'},'PERMISSION_DENIED');
   await ok('setCommunityMembership',alumni,{communityId:community,join:true});
   assert.equal(
-    (await call('reportPost', alumni, { communityId: community, postId, reason: 'Spam' })).result.submitted,
+    (await call('reportPost', alumni, { communityId: community, postId, reason: 'Spam or misleading content' })).result.submitted,
     true,
   );
   const reportId = createHash('sha256').update(`${alumni.uid}:${community}:${postId}`).digest('hex');
@@ -186,14 +188,14 @@ test('registration, approval and cross-feature access', async () => {
   assert.ok(directory.mentors.some((m) => m.id === alumni.uid));
   assert.ok(directory.mentors.every((m) => !('email' in m) && !('cmsId' in m)));
   assert.equal(
-    (await call('requestMentorship', student, { mentorId: student.uid, message: 'Self' })).error.status,
+    (await call('requestMentorship', student, mentorshipInput(student.uid, 'Self'))).error.status,
     'INVALID_ARGUMENT',
   );
-  const mentorshipInput = { mentorId: alumni.uid, message: 'Please guide me on Flutter.' };
-  const mentorshipId = (await call('requestMentorship', student, mentorshipInput)).result.id;
-  assert.equal((await call('requestMentorship', student, mentorshipInput)).error.status, 'ALREADY_EXISTS');
+  const submission = mentorshipInput(alumni.uid, 'Please guide me on Flutter.');
+  let mentorshipId = (await call('requestMentorship', student, submission)).result.id;
+  assert.equal((await call('requestMentorship', student, submission)).error.status, 'ALREADY_EXISTS');
   assert.equal(
-    (await call('respondMentorship', student, { id: mentorshipId, action: 'accept' })).error.status,
+    (await call('respondMentorship', student, { id: mentorshipId, revision: 1, action: 'accept' })).error.status,
     'PERMISSION_DENIED',
   );
   const readMentorship = (person) => visible(person, 'mentorshipRequests/' + mentorshipId);
@@ -202,24 +204,24 @@ test('registration, approval and cross-feature access', async () => {
   await ok('registerAccount',duplicate,{...input,...cmsParts('6721')});
   assert.equal(await readMentorship(duplicate), false);
   assert.equal(
-    (await call('respondMentorship', student, { id: mentorshipId, action: 'cancel' })).result.saved,
+    (await call('respondMentorship', student, { id: mentorshipId, revision: 1, action: 'cancel' })).result.saved,
     true,
   );
-  await call('requestMentorship', student, mentorshipInput);
+  mentorshipId=(await ok('requestMentorship',student,submission)).id;
   assert.equal(
-    (await call('respondMentorship', alumni, { id: mentorshipId, action: 'reject' })).result.saved,
+    (await call('respondMentorship', alumni, { id: mentorshipId, revision: 1, action: 'reject' })).result.saved,
     true,
   );
   assert.equal(
-    (await call('requestMentorship', student, mentorshipInput)).error.status,
+    (await call('requestMentorship', student, submission)).error.status,
     'FAILED_PRECONDITION',
   );
-  await db.doc(`mentorshipRequests/${mentorshipId}`).update({
-    updatedAt: Timestamp.fromMillis(Date.now() - 8 * 86400000),
-  });
-  await call('requestMentorship', student, mentorshipInput);
+  const rejectedAt = (await db.doc('mentorshipRequests/' + mentorshipId).get()).data().updatedAt.toMillis();
+  const clock = t.mock.method(Date, 'now', () => rejectedAt + 72 * 60 * 60 * 1000);
+  mentorshipId=(await ok('requestMentorship',student,submission)).id;
+  clock.mock.restore();
   assert.equal(
-    (await call('respondMentorship', alumni, { id: mentorshipId, action: 'accept' })).result.saved,
+    (await call('respondMentorship', alumni, { id: mentorshipId, revision: 1, action: 'accept' })).result.saved,
     true,
   );
   assert.equal(
@@ -227,39 +229,33 @@ test('registration, approval and cross-feature access', async () => {
     true,
   );
   assert.equal(
-    (await call('respondMentorship', student, { id: mentorshipId, action: 'cancel' })).error.status,
+    (await call('respondMentorship', student, { id: mentorshipId, revision: 1, action: 'cancel' })).error.status,
     'FAILED_PRECONDITION',
   );
   await call('setMentorshipAvailability', alumni, { available: false });
   assert.equal(
-    (await call('requestMentorship', duplicate, mentorshipInput)).error.status,
+    (await call('requestMentorship', duplicate, submission)).error.status,
     'FAILED_PRECONDITION',
   );
   assert.equal(
     (await call('setMentorshipAvailability', student, { available: true })).error.status,
     'PERMISSION_DENIED',
   );
-  // FR-030 permits Alumni mentors only, including for a Student in semester eight.
+  // FR-033 permits Alumni mentors only, including for a Student in semester eight.
   await denied('setMentorshipAvailability',duplicate,{available:true},'PERMISSION_DENIED');
   const otherMentor=await user('other mentor','Active',false,'Alumni');
-  for (let i = 0; i < 5; i++) {
-    await db.doc(`mentorshipRequests/limit-${suffix}-${i}`).set({
-      requesterId: student.uid,
-      mentorId: `other-${i}`,
-      status: 'Pending',
-    });
+  const pending=[];
+  // FR-098, Phase 12B owner amendment: a fourth Pending request is denied.
+  for (let i=0;i<3;i++){
+    const recipient=await user('pending mentor '+i,'Active',false,'Alumni');
+    pending.push((await ok('requestMentorship',student,mentorshipInput(recipient.uid))).id);
   }
-  assert.equal(
-    (await call('requestMentorship', student, { mentorId: otherMentor.uid, message: 'Guidance' })).error.status,
-    'RESOURCE_EXHAUSTED',
-  );
-  for (let i = 0; i < 5; i++) {
-    await db.runTransaction(async (tx) => tx.delete(db.doc(`mentorshipRequests/limit-${suffix}-${i}`)));
-  }
+  await denied('requestMentorship',student,mentorshipInput(otherMentor.uid),'RESOURCE_EXHAUSTED');
+  for(const id of pending) await ok('respondMentorship',student,{id,action:'cancel',revision:1});
   const seniorRequest =
-    (await call('requestMentorship', student, { mentorId: otherMentor.uid, message: 'Guidance' })).result.id;
+    (await call('requestMentorship', student, mentorshipInput(otherMentor.uid, 'Guidance'))).result.id;
   assert.equal(
-    (await call('respondMentorship', otherMentor, { id: seniorRequest, action: 'accept' })).result.saved,
+    (await call('respondMentorship', otherMentor, { id: seniorRequest, revision: 1, action: 'accept' })).result.saved,
     true,
   );
   await checkWriteDenied(student, `mentorshipRequests/${seniorRequest}`);
@@ -282,12 +278,15 @@ test('registration, approval and cross-feature access', async () => {
   );
   const sent = (await call('sendMessage', student, payload)).result.messageId;
   assert.equal((await call('sendMessage', student, payload)).result.messageId, sent);
-  assert.equal((await db.doc(`conversations/${chat}`).get()).data().incomingTotals[peer.uid], 1);
-  await call('sendMessage', student, { ...payload, operationId: `second-${suffix}` });
-  await call('markConversationRead', peer, { id: chat, seen: 1 });
-  const counters = (await db.doc(`conversations/${chat}`).get()).data();
-  assert.equal(counters.incomingTotals[peer.uid] - counters.readTotals[peer.uid], 1);
-  assert.equal(await visible(peer, `conversations/${chat}/messages/${sent}`), true);
+  // FR-060/116/117 replace unrestricted legacy documents and guessed counters.
+  const inbox=async()=>(await ok('listDirectConversations',peer,{})).rows.find(r=>r.id===chat);
+  assert.equal((await inbox()).unread,1);
+  await ok('sendMessage',student,{...payload,operationId:'second-'+suffix});
+  const mine=(await ok('directHistory',peer,{id:chat})).rows.find(m=>m.id===sent);
+  assert.equal(mine.body,payload.content);
+  await ok('markConversationRead',peer,{id:chat,tokens:[mine.ack],state:'Read'});
+  assert.equal((await inbox()).unread,1);
+  assert.equal(await visible(peer,`conversations/${chat}/messages/${sent}`),false);
   assert.equal(await visible(alumni, `conversations/${chat}`), false);
   assert.equal(await visible(alumni, `conversations/${chat}/messages/${sent}`), false);
   assert.equal((await call('sendMessage', alumni, payload)).error.status, 'PERMISSION_DENIED');
@@ -307,7 +306,7 @@ test('registration, approval and cross-feature access', async () => {
   );
   await call('setConversationBlock', peer, { id: chat, blocked: false });
   assert.ok((await call('sendMessage', peer, { ...payload, operationId: 'reply' })).result.messageId);
-  await call('reportMessage', peer, { id: chat, messageId: sent, reason: 'Spam' });
+  await call('reportMessage', peer, { id: chat, messageId: sent, reason: 'Spam or misleading content' });
   const messageReport = createHash('sha256').update(`message:${peer.uid}:${chat}:${sent}`).digest('hex');
   assert.equal(
     (await call('moderateMessage', student, { reportId: messageReport, decision: 'remove' })).error.status,
@@ -318,7 +317,7 @@ test('registration, approval and cross-feature access', async () => {
       .reviewed,
     true,
   );
-  assert.equal((await db.doc(`conversations/${chat}/messages/${sent}`).get()).data().removed, true);
+  assert.equal((await ok('directHistory',peer,{id:chat})).rows.find(m=>m.id===sent).removed,true);
   const rejectedChat =
     (await call('openConversation', peer, { peerId: alumni.uid, intro: 'Hello' })).result.id;
   await call('respondMessageRequest', alumni, { id: rejectedChat, decision: 'reject' });

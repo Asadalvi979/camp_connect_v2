@@ -1,0 +1,12 @@
+{
+  "command": [
+    "flutter",
+    "analyze",
+    "--no-pub"
+  ],
+  "started_utc": "2026-12-16T09:10:30.369810+00:00",
+  "exit": 0,
+  "observations": [
+    "No issues found! (ran in 13.2s)"
+  ]
+}

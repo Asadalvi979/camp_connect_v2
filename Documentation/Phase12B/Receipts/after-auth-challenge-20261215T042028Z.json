@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "auth-challenge",
+    "12b-after"
+  ],
+  "start_utc": "20261215T042028Z",
+  "exit": 1,
+  "observations": [
+    "Captured otp student 1440x900 otp-1440.png",
+    "Captured otp student 390x844 otp-390.png",
+    "Capture failed undefined TimeoutError"
+  ],
+  "finish_utc": "20261215T042124Z"
+}

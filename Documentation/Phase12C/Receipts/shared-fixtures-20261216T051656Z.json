@@ -1,0 +1,13 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "shared-fixtures",
+    "campconnect-p03-0b85af295f6459f3"
+  ],
+  "started_utc": "2026-12-16T05:16:56.311067+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED guarded synthetic account and catalog inventory"
+  ]
+}

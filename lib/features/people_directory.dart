@@ -1,6 +1,5 @@
-import 'dart:convert';
-
-import 'package:crypto/crypto.dart';
+import 'projects.dart';
+import 'mentorship.dart';
 
 import '../design/journal_tokens.dart';
 import '../backend/campus_backend.dart';
@@ -42,6 +41,8 @@ class PublicMemberProfile extends StatelessWidget {
               padding: const EdgeInsets.all(JournalTokens.sectionGap),
               children: [
                 ProfileSummary(profile: profile.data!.data()!),
+                if(profile.data!.data()!['category']=='Alumni') MentorProfileEntry(key:ValueKey(member['id']),id:member['id']),
+                ProfileProjects(creatorId:member['id']),
                 _ProfileContact(member: member),
               ],
             );
@@ -59,16 +60,17 @@ class _ProfileContact extends StatelessWidget {
   Widget build(BuildContext context) {
     final uid = campusAuth.currentUser?.id;
     if (uid == null || uid == member['id']) return const SizedBox.shrink();
-    final participants = [uid, member['id'] as String]..sort();
-    final key = sha256.convert(utf8.encode(participants.join(':')));
-    return StreamBuilder<CampusRecord>(
-      stream: campusStore.doc('conversations/$key').snapshots(),
+    // Reconciled conversations keep their original identifiers. RLS already
+    // restricts this projection to the viewer's own participant pairs.
+    return StreamBuilder<CampusRows>(
+      stream: campusStore.collection('conversations')
+          .where('participants', arrayContains: member['id']).limit(1).snapshots(),
       builder: (c, s) {
         if (s.hasError) {
           return const CampusNotice('Contact permissions are unavailable.');
         }
         if (!s.hasData) return const LinearProgressIndicator();
-        final data = s.data!.data();
+        final data = s.data!.docs.firstOrNull?.data();
         if ((data?['blockedBy'] as Map?)?.values.contains(true) == true) {
           return const CampusNotice(
             'Messaging is unavailable for this account.',
@@ -96,6 +98,7 @@ class _ProfileContact extends StatelessWidget {
                   icon: const Icon(Icons.chat_bubble_outline),
                   label: const Text('Message request'),
                 ),
+              if(data?['status']=='Accepted') FilledButton.icon(onPressed:()=>openMemberChat(context,member['id']),icon:const Icon(Icons.chat_outlined),label:const Text('Open conversation')),
               if (data?['status'] == 'Pending')
                 const Text('A message request is pending.'),
             ],

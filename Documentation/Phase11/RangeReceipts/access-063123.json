@@ -1,0 +1,28 @@
+{
+  "start_utc": "2026-12-14T06:31:23.342322+00:00",
+  "finish_utc": "2026-12-14T06:31:51.858637+00:00",
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "academic-range-access",
+    "campconnect-p03-3bc388814164176a"
+  ],
+  "exit": 0,
+  "observations": [
+    "OBSERVED anonymous HTTP 401",
+    "OBSERVED pending applicant HTTP 403",
+    "OBSERVED invalid purpose HTTP 400",
+    "OBSERVED unknown resource HTTP 404",
+    "OBSERVED other current version HTTP 404",
+    "OBSERVED community parent HTTP 404",
+    "OBSERVED Office preview HTTP 404",
+    "OBSERVED Suspended between ranges HTTP 403",
+    "OBSERVED old session after restoration HTTP 401",
+    "OBSERVED Deactivated between ranges HTTP 403",
+    "OBSERVED old session after restoration HTTP 401",
+    "OBSERVED retired version HTTP 404",
+    "OBSERVED removed resource HTTP 404",
+    "OBSERVED restricted resource HTTP 404",
+    "PASSED new-range revocation, independent positive controls, replacement, removal, restored three-page PDF"
+  ]
+}

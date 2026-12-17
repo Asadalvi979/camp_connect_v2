@@ -1,6 +1,6 @@
 import 'package:sqflite_common/sqlite_api.dart';
 
-const schemaVersion = 3;
+const schemaVersion = 6;
 Future<void> migrateLocal(Database db, int old, int next) async {
   if (old < 1) {
     for (final sql in [
@@ -45,10 +45,15 @@ Future<void> migrateLocal(Database db, int old, int next) async {
       'completed_ms': DateTime.now().millisecondsSinceEpoch,
     });
   }
-  if (old < 3 && next >= 3) {
+  for (final version in [3, 4, 5, 6]) {
+    if (old >= version || next < version) continue;
+    final previousKinds = version == 3 ? "'post','project','resource'" : "'post','project','resource','mentorship','mentorshipDecision'";
+
+    final projectKinds = version >= 5 ? "$previousKinds,'projectApplication','projectLifecycle','projectDecision','projectMembership'" : previousKinds;
+    final kinds = version >= 6 ? "$projectKinds,'directMessage','directRequest'" : projectKinds;
     for (final sql in [
       '''CREATE TABLE drafts_v3(g TEXT NOT NULL REFERENCES owners(generation) ON DELETE CASCADE,
-        id TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('post','project','resource')),payload TEXT NOT NULL,
+        id TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ($kinds)),payload TEXT NOT NULL,
         revision INTEGER NOT NULL CHECK(revision>0),updated INTEGER NOT NULL,PRIMARY KEY(g,id))''',
       'INSERT INTO drafts_v3 SELECT * FROM drafts',
       '''CREATE TABLE media_v3(g TEXT NOT NULL,draft TEXT NOT NULL,slot INTEGER NOT NULL CHECK(slot>=0),
@@ -64,7 +69,7 @@ Future<void> migrateLocal(Database db, int old, int next) async {
       await db.execute(sql);
     }
     await db.insert('local_schema', {
-      'version': 3,
+      'version': version,
       'completed_ms': DateTime.now().millisecondsSinceEpoch,
     });
   }

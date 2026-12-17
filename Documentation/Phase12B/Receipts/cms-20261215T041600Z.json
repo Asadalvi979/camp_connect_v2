@@ -1,0 +1,17 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "cms",
+    "campconnect-p03-3bc388814164176a"
+  ],
+  "start_utc": "20261215T041600Z",
+  "exit": 0,
+  "observations": [
+    "PASSED invalid signup metadata rolls back Auth identity and reservation",
+    "PASSED concurrent case variants yield one Auth UUID, one claim, numeric OTP and idempotent retry",
+    "PASSED duplicate across roles denied; archived cohort with same number preserves Alumni review and isolation",
+    "PASSED academic correction and semester progression retain the original claim; legacy account signs in"
+  ],
+  "finish_utc": "20261215T041606Z"
+}

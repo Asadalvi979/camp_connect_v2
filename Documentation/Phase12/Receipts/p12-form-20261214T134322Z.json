@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-form"
+  ],
+  "start_utc": "20261214T134322Z",
+  "exit": 1,
+  "observations": [
+    "FAILED browser checkpoint open Mentorship Error Cannot position open Mentorship",
+    "Capture failed undefined Error"
+  ],
+  "finish_utc": "20261214T134401Z"
+}

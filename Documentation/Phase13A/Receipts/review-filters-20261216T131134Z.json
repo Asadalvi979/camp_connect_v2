@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-661d1fc1afe26e24",
+    "p13-filters",
+    "13a-final"
+  ],
+  "started_utc": "2026-12-16T13:11:34.028036+00:00",
+  "exit": 1,
+  "observations": [
+    "FAILED rendered p13-filters open Intermediate Error Control outside viewport null [[\"Home\",\"FLT-SEMANTICS\",960],[\"Projects\",\"FLT-SEMANTICS\",960],[\"Home\",\"group\",960],[\"Projects\",\"group\",960],[\"Home\",\"button\",48],[\"Projects\",\"button\",48],[\"Search campus\",\"FLT-SEMANTICS\",56],[\"Search campus\",\"button\",48],[\"Project opportunities\",\"group\",904],[\"View project\",\"group\",904],[\"Select project category\",\"group\",904],[\"Projects\",\"checkbox\",28],[\"Project opportunities\",\"FLT-SEMANTICS\",34],[\"Select project category\",\"group\",68],[\"Select project category\",\"button\",48],[\"Difficulty\",\"group\",68],[\"View project\",\"button\",48]]",
+    "Capture failed undefined Error",
+    "FAILED browser location browser",
+    "FAILED checkpoint labels"
+  ]
+}

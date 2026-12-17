@@ -1,0 +1,18 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "registration-otp",
+    "email-verification"
+  ],
+  "exit": 1,
+  "observations": [
+    "Captured verify-email-1440",
+    "Captured verify-email-390",
+    "FAILED registration review request a new code Error registration_review.cjs:328",
+    "Capture failed undefined Error",
+    "FAILED browser location browser",
+    "FAILED checkpoint labels Verification code | Verify email"
+  ]
+}

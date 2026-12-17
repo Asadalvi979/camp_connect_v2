@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-661d1fc1afe26e24",
+    "p13-history",
+    "13a-final"
+  ],
+  "started_utc": "2026-12-16T14:33:15.403926+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED rendered p13-history 3 captures"
+  ]
+}

@@ -3,7 +3,12 @@ import 'local/session.dart';
 import 'local/store.dart' show DraftRepository;
 import 'backend/academic_catalog.dart';
 import 'features/cms_registration.dart';
-import 'design/member_home_style.dart';
+import 'features/signup_verification.dart';
+import 'design/auth_brand_panel.dart';
+
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthRetryableFetchException;
+
 import 'features/ui_components.dart';
 
 import 'dart:async';
@@ -18,6 +23,9 @@ import 'package:flutter/services.dart';
 
 import 'backend/campus_backend.dart';
 import 'backend/campus_environment.dart';
+
+const registrationRejection =
+    'Registration could not continue. Check your registration details or contact campus support.';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -141,7 +149,6 @@ class _AccountFlowState extends State<AccountFlow> {
   @override
   void dispose() {
     authChanges?.cancel();
-    resendTimer?.cancel();
     for (final controller in [
       email,
       password,
@@ -161,6 +168,8 @@ class _AccountFlowState extends State<AccountFlow> {
   void go(String next) => setState(() {
     if (next != 'recover') recoveryUid = null;
     if (page != next) {
+      if (next == 'otp') verificationFromRegistration = page == 'register';
+      verificationSentAt = null;
       confirmation.clear();
       password.clear();
       code.clear();
@@ -183,6 +192,7 @@ class _AccountFlowState extends State<AccountFlow> {
       if (mounted) setState(() => feedback = error.message);
     } on AuthException catch (error) {
       if (!mounted) return;
+      if (error.code == 'otp_expired') code.clear();
       setState(
         () => feedback = switch (error.code) {
           'over_email_send_rate_limit' || 'over_request_rate_limit' =>
@@ -190,9 +200,14 @@ class _AccountFlowState extends State<AccountFlow> {
           'otp_expired' =>
             'This code is invalid or has expired. Request a new code.',
           _ when page == 'register' &&
-                  (error.code == 'unexpected_failure' ||
-                      error.statusCode == '500') =>
-            'Registration could not be saved. The CMS ID may already be reserved or the catalog may have changed. Check your details before retrying.',
+              (error.statusCode == '409' || error.statusCode == '422') &&
+              error.message == registrationRejection => registrationRejection,
+          _ when page == 'register' &&
+              ((int.tryParse(error.statusCode ?? '') ?? 0) >= 500 ||
+                  error.code == 'unexpected_failure') =>
+            'The registration service is temporarily unavailable. Please try again.',
+          _ when error is AuthRetryableFetchException =>
+            'Unable to connect. Check your connection and try again.',
           'weak_password' =>
             'Choose a stronger password of at least eight characters.',
           _ =>
@@ -212,24 +227,8 @@ class _AccountFlowState extends State<AccountFlow> {
   }
 
   String? recoveryUid;
-  Timer? resendTimer;
-  int resendSeconds = 0;
-  void startResendTimer() {
-    resendTimer?.cancel();
-    final until = DateTime.now().add(const Duration(seconds: 60));
-    setState(() => resendSeconds = 60);
-    resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      final seconds = (until.difference(DateTime.now()).inMilliseconds / 1000)
-          .ceil()
-          .clamp(0, 60);
-      setState(() => resendSeconds = seconds);
-      if (seconds == 0) timer.cancel();
-    });
-  }
+  DateTime? verificationSentAt;
+  bool verificationFromRegistration = false;
 
   String get maskedAddress {
     final parts = email.text.trim().split('@');
@@ -305,8 +304,8 @@ class _AccountFlowState extends State<AccountFlow> {
     showPassword = false;
     terms = false;
     recoveryUid = null;
-    resendTimer?.cancel();
-    resendSeconds = 0;
+    verificationSentAt = null;
+    verificationFromRegistration = false;
     category = 'Student';
     academic = const AcademicSelection();
     admissionSession = null;
@@ -316,10 +315,17 @@ class _AccountFlowState extends State<AccountFlow> {
 
   Future<void> refreshAccount() async {
     final user = campusAuth.currentUser!;
+    final entrySession = DeviceSession.session;
+    bool current() =>
+        mounted &&
+        campusAuth.currentUser?.id == user.id &&
+        DeviceSession.session == entrySession;
     final ref = campusStore.doc('accounts/${user.id}');
     var snapshot = await ref.get();
+    if (!current()) return;
     if (!snapshot.exists) {
       final decision = await campusClient.rpc('campus_session_access');
+      if (!current()) return;
       if (decision == 'reauthenticate' || decision == 'held') {
         await logout();
         throw CampusException(
@@ -336,9 +342,7 @@ class _AccountFlowState extends State<AccountFlow> {
       await campusAction('registerAccount', Map<String, dynamic>.from(saved));
       snapshot = await ref.get();
     }
-    if (!mounted ||
-        campusAuth.currentUser?.id != user.id ||
-        page == 'recover' && recoveryUid == user.id) {
+    if (!current() || page == 'recover' && recoveryUid == user.id) {
       return;
     }
     sessionUid = user.id;
@@ -376,8 +380,8 @@ class _AccountFlowState extends State<AccountFlow> {
     if (!form.currentState!.validate()) {
       setState(
         () => feedback = category == 'Alumni'
-            ? 'Please correct the highlighted fields above.'
-            : 'Please correct the highlighted fields above. Use an email ending in @student.riphahsahiwal.edu.pk.',
+            ? 'Please check the highlighted fields.'
+            : 'Please check the highlighted fields. Use an email ending in @student.riphahsahiwal.edu.pk.',
       );
       return;
     }
@@ -417,7 +421,9 @@ class _AccountFlowState extends State<AccountFlow> {
         if (result.session == null) {
           if (mounted) {
             go('otp');
-            startResendTimer();
+            verificationSentAt = DateTime.tryParse(
+              result.user?.confirmationSentAt ?? '',
+            );
           }
           return;
         }
@@ -432,6 +438,38 @@ class _AccountFlowState extends State<AccountFlow> {
       await campusAction('registerAccount', fields);
       await refreshAccount();
     });
+  }
+
+  void login() {
+    if (form.currentState!.validate()) {
+      perform(() async {
+        try {
+          await campusAuth.signInWithPassword(
+            email: email.text.trim(),
+            password: password.text,
+          );
+        } on AuthException catch (e) {
+          if (e.code != 'email_not_confirmed') rethrow;
+          if (mounted) go('otp');
+          return;
+        }
+        await refreshAccount();
+      });
+    }
+  }
+
+  void verifySignup() {
+    if (form.currentState!.validate()) {
+      perform(() async {
+        await campusAuth.verifyOTP(
+          email: email.text.trim(),
+          token: code.text.trim(),
+          type: OtpType.signup,
+        );
+        code.clear();
+        await refreshAccount();
+      });
+    }
   }
 
   Widget field(
@@ -468,7 +506,10 @@ class _AccountFlowState extends State<AccountFlow> {
                   LengthLimitingTextInputFormatter(6),
                 ]
               : null,
-          textInputAction: TextInputAction.next,
+          textInputAction: page == 'login' && secret
+              ? TextInputAction.done
+              : TextInputAction.next,
+          onFieldSubmitted: page == 'login' && secret ? (_) => login() : null,
           autocorrect: !secret,
           enableSuggestions: !secret,
           keyboardType: keyboard,
@@ -505,7 +546,10 @@ class _AccountFlowState extends State<AccountFlow> {
 
   Widget section(String title) => Padding(
     padding: const EdgeInsets.symmetric(vertical: JournalTokens.inset),
-    child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+    child: Semantics(
+      header: true,
+      child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+    ),
   );
   Widget content() {
     switch (page) {
@@ -514,31 +558,47 @@ class _AccountFlowState extends State<AccountFlow> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
-              'Create your account to learn, connect and collaborate.',
+              'Choose the account that matches your connection to Riphah.',
             ),
-            const SizedBox(height: JournalTokens.sectionGap),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: SegmentedButton<String>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: 'Student', label: Text('Student')),
-                  ButtonSegment(value: 'Alumni', label: Text('Alumni')),
-                ],
-                selected: {category},
-                onSelectionChanged: busy
-                    ? null
-                    : (value) => setState(() {
-                        category = value.first;
+            const SizedBox(height: 16),
+            section('Account type'),
+            RegistrationRoleChoice(
+              value: category,
+              onChanged: busy
+                  ? null
+                  : (role) {
+                      if (role == category) return;
+                      setState(() {
+                        category = role;
                         admissionSession = null;
                         academic = const AcademicSelection();
                         historical = false;
-                      }),
+                        password.clear();
+                        confirmation.clear();
+                        feedback = null;
+                      });
+                    },
+            ),
+            const SizedBox(height: 8),
+            section('Personal information'),
+            AuthFieldPair(
+              first: field('Full name', name),
+              second: field(
+                category == 'Alumni' ? 'Personal email' : 'University email',
+                email,
+                keyboard: TextInputType.emailAddress,
+                check: (value) =>
+                    (category == 'Alumni'
+                        ? RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                                  .hasMatch(value) &&
+                              !value.toLowerCase().endsWith(
+                                '@student.riphahsahiwal.edu.pk',
+                              )
+                        : isStudentAddress(value))
+                    ? null
+                    : 'Enter a valid ${category == 'Alumni' ? 'personal' : 'university'} email.',
               ),
             ),
-            const SizedBox(height: JournalTokens.sectionGap),
-            section('Personal information'),
-            field('Full name', name),
             section('Academic information'),
             if (category == 'Alumni')
               CheckboxListTile(
@@ -583,29 +643,22 @@ class _AccountFlowState extends State<AccountFlow> {
               ),
             ],
             section('Account security'),
-            field(
-              category == 'Alumni' ? 'Personal email' : 'University email',
-              email,
-              keyboard: TextInputType.emailAddress,
-              check: (value) =>
-                  (category == 'Alumni'
-                      ? RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value) &&
-                            !value.toLowerCase().endsWith(
-                              '@student.riphahsahiwal.edu.pk',
-                            )
-                      : isStudentAddress(value))
-                  ? null
-                  : 'Enter a valid ${category == 'Alumni' ? 'personal' : 'university'} email.',
+            AuthFieldPair(
+              first: field(
+                'Password',
+                password,
+                secret: true,
+                check: (value) =>
+                    value.length >= 8 ? null : 'Use at least 8 characters.',
+              ),
+              second: confirmPassword(),
             ),
-
-            field(
-              'Password',
-              password,
-              secret: true,
-              check: (value) =>
-                  value.length >= 8 ? null : 'Use at least 8 characters.',
+            section('Verification and consent'),
+            Text(
+              category == 'Student'
+                  ? 'Verify your university email with a six-digit code.'
+                  : 'Verify your personal email, then submit your application for Alumni review.',
             ),
-            confirmPassword(),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
@@ -659,63 +712,33 @@ class _AccountFlowState extends State<AccountFlow> {
           ],
         );
       case 'otp':
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Enter the six-digit code sent to $maskedAddress. It expires after five minutes.',
-            ),
-            const SizedBox(height: JournalTokens.sectionGap),
-            field(
-              'Verification code',
-              code,
-              keyboard: TextInputType.number,
-              check: (value) => RegExp(r'^\d{6}$').hasMatch(value)
-                  ? null
-                  : 'Enter six digits.',
-            ),
-            action('Verify email', () {
-              if (form.currentState!.validate()) {
-                perform(() async {
-                  await campusAuth.verifyOTP(
-                    email: email.text.trim(),
-                    token: code.text.trim(),
-                    type: OtpType.signup,
-                  );
-                  code.clear();
-                  await refreshAccount();
-                });
-              }
-            }),
-            TextButton(
-              onPressed: busy || resendSeconds > 0
-                  ? null
-                  : () => perform(() async {
-                      await campusAuth.resend(
-                        type: OtpType.signup,
-                        email: email.text.trim(),
-                      );
-                      if (mounted) {
-                        setState(() {
-                          feedbackSuccess = true;
-                          feedback =
-                              'A new verification code has been requested.';
-                        });
-                        code.clear();
-                        startResendTimer();
-                      }
-                    }),
-              child: Text(
-                resendSeconds > 0
-                    ? 'Resend in ${resendSeconds}s'
-                    : 'Resend code',
-              ),
-            ),
-            TextButton(
-              onPressed: busy ? null : () => perform(voluntaryLogout),
-              child: const Text('Back to login'),
-            ),
-          ],
+        const environment = CampusEnvironment.fromBuild();
+        return SignupVerification(
+          maskedAddress: maskedAddress,
+          code: code,
+          sentAt: verificationSentAt,
+          busy: busy,
+          localMail:
+              environment.name == 'development' || environment.name == 'test',
+          fromRegistration: verificationFromRegistration,
+          verify: verifySignup,
+          back: () => verificationFromRegistration
+              ? go('register')
+              : perform(voluntaryLogout),
+          resend: () => perform(() async {
+            final address = email.text.trim();
+            final requestedAt = DateTime.now();
+            await campusAuth.resend(type: OtpType.signup, email: address);
+            if (!mounted || page != 'otp' || address != email.text.trim()) {
+              return;
+            }
+            code.clear();
+            setState(() {
+              verificationSentAt = requestedAt;
+              feedbackSuccess = true;
+              feedback = 'A new verification code has been requested.';
+            });
+          }),
         );
       case 'recover':
         return Column(
@@ -821,6 +844,8 @@ class _AccountFlowState extends State<AccountFlow> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const Text('Sign in with your registered email and password.'),
+            const SizedBox(height: JournalTokens.sectionGap),
             field('Email address', email, keyboard: TextInputType.emailAddress),
             field('Password', password, secret: true),
             Align(
@@ -830,24 +855,9 @@ class _AccountFlowState extends State<AccountFlow> {
                 child: const Text('Forgot password?'),
               ),
             ),
-            action('Log in', () {
-              if (form.currentState!.validate()) {
-                perform(() async {
-                  try {
-                    await campusAuth.signInWithPassword(
-                      email: email.text.trim(),
-                      password: password.text,
-                    );
-                  } on AuthException catch (e) {
-                    if (e.code != 'email_not_confirmed') rethrow;
-                    if (mounted) go('otp');
-                    return;
-                  }
-                  await refreshAccount();
-                });
-              }
-            }),
-            TextButton(
+            action('Log in', login),
+            const SizedBox(height: 12),
+            OutlinedButton(
               onPressed: busy ? null : () => go('register'),
               child: const Text('New here? Create an account'),
             ),
@@ -872,55 +882,47 @@ class _AccountFlowState extends State<AccountFlow> {
     final title = {
       'login': 'Welcome back',
       'register': 'Join your campus',
-      'otp': 'Check your inbox',
+      'otp': 'Verify your email',
       'reset': 'Forgot your password?',
       'recover': 'Reset your password',
       'status': account?['status'] == 'Active'
           ? 'Your campus account'
           : 'Your review is underway',
     }[page]!;
-    final formWidget = Align(
-      alignment: MediaQuery.sizeOf(context).width < 900
-          ? Alignment.topCenter
-          : Alignment.center,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: page == 'register' ? 680 : 480),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(JournalTokens.sectionGap),
-          child: Form(
-            key: form,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: CampusBrand(),
-                ),
-                const SizedBox(height: JournalTokens.sectionGap),
-                Text(title, style: HomeStyle.heading(36)),
-                const SizedBox(height: JournalTokens.inset),
-                content(),
-                if (busy)
-                  const Padding(
-                    padding: EdgeInsets.all(JournalTokens.inset),
-                    child: LinearProgressIndicator(),
-                  ),
-                if (feedback != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 16),
-                    child: CampusNotice(
-                      feedback!,
-                      tone: feedbackSuccess
-                          ? NoticeTone.success
-                          : NoticeTone.error,
+    return AuthShell(
+      title: title,
+      routeName: page,
+      form: Form(
+        key: form,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (busy)
+              const LinearProgressIndicator(semanticsLabel: 'Please wait'),
+            AnimatedSize(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : JournalTokens.settle,
+              alignment: Alignment.topLeft,
+              child: feedback == null
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: CampusNotice(
+                          feedback!,
+                          tone: feedbackSuccess
+                              ? NoticeTone.success
+                              : NoticeTone.error,
+                        ),
+                      ),
                     ),
-                  ),
-              ],
             ),
-          ),
+            content(),
+          ],
         ),
       ),
     );
-    return Scaffold(body: SafeArea(child: formWidget));
   }
 }

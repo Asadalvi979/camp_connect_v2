@@ -10,11 +10,13 @@ class CampusDestination {
     this.icon,
     this.onTap, {
     this.selected = false,
+    this.indicator,
   });
   final String label;
   final IconData icon;
   final VoidCallback onTap;
   final bool selected;
+  final Widget? indicator;
 }
 
 /// Keeps the desktop navigation alongside, rather than above, the workspace.
@@ -56,7 +58,7 @@ class CampusShell extends StatelessWidget {
       textColor: Colors.white,
       selectedColor: Colors.white,
       iconColor: Colors.white70,
-      leading: Icon(d.icon, color: d.selected ? JournalTokens.highlight : null),
+      leading: d.indicator ?? Icon(d.icon, color: d.selected ? JournalTokens.highlight : null),
       contentPadding: const EdgeInsets.symmetric(horizontal: 10),
       minLeadingWidth: 24,
       horizontalTitleGap: 10,
@@ -143,7 +145,7 @@ class CampusShell extends StatelessWidget {
           destinations: [
             for (final d in destinations)
               NavigationDestination(
-                icon: Icon(d.icon),
+                icon: d.indicator ?? Icon(d.icon),
                 label: width < 360 && d.label == 'Communities'
                     ? 'Groups'
                     : d.label,
@@ -156,7 +158,7 @@ class CampusShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
-      final desktop = c.maxWidth >= JournalTokens.wide;
+      final desktop = c.maxWidth >= JournalTokens.wide && MediaQuery.textScalerOf(context).scale(16) <= 24;
       final rail = c.maxWidth >= JournalTokens.compact && !desktop && !limited;
       final showSidebar = desktop && !limited;
       final drawer = !limited && !showSidebar && !rail;
@@ -230,7 +232,7 @@ class CampusShell extends StatelessWidget {
                 destinations: [
                   for (final d in railItems)
                     NavigationRailDestination(
-                      icon: Tooltip(message: d.label, child: Icon(d.icon)),
+                      icon: Tooltip(message: d.label, child: d.indicator ?? Icon(d.icon)),
                       label: Text(d.label),
                     ),
                 ],

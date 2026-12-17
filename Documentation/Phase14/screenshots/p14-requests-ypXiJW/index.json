@@ -1,0 +1,38 @@
+[
+  {
+    "scenario": "incoming-request",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "incoming-request-390.png",
+    "sha256": "9eb7c7fa5088388b3947b2e8b946e8e9aa2a2fbe31d56b1e22aaf158bd0e3586",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected incoming-request control or content after the live operation."
+  },
+  {
+    "scenario": "accepted-request",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "accepted-request-390.png",
+    "sha256": "69bf16adb471fd086c34cac49233b0cfa33e21114b59319f441e766163150fe6",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected accepted-request control or content after the live operation."
+  },
+  {
+    "scenario": "rejected-request",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "rejected-request-390.png",
+    "sha256": "581cb66b186cbf604d47177253e88df7b80b399d1e5802927aeeac8d8305dfeb",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected rejected-request control or content after the live operation."
+  }
+]

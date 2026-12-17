@@ -1,0 +1,19 @@
+{
+  "attempt_receipt": "render-final-065502.json",
+  "gateway_preview": [
+    {
+      "utc": "2026-12-14T06:55:32.696Z",
+      "method": "OPTIONS",
+      "status": 204
+    },
+    {
+      "utc": "2026-12-14T06:55:56.757Z",
+      "method": "GET",
+      "status": 503
+    }
+  ],
+  "application_observation": "Browser saw resourceLibrary 503 twice before preview assertion.",
+  "available_memory_mib": 504,
+  "used_swap_mib": 4095,
+  "classification": "Local service availability failure; common initiating cause unconfirmed."
+}

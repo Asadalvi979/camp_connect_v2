@@ -1,0 +1,18 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-661d1fc1afe26e24",
+    "p13-recovery",
+    "13a-final"
+  ],
+  "started_utc": "2026-12-16T12:47:05.547620+00:00",
+  "exit": 1,
+  "observations": [
+    "PASSED category menu aligned with field in production Web 592 px",
+    "FAILED rendered p13-recovery enter Required skills Error Control outside viewport [[\"Difficulty\",\"group\",88],[\"Difficulty\",\"button\",48],[\"Preview project\",\"button\",48]]",
+    "Capture failed undefined Error",
+    "FAILED browser location browser",
+    "FAILED checkpoint labels"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "messaging",
+    "campconnect-p03-c967016c8592db46"
+  ],
+  "started": "2026-12-16T15:38:57.415295+00:00",
+  "exit": 1,
+  "observations": [
+    "PASSED request, participant roles and private session boundaries",
+    "PASSED receipt recovery, notifications and recipient device acknowledgements",
+    "PASSED protected typing expiry, block precedence, retained history and restored grant",
+    "PASSED per-account hide, submitted evidence and 24-hour tombstones",
+    "PASSED bounded history pages and concurrent submissions",
+    "PASSED private file validation, byte integrity, range access and revocation",
+    "    s.onerror=()=>{clearTimeout(timer);reject(Error('socket error'));};",
+    "Error: socket error",
+    "    at s.onerror (file:///home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/supabase/integration/transport.mjs:16:47)",
+    "    at failWebsocketConnection (node:internal/deps/undici/undici:13606:17)"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-93a037aee1c6b0be",
+    "registration-duplicate",
+    "12d-after"
+  ],
+  "started_utc": "2026-12-16T10:01:16.308307+00:00",
+  "exit": 1,
+  "observations": [
+    "Captured admission-session-menu",
+    "Captured degree-program-menu",
+    "Captured combined-cms",
+    "PASSED offline submit showed retryable service feedback and ended loading",
+    "FAILED registration review open Continue TimeoutError registration_review.cjs:331",
+    "Capture failed undefined TimeoutError",
+    "FAILED browser location browser",
+    "FAILED checkpoint labels Alumni | Join your campus"
+  ]
+}

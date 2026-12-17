@@ -1,0 +1,20 @@
+{
+  "surface": "Explore > Projects > Filters > Difficulty",
+  "pre_fix_widget_run": "filter-reproduction-20261216T141407Z.json",
+  "pre_fix_browser_run": "review-filters-20261216T141259Z.json",
+  "widget_exception": "type 'bool' is not a subtype of type 'double?' in type cast",
+  "flutter_frame": "#0      ScrollPosition.restoreScrollOffset (package:flutter/src/widgets/scroll_position.dart:538:90)",
+  "post_fix_widget_run": "final-focused-20261216T141522Z.json",
+  "widget_expectations": [
+    "choose Intermediate",
+    "clear to Any",
+    "no framework exception"
+  ],
+  "environment": "Owned local Flutter and Chromium",
+  "post_fix_browser_run": "review-filters-20261216T143148Z.json",
+  "browser_expectations": [
+    "apply difficulty to a server-filtered search",
+    "verify returned project ID",
+    "reset filters and verify default server query"
+  ]
+}

@@ -70,3 +70,35 @@ Home follows the approved 06A.1 reading order. The date, Campus feed heading, co
 ## Phase 11 · Managed academic resources
 
 The resource library, details, editor and device inventory use the Academic Journal theme and existing shell. Course and category selection reuses the central catalog picker. The upload form is a full page with four field groups. File selection and progress have text equivalents. Web PDF controls include page navigation, zoom, page text and an exit through the enclosing Flutter route. Native clients offer an authorized export to a local document reader. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)
+
+The academic library uses bounded content, scrollable collection tabs, a collapsed filter panel with an active count and adaptive selector columns. The form groups details, academic information, document selection and sharing consent. Native and browser qualification are tracked separately.
+
+## Phase 12 mentorship
+
+S15 uses a single form with a selected mentor, managed category, subject, purpose and expected guidance. S16/S17 use Pending, Active, Completed and History groups with role-specific decisions and a shared detail view. Mentor cards use initials and visible availability. Labels and confirmations carry the interaction feedback. See the Phase 12 screenshot index for the exercised widths and roles.
+
+## Phase 12B · 15 December 2026
+
+The public authentication shell uses the existing campus crest, photograph, Inter controls and Liberation Serif headings. At 960 logical pixels with sufficient height and text space the brand and form share the width 42/58. Compact views place the crest and form in one scroll area. Mentor cards group professional identity, permitted profile fields, availability and relationship actions. A wide shell switches to the labelled-by-tooltip compact rail above 150% equivalent text scaling. [Rendered assessment](Phase12B/Authentication_UI_Audit.md)
+
+## Phase 12B.1 · Public authentication
+
+S01 uses a centered 448-logical-pixel form with the existing crest and wordmark. S02 pairs short fields on wide screens, adapts to one column on mobile, and renders the read-only prefix and editable suffix inside a single CMS field. The public academic menus reuse permitted options for the current form, distinguish loading, empty, search and failure states, and offer Retry. [Owner visual checkpoint](Phase12B/Owner_Correction/Visual_Review.md)
+
+## Phase 13 project collaboration
+
+Project discovery uses the existing sidebar, rail or bottom navigation, an adaptive card grid, text search and expandable filters. Cards pair a numeric seat count with a capacity indicator and a written recruitment state. The F04 review presents the submitted fields before publication. Team discussion keeps a single attachment control beside the composer. The screenshot index identifies the views actually inspected and the remaining accessibility boundaries.
+
+[Project acceptance matrix](Phase13/Project_Acceptance.md) · [Completion report](CampConnect_Phase_13_Completion_Report.md)
+
+## Phase 12C registration dropdowns
+
+S02 uses a white, field-width overlay for admission session, degree program and Student semester. Tapping an option immediately updates its field. The overlay starts two logical pixels below the control and grows to a maximum of 264 logical pixels. When the viewport or keyboard leaves insufficient room below it, the menu can use the space above. Selected rows show a check mark. Long catalogs provide inline search. Multiple departments can be filtered within the degree menu. [Visual evidence](Phase12C/Screenshot_Index.md)
+
+## Project collaboration · Phase 13A
+
+Compact layouts use horizontally scrollable Explore and project scopes. Directory cards lead with identity, role and skill details and show capacity as text. Managed category menus share the registration anchor. Structured terms support keyboard entry and individual edits. Project detail separates consequential actions. Discussion places a labelled composer below the dated thread and exposes authorized attachment type and size. [Current project surfaces](Phase13A/Visual_Review.md)
+
+## Phase 14 · Private messaging
+
+The Messages destination uses Academic Journal controls and typography. On wide screens the inbox sits beside the thread. On compact screens a conversation opens as a dedicated route. Message actions use a contextual menu, the composer keeps attachment selection beside text and send, and state labels distinguish Sent, Delivered and Read. [Rendered evidence](Phase14/Screenshot_Index.md)

@@ -1,0 +1,15 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "messaging",
+    "campconnect-p03-c967016c8592db46"
+  ],
+  "started": "2026-12-16T15:32:54.307529+00:00",
+  "exit": 1,
+  "observations": [
+    "PASSED request, participant roles and private session boundaries",
+    "    throw Error(step+' expected '+status+' received '+r.status+' '+String(body.code??'')+' '+String(body.requestId??''));",
+    "Error: receipt recovery, notifications and recipient device acknowledgements expected 200 received 500 internal 271c0de9-37ec-4bd2-a72b-a0c153fd20fb"
+  ]
+}

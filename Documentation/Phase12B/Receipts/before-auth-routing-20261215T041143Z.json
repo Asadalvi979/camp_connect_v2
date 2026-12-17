@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "auth-routing",
+    "12b-before"
+  ],
+  "start_utc": "20261215T041143Z",
+  "exit": 1,
+  "observations": [
+    "Capture failed undefined TimeoutError"
+  ],
+  "finish_utc": "20261215T041235Z"
+}

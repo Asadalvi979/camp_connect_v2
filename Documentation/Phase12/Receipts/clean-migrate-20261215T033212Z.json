@@ -1,0 +1,14 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "migrate",
+    "campconnect-p03-bf0a7fc8128c70cd"
+  ],
+  "start_utc": "20261215T033212Z",
+  "exit": 0,
+  "observations": [
+    "Verified local migration command: 202612070001_campus.sql, 202612070002_schedule.sql, 202612080001_community_photos.sql, 202612110001_identity.sql, 202612120001_account_management.sql, 202612120002_case_reference.sql, 202612120003"
+  ],
+  "finish_utc": "20261215T033213Z"
+}

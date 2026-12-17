@@ -1,0 +1,18 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-history",
+    "12b-after"
+  ],
+  "start_utc": "20261215T084007Z",
+  "exit": 0,
+  "observations": [
+    "Captured student-active",
+    "PASSED browser-confirmed transition Completed",
+    "Captured completed-mentorship",
+    "Captured student-history"
+  ],
+  "finish_utc": "20261215T084037Z"
+}

@@ -1,0 +1,23 @@
+{
+  "command": [
+    "node",
+    "tools/phase05_browser.mjs"
+  ],
+  "start_utc": "20261214T124807Z",
+  "exit": 0,
+  "observations": [
+    "PASSED schema upgrade and concurrent initialization",
+    "PASSED same-owner conflicting edits preserve one revision",
+    "PASSED concurrent bookmarks and single operation lease",
+    "PASSED reload recovers ordered media and fields",
+    "PASSED Chrome restart with persistent profile",
+    "PASSED F08 draft survives reload and clears on account switch",
+    "PASSED account switch fences old tab and retired session",
+    "PASSED injected media quota rolls back SQLite revision",
+    "PASSED unsupported shared worker fails closed",
+    "PASSED denied IndexedDB initialization fails closed",
+    "PASSED private contexts discard device bookmarks when closed",
+    "PASSED clearing browser data removes local draft and file"
+  ],
+  "finish_utc": "20261214T124818Z"
+}

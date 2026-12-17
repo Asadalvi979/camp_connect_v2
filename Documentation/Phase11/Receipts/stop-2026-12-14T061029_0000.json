@@ -1,0 +1,19 @@
+{
+  "command": "python3 tools/phase03.py stop campconnect-p03-3bc388814164176a",
+  "started_utc": "2026-12-14T06:10:29+00:00",
+  "finished_utc": "2026-12-14T06:10:31+00:00",
+  "exit": 0,
+  "before": {
+    "available_MiB": 3483,
+    "swap_used_MiB": 3331,
+    "load_1m": 3.25
+  },
+  "after": {
+    "available_MiB": 3848,
+    "swap_used_MiB": 3269,
+    "load_1m": 3.25
+  },
+  "observations": [
+    "Stopped campconnect-p03-3bc388814164176a"
+  ]
+}

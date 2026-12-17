@@ -1,0 +1,15 @@
+{
+  "command": [
+    "flutter",
+    "test",
+    "--no-pub",
+    "--reporter",
+    "expanded",
+    "test/project_refinement_test.dart"
+  ],
+  "started_utc": "2026-12-16T14:13:21.290005+00:00",
+  "exit": 0,
+  "observations": [
+    "00:03 +4: All tests passed!"
+  ]
+}

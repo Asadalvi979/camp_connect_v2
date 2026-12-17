@@ -1,0 +1,14 @@
+{
+  "command": [
+    "/usr/bin/python3",
+    "tools/phase03.py",
+    "rehearse-messaging",
+    "campconnect-p03-aec9f9a6d97fe718"
+  ],
+  "started": "2026-12-17T04:05:21.364796+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED seeded representative pre-cutover PostgreSQL records",
+    "PASSED 31 native migrations, retained identifiers and timestamps, closed unproven grants and held duplicate/file history"
+  ]
+}

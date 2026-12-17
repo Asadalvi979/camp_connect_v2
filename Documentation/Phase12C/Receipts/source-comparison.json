@@ -1,0 +1,24 @@
+{
+  "baseline": "Documentation/Phase13/Source.sha256",
+  "baseline_sha256": "5220df747f6cca6fd7e8cbb61e69b77a2c9f6f59ce3c7333bb2d4f75f1cef5a6",
+  "phase13_input_count": 394,
+  "matching_phase13_inputs": 387,
+  "changed_from_phase13": [
+    "lib/features/cms_registration.dart",
+    "lib/features/registration_options.dart",
+    "test/phase07_account_test.dart",
+    "test/phase08a_cms_test.dart",
+    "test/widget_test.dart",
+    "tools/phase07_ui.cjs",
+    "tools/registration_review.cjs"
+  ],
+  "new_sources": [
+    "tools/registration_anchor_review.cjs"
+  ],
+  "phase12c_inputs": 395,
+  "srs_v1.3_sha256": "8c3f894583422baf4eaf976e0b4e6541eca44910e40b7d1d052bfa6a66ef2862",
+  "git_head": "0d6581bf202c48b133408c46c778139a3187617f",
+  "matching_migrations": 28,
+  "all_phase13_backend_and_project_sources_match": true,
+  "profile_web_main_sha256": "cf06a200abc126136821056d46d691a40783a9eeb9b85fdc8c7dfc4e1cdfa4d4"
+}

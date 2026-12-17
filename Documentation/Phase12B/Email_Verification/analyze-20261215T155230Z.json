@@ -1,0 +1,14 @@
+{
+  "command": [
+    "flutter",
+    "analyze",
+    "--no-pub"
+  ],
+  "exit": 1,
+  "observations": [
+    "info \u2022 The import of 'dart:ui' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart'. Try removing the import directive \u2022 lib/features/signup_verification.dart:3:8 \u2022 unnecessary_import",
+    "info \u2022 Statements in an if should be enclosed in a block. Try wrapping the statement in a block \u2022 lib/main.dart:728:15 \u2022 curly_braces_in_flow_control_structures",
+    "info \u2022 The import of 'package:flutter/services.dart' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart'. Try removing the import directive \u2022 test/signup_verification_test.dart:4:8 \u2022 unnecessary_import",
+    "3 issues found. (ran in 10.8s)"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-1f1072a8dce4be98",
+    "p13-removal"
+  ],
+  "started_utc": "2026-12-16T04:52:54.454072+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED private discussion cleared after a missed membership invalidation",
+    "PASSED rendered p13-removal 2 captures"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-661d1fc1afe26e24",
+    "p13-recovery",
+    "13a-after"
+  ],
+  "started_utc": "2026-12-16T11:11:46.587182+00:00",
+  "exit": 1,
+  "observations": [
+    "FAILED rendered p13-recovery enter Required skills TimeoutError page.waitForFunction: Timeout 45000ms exceeded. [[\"Difficulty\",\"group\",88],[\"Difficulty\",\"button\",48],[\"Preview project\",\"button\",48]]",
+    "Capture failed undefined TimeoutError",
+    "FAILED browser location browser",
+    "FAILED checkpoint labels"
+  ]
+}

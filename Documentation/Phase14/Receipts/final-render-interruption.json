@@ -1,0 +1,8 @@
+{
+  "orchestratorExit": 143,
+  "lastCompletedReceipt": "browser-final-empty-attempt-2.json",
+  "interruptedCaptureGroup": "p14-account",
+  "priorCompleteVerification": "browser-fixed-account-attempt-2.json",
+  "observedChildFinished": true,
+  "checkedUtc": "2026-12-17T04:24:46.397063+00:00"
+}

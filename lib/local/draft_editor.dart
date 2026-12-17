@@ -27,6 +27,7 @@ class DraftEditor extends ChangeNotifier {
   ({Fields fields, List<Uint8List>? photos})? _next;
   bool _disposed = false;
   bool unconfirmed = false;
+  String? confirmedId;
   String? notice;
   bool get dirty => _next != null;
   static Future<DraftEditor> open(String kind, String id) async {
@@ -134,7 +135,7 @@ class DraftEditor extends ChangeNotifier {
         final temporary =
             e is TimeoutException ||
             e is CampusException && e.code == 'unavailable';
-        if (kind != 'resource' || !temporary) rethrow;
+        if (!temporary || (kind != 'resource' && !kind.startsWith('direct') && !kind.startsWith('mentorship') && !kind.startsWith('project'))) rethrow;
         unconfirmed = true;
         notice =
             'Publication unconfirmed. Checking the original receipt again…';
@@ -168,7 +169,7 @@ class DraftEditor extends ChangeNotifier {
           final temporary =
               e is TimeoutException ||
               e is CampusException && e.code == 'unavailable';
-          if (kind != 'resource' || !temporary) rethrow;
+          if (!temporary || (kind != 'resource' && !kind.startsWith('direct') && !kind.startsWith('mentorship') && !kind.startsWith('project'))) rethrow;
           unconfirmed = true;
           notice = 'Publication unconfirmed. Checking the original receipt…';
           _notify();
@@ -180,6 +181,7 @@ class DraftEditor extends ChangeNotifier {
         throw const FormatException('Invalid receipt');
       }
       await account.finish(op, 'confirmed', result: receipt['id']);
+      confirmedId = receipt['id'] as String;
       data = null;
       _next = null;
       unconfirmed = false;
@@ -191,6 +193,7 @@ class DraftEditor extends ChangeNotifier {
           ['permission-denied', 'unauthenticated', 'not-found'].contains(code)
           ? 'blocked'
           : ['invalid-argument', 'already-exists'].contains(code) ||
+                ((kind.startsWith('mentorship') || kind.startsWith('direct')) && ['failed-precondition','resource-exhausted'].contains(code)) ||
                 e is LocalFailure && e.issue == LocalIssue.limit
           ? 'invalid'
           : 'retry';
@@ -383,7 +386,7 @@ class DraftControls extends StatelessWidget {
                       },
                 child: const Text('Save draft'),
               ),
-              if (primaryAction != null) primaryAction!,
+              ?primaryAction,
               if (primaryAction == null) discardButton,
             ],
           ),

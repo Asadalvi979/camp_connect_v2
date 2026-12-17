@@ -1,0 +1,18 @@
+{
+  "command": [
+    "flutter",
+    "build",
+    "web",
+    "--profile",
+    "--no-pub",
+    "--no-wasm-dry-run",
+    "--no-web-resources-cdn",
+    "--output=build/phase12c-web",
+    "--dart-define-from-file=.phase03/campconnect-p03-0b85af295f6459f3/test.json"
+  ],
+  "started_utc": "2026-12-16T09:13:01.377532+00:00",
+  "exit": 0,
+  "observations": [
+    "\u2713 Built build/phase12c-web"
+  ]
+}

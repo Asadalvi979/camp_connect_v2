@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-unavailable",
+    "12b-after"
+  ],
+  "start_utc": "20261215T084102Z",
+  "exit": 0,
+  "observations": [
+    "Captured paused-directory",
+    "Captured paused-profile",
+    "PASSED paused availability preserves pending and accepted, re-enabling restores eligibility"
+  ],
+  "finish_utc": "20261215T084156Z"
+}

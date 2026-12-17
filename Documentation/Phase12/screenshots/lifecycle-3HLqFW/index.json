@@ -1,0 +1,32 @@
+[
+  {
+    "scenario": "alumni-home",
+    "role": "mentor",
+    "viewport": "1440×960",
+    "file": "alumni-home-1440.png"
+  },
+  {
+    "scenario": "alumni-settings",
+    "role": "mentor",
+    "viewport": "1440×960",
+    "file": "alumni-settings-1440.png"
+  },
+  {
+    "scenario": "incoming-requests",
+    "role": "mentor",
+    "viewport": "1440×960",
+    "file": "incoming-requests-1440.png"
+  },
+  {
+    "scenario": "active-mentorship",
+    "role": "mentor",
+    "viewport": "390×844",
+    "file": "active-mentorship-390.png"
+  },
+  {
+    "scenario": "ended-history",
+    "role": "mentor",
+    "viewport": "1440×960",
+    "file": "ended-history-1440.png"
+  }
+]

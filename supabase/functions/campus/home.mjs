@@ -1,3 +1,4 @@
+import {projectActor} from './projects.mjs';
 import {allowed} from './community_governance.mjs';
 import { CampusError, db, Timestamp } from './database.mjs';
 
@@ -20,23 +21,9 @@ export async function getHomeOverview(r) {
   }
   await Promise.all([
     section('messages', async () => {
-      const rows = await db.collection('conversations').where('participants', 'array-contains', uid).orderBy(
-        'updatedAt',
-        'desc',
-      ).limit(30).get();
-      for (const d of rows.docs) {
-        const v = d.data();
-        if (
-          v.status === 'Pending' && v.recipientId === uid && !Object.values(v.blockedBy || {}).some(Boolean)
-        ) {
-          result.actions.push({
-            kind: 'messages',
-            title: 'Review message request',
-            subtitle: v.names?.[v.requesterId] || 'Campus member',
-            updatedAt: millis(v.updatedAt),
-          });
-        }
-      }
+      const rows=await db.accountQuery(`select name,extract(epoch from requested_at)*1000 updated from campus_private.direct_access
+        where viewer=$1 and requester=peer and request_state='Pending' and available and not blocked and not granted order by requested_at desc,id limit 30`,[uid]);
+      for(const row of rows)result.actions.push({kind:'messages',title:'Review message request',subtitle:row.name,updatedAt:Number(row.updated)});
     }),
     section('mentorship', async () => {
       const lists = await Promise.all(
@@ -112,50 +99,17 @@ export async function getHomeOverview(r) {
       }));
     }),
     section('projects', async () => {
-      const projects = await db.collection('projects').where('members', 'array-contains', uid).where(
-        'visibility',
-        '==',
-        'Published',
-      ).where('status', 'in', ['Open', 'Closed']).orderBy('updatedAt', 'desc').limit(6).get();
-      result.projects = projects.docs.map((d) => ({
-        kind: 'project',
-        id: d.id,
-        title: d.data().title,
-        subtitle: d.data().status,
-        status: d.data().status,
-      }));
-      const incoming = await db.collection('projectApplications').where('ownerId', '==', uid).where(
-        'status',
-        '==',
-        'Pending',
-      ).orderBy('updatedAt', 'desc').limit(4).get();
-      for (const d of incoming.docs) {
-        const v = d.data(), p = await db.doc(`projects/${v.projectId}`).get();
-        if (p.data()?.visibility === 'Published' && p.data().ownerId === uid) {
-          result.actions.push({
-            kind: 'project',
-            id: v.projectId,
-            title: 'Review project application',
-            subtitle: v.projectTitle,
-            updatedAt: millis(v.updatedAt),
-          });
-        }
-      }
-      const applications = await db.collection('projectApplications').where('applicantId', '==', uid).orderBy(
-        'updatedAt',
-        'desc',
-      ).limit(4).get();
-      for (const d of applications.docs) {
-        const v = d.data(), p = await db.doc(`projects/${v.projectId}`).get();
-        if (p.data()?.visibility === 'Published') {
-          result.applications.push({
-            kind: 'applications',
-            title: v.projectTitle,
-            subtitle: v.status,
-            updatedAt: millis(v.updatedAt),
-          });
-        }
-      }
+      await projectActor(r.auth);
+      const active = await db.accountQuery(`select p.id,p.title,p.status from campus_private.projects p
+        join campus_private.project_members m on m.project_id=p.id and m.member=$1 and m.ended_ms is null
+        where p.visible and p.status not in ('Completed','Cancelled') order by p.changed_ms desc,p.id limit 6`,[uid]);
+      result.projects=active.map(p=>({...p,kind:'project',subtitle:p.status}));
+      const incoming=await db.accountQuery(`select p.id,p.title,a.changed_ms from campus_private.project_applications a join campus_private.projects p on p.id=a.project_id
+        where p.visible and p.owner_id=$1 and a.state='Pending' order by a.changed_ms desc,a.id limit 4`,[uid]);
+      for(const a of incoming) result.actions.push({kind:'project',id:a.id,title:'Review project application',subtitle:a.title,updatedAt:Number(a.changed_ms)});
+      const applications=await db.accountQuery(`select p.title,a.state,a.changed_ms from campus_private.project_applications a join campus_private.projects p on p.id=a.project_id
+        where p.visible and a.applicant=$1 order by a.changed_ms desc,a.id limit 4`,[uid]);
+      result.applications=applications.map(a=>({kind:'applications',title:a.title,subtitle:a.state,updatedAt:Number(a.changed_ms)}));
     }),
     section('saved', async () => {
       const bookmarks = await db.collection(`accounts/${uid}/savedResources`).orderBy('createdAt', 'desc')

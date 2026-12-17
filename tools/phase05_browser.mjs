@@ -74,17 +74,24 @@ try{
   assert.equal(await a.run('legacy'),'v1');
   let b=await tab();
   assert.deepEqual(await Promise.all([a.run('open','A'),b.run('open','A')]),['open','open']);
-  assert.equal(await a.run('version'),'3');pass('schema upgrade and concurrent initialization');
+  // F09 and FR-052 add account-owned application drafts in SQLite version five.
+  assert.equal(await a.run('version'),'6');pass('schema upgrade and concurrent initialization');
   const saves=await Promise.all([a.run('draft','0'),b.run('draft','0')]);
   assert.deepEqual(saves.sort(),['error:conflict','saved']);pass('same-owner conflicting edits preserve one revision');
   assert.deepEqual(await Promise.all([a.run('bookmark','one'),b.run('bookmark','two')]),['saved','saved']);
   const ops=await Promise.all([a.run('claim'),b.run('claim')]);
   assert.equal(ops.filter(s=>s==='error:pending').length,1);assert.ok(ops.some(s=>s.length===36));pass('concurrent bookmarks and single operation lease');
-  await a.load();assert.equal(await a.run('open','A'),'open');assert.equal(await a.run('read'),'1:4,2');pass('reload recovers ordered media and fields');
+  assert.equal(await a.run('projectApplicationDraft'),'saved');
+  assert.equal(await a.run('mentorshipDraft'),'saved');
+  assert.equal(await a.run('directDrafts'),'saved');
+  await a.load();assert.equal(await a.run('open','A'),'open');assert.equal(await a.run('projectApplicationReason'),'Verify campus routes');assert.equal(await a.run('mentorshipPurpose'),'Review my project');assert.equal(await a.run('read'),'1:4,2');pass('reload recovers ordered media and fields');
+  assert.equal(await a.run('directDraftText'),'Compare our seminar notes?|Thursday at the library.');pass('F14 private composition resumes from the original device account');
   await stop();await start();a=await tab();assert.equal(await a.run('open','A'),'open');
   assert.equal(await a.run('read'),'1:4,2');assert.deepEqual(JSON.parse(await a.run('list')).sort(),['one','two']);pass('Chrome restart with persistent profile');
   b=await tab();assert.equal(await b.run('open','B'),'open');
   assert.equal(await a.run('bookmark','old'),'error:fenced');assert.equal(await b.run('list'),'[]');
+  assert.equal(await b.run('directDraftText'),'|');pass('F14 introduction and message drafts are isolated after an account switch');
+  assert.equal(await b.run('projectApplicationReason'),'absent');assert.equal(await b.run('mentorshipPurpose'),'absent');pass('F08 and F09 drafts survive reload and are isolated after an account switch');
   assert.equal(await a.run('open','A'),'error:fenced');pass('account switch fences old tab and retired session');
   await b.js("Cache.prototype.put=async()=>{throw new DOMException('quota exceeded','QuotaExceededError')}");
   assert.equal(await b.run('draft','0'),'error:capacity');assert.equal(await b.run('read'),'null:null');pass('injected media quota rolls back SQLite revision');

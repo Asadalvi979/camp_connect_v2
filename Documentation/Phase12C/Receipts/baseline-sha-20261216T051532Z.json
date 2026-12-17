@@ -1,0 +1,11 @@
+{
+  "command": [
+    "sha256sum",
+    "--check",
+    "--quiet",
+    "Documentation/Phase13/Source.sha256"
+  ],
+  "started_utc": "2026-12-16T05:15:32.908154+00:00",
+  "exit": 0,
+  "observations": []
+}

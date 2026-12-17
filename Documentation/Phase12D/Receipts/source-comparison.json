@@ -1,0 +1,23 @@
+{
+  "compared_to": "Documentation/Phase12C/Source.sha256",
+  "prior_manifest_sha256": "5e00ce52ba1d84422bc3977f4fa33b2c64e8c260455be7178a1323efa64e4f9c",
+  "prior_inputs": 395,
+  "unchanged_prior_inputs": 388,
+  "changed_prior_inputs": [
+    "lib/main.dart",
+    "supabase/config.toml",
+    "supabase/functions/campus/database.mjs",
+    "supabase/tests/database.mjs",
+    "tools/phase03.py",
+    "tools/phase07_ui.cjs",
+    "tools/registration_review.cjs"
+  ],
+  "new_sources": [
+    "supabase/integration/phase12d.mjs",
+    "supabase/migrations/202612160003_registration_guard.sql"
+  ],
+  "current_source_count": 397,
+  "unchanged_historical_migrations": 28,
+  "srs_baseline_sha256": "8c3f894583422baf4eaf976e0b4e6541eca44910e40b7d1d052bfa6a66ef2862",
+  "browser_profile_sha256": "f7817303a33d375b230089f2920a01c673488a28c1497a2225334e48e9e192ea"
+}

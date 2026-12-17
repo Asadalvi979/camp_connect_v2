@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-661d1fc1afe26e24",
+    "p13-create",
+    "13a-before"
+  ],
+  "started_utc": "2026-12-16T11:04:41.981693+00:00",
+  "exit": 1,
+  "observations": [
+    "FAILED rendered p13-create launch TypeError fetch failed []",
+    "Capture failed undefined TypeError",
+    "FAILED browser location phase07_ui.cjs:50",
+    "FAILED checkpoint labels"
+  ]
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      1440,
+      900
+    ],
+    "file": "inbox-1440.png",
+    "sha256": "c125d1ffdcdf14b2540508e2be7ba7471805e9e11463989894ebb7ac5383479f",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "inbox-390.png",
+    "sha256": "234ff72d5cf2ea39dfb9270001267781c3f04c07fe2eccb3961dcb3817cc953f",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "revoked-open-session",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "revoked-open-session-390.png",
+    "sha256": "4800c8a8c221d6329adc421800ab1a114223c66c8a0cebfa27551ef68a65cc10",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected revoked-open-session control or content after the live operation."
+  }
+]

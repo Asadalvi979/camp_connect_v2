@@ -1,0 +1,14 @@
+[
+  {
+    "scenario": "outgoing-pending",
+    "role": "Alumni",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "outgoing-pending-390.png",
+    "sha256": "2848b1f16c1bd50b389318133ea9ea01ca72f5b3c32776ae3a18ec6ac26c8fdf",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected outgoing-pending control or content after the live operation."
+  }
+]

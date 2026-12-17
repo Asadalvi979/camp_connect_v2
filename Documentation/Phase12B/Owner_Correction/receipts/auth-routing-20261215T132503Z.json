@@ -1,0 +1,22 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "auth-routing",
+    "12b1-after"
+  ],
+  "start": "2026-12-15T13:25:03.338653+00:00",
+  "finish": "2026-12-15T13:25:44.992945+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED password exchange for student",
+    "PASSED trusted route for student",
+    "PASSED password exchange for alumni",
+    "PASSED trusted route for alumni",
+    "PASSED password exchange for admin",
+    "PASSED trusted route for admin",
+    "Captured provisioned-admin-entry admin 1440x900 provisioned-admin-entry-1440.png",
+    "Captured provisioned-admin-entry admin 390x844 provisioned-admin-entry-390.png"
+  ]
+}

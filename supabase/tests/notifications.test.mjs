@@ -1,3 +1,5 @@
+import {projectForm,applicationForm} from './project-fixture.mjs';
+import {mentorshipInput} from './mentorship-fixture.mjs';
 import test from 'node:test';
 import { assert, checkWriteDenied, db, denied, ok, suffix, user, visible } from './database.mjs';
 
@@ -16,22 +18,22 @@ test('notifications', async () => {
   const unread = async (u) => (await inbox(u).where('read', '==', false).get()).size;
   const last = async (u) => (await inbox(u).orderBy('createdAt', 'desc').limit(1).get()).docs[0];
   const mentorship =
-    (await ok('requestMentorship', student, { mentorId: mentor.uid, message: 'PRIVATE MENTORSHIP CONTENT' }))
+    (await ok('requestMentorship', student, mentorshipInput(mentor.uid, 'PRIVATE MENTORSHIP CONTENT')))
       .id;
   assert.equal(await count(mentor), 1);
   assert.equal((await last(mentor)).data().targetId, mentorship);
-  await denied('requestMentorship', student, { mentorId: mentor.uid, message: 'Retry' }, 'ALREADY_EXISTS');
+  await denied('requestMentorship', student, mentorshipInput(mentor.uid, 'Retry'), 'ALREADY_EXISTS');
   assert.equal(await count(mentor), 1);
-  await ok('respondMentorship', mentor, { id: mentorship, action: 'accept' });
+  await ok('respondMentorship', mentor, { id: mentorship, revision: 1, action: 'accept' });
   assert.equal(await count(student), 1);
-  await denied('respondMentorship', mentor, { id: mentorship, action: 'accept' }, 'FAILED_PRECONDITION');
+  await denied('respondMentorship', mentor, { id: mentorship, revision: 1, action: 'accept' }, 'FAILED_PRECONDITION');
   assert.equal(await count(student), 1);
   const rejected =
-    (await ok('requestMentorship', outsider, { mentorId: mentor.uid, message: 'Guidance' })).id;
-  await ok('respondMentorship', mentor, { id: rejected, action: 'reject' });
+    (await ok('requestMentorship', outsider, mentorshipInput(mentor.uid, 'Guidance'))).id;
+  await ok('respondMentorship', mentor, { id: rejected, revision: 1, action: 'reject' });
   assert.match((await last(outsider)).data().title, /rejected/);
-  const cancelled = (await ok('requestMentorship', peer, { mentorId: mentor.uid, message: 'Guidance' })).id;
-  await ok('respondMentorship', peer, { id: cancelled, action: 'cancel' });
+  const cancelled = (await ok('requestMentorship', peer, mentorshipInput(mentor.uid, 'Guidance'))).id;
+  await ok('respondMentorship', peer, { id: cancelled, revision: 1, action: 'cancel' });
   assert.match((await last(mentor)).data().title, /cancelled/);
   const conversation =
     (await ok('openConversation', student, { peerId: peer.uid, intro: 'PRIVATE INTRO' })).id;
@@ -69,46 +71,29 @@ test('notifications', async () => {
   const readAt = (await ownNote.ref.get()).data().readAt.toMillis();
   await ok('markNotificationsRead', peer, { ids: [ownNote.id, ownNote.id, 'missing'] });
   assert.equal((await ownNote.ref.get()).data().readAt.toMillis(), readAt);
-  const project = {
-    id: `notification-project-${suffix}`,
-    title: 'Project',
-    description: 'Build an app',
-    skills: 'Flutter',
-    roles: 'Developer',
-    capacity: 3,
-    status: 'Open',
-  };
-  await ok('saveProject', student, project);
-  const ownerBefore = await count(student);
-  const application =
-    (await ok('applyToProject', peer, { id: project.id, message: 'PRIVATE APPLICATION' })).id;
-  assert.equal(await count(student), ownerBefore + 1);
-  await ok('applyToProject', peer, { id: project.id, message: 'Retry' });
-  assert.equal(await count(student), ownerBefore + 1);
-  const peerBefore = await count(peer);
-  await ok('reviewProjectApplication', student, { id: application, decision: 'accept' });
-  await ok('reviewProjectApplication', student, { id: application, decision: 'accept' });
-  assert.equal(await count(peer), peerBefore + 1);
-  const teamMessage = { id: project.id, content: 'PRIVATE TEAM CONTENT', operationId: 'one' };
-  await ok('sendProjectMessage', student, teamMessage);
-  await ok('sendProjectMessage', student, teamMessage);
-  assert.equal(await count(peer), peerBefore + 2);
-  assert.equal((await last(peer)).data().type, 'projectDiscussion');
-  await ok('leaveProjectTeam', peer, { id: project.id });
-  assert.match((await last(student)).data().title, /left/);
-  await ok('applyToProject', peer, { id: project.id, message: 'Reapply' });
-  await ok('reviewProjectApplication', student, { id: application, decision: 'accept' });
-  await ok('leaveProjectTeam', student, { id: project.id, memberId: peer.uid });
-  assert.match((await last(peer)).data().title, /Removed/);
-  const afterRemoval = await count(peer);
-  await ok('leaveProjectTeam', student, { id: project.id, memberId: peer.uid });
-  assert.equal(await count(peer), afterRemoval);
-  const otherApplication = (await ok('applyToProject', outsider, { id: project.id, message: 'Join' })).id;
-  await ok('reviewProjectApplication', outsider, { id: otherApplication, decision: 'withdraw' });
-  assert.match((await last(student)).data().title, /withdrawn/);
-  await ok('applyToProject', outsider, { id: project.id, message: 'Reapply' });
-  await ok('reviewProjectApplication', student, { id: otherApplication, decision: 'reject' });
-  assert.match((await last(outsider)).data().title, /rejected/);
+  const project=projectForm('notification-project-'+suffix);
+  await ok('saveProject',student,project);
+  const revision=async()=>(await ok('projectDetail',student,{id:project.id})).revision;
+  const apply=who=>ok('applyToProject',who,applicationForm(project.id,'PRIVATE APPLICATION'));
+  const review=(who,id,decision)=>ok('reviewProjectApplication',who,{id,decision,revision:1});
+  const before=await count(student),app=await apply(peer);
+  assert.equal(await count(student),before+1);
+  await denied('applyToProject',peer,applicationForm(project.id),'FAILED_PRECONDITION');
+  assert.equal(await count(student),before+1);
+  const peerBefore=await count(peer);
+  await review(student,app.id,'accept');
+  await denied('reviewProjectApplication',student,{id:app.id,decision:'accept',revision:1},'FAILED_PRECONDITION');
+  assert.equal(await count(peer),peerBefore+1);
+  const msgToTeam={id:project.id,content:'PRIVATE TEAM CONTENT',operationId:'one'};
+  await ok('sendProjectMessage',student,msgToTeam);await ok('sendProjectMessage',student,msgToTeam);
+  assert.equal(await count(peer),peerBefore+2);assert.equal((await last(peer)).data().type,'projectDiscussion');
+  await ok('leaveProjectTeam',peer,{id:project.id,revision:await revision()});assert.match((await last(student)).data().title,/left/);
+  await review(student,(await apply(peer)).id,'accept');
+  const remove={id:project.id,memberId:peer.uid,revision:await revision()};
+  await ok('leaveProjectTeam',student,remove);assert.match((await last(peer)).data().title,/Removed/);
+  const after=await count(peer);await denied('leaveProjectTeam',student,remove,'FAILED_PRECONDITION');assert.equal(await count(peer),after);
+  await review(outsider,(await apply(outsider)).id,'withdraw');assert.match((await last(student)).data().title,/withdrawn/);
+  await review(student,(await apply(outsider)).id,'reject');assert.match((await last(outsider)).data().title,/rejected/);
   for (const u of [student, mentor, peer, outsider]) {
     for (const n of (await inbox(u).get()).docs) {
       assert.notEqual(n.data().actorId, u.uid);

@@ -1,0 +1,20 @@
+[
+  {
+    "scenario": "student-active",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "student-active-1440.png"
+  },
+  {
+    "scenario": "completed-mentorship",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "completed-mentorship-1440.png"
+  },
+  {
+    "scenario": "student-history",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "student-history-1440.png"
+  }
+]

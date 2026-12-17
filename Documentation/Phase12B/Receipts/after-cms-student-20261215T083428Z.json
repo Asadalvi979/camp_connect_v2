@@ -1,0 +1,19 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "cms-student",
+    "12b-after"
+  ],
+  "start_utc": "20261215T083428Z",
+  "exit": 0,
+  "observations": [
+    "Captured degree-selection",
+    "Captured admission-session-selector",
+    "Captured invalid-number",
+    "Captured student-registration",
+    "Captured number-and-generated-id"
+  ],
+  "finish_utc": "20261215T083456Z"
+}

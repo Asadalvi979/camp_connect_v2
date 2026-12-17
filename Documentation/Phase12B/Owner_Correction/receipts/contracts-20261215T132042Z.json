@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "--test",
+    "supabase/tests/structured_cms.test.mjs",
+    "supabase/tests/academic_catalog.test.mjs"
+  ],
+  "start": "2026-12-15T13:20:42.846625+00:00",
+  "finish": "2026-12-15T13:20:49.637833+00:00",
+  "exit": 0,
+  "observations": [
+    "# pass 9",
+    "# fail 0"
+  ]
+}

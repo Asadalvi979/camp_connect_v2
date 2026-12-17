@@ -1,0 +1,20 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14-files"
+  ],
+  "started": "2026-12-17T04:21:25.867208+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED rendered inbox 1440",
+    "PASSED rendered inbox 390",
+    "PASSED rendered invalid-attachment 390",
+    "PASSED rendered selected-attachment 390",
+    "PASSED rendered protected-image-preview 390",
+    "PASSED rendered confirm-delete-for-everyone 390",
+    "PASSED rendered deleted-for-everyone 390",
+    "PASSED rendered confirm-delete-for-me 390"
+  ]
+}

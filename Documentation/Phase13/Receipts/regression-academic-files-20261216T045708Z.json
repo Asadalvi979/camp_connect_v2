@@ -1,0 +1,23 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "academic-files",
+    "campconnect-p03-1f1072a8dce4be98"
+  ],
+  "started_utc": "2026-12-16T04:57:08.540073+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED Owner stages an immutable PDF; trusted validation verifies the actual bytes",
+    "PASSED Unpublished stored file is present and unavailable to another Active member",
+    "PASSED Concurrent publication and lost-acknowledgement lookup return one authoritative receipt",
+    "PASSED Active alumni receive the published bytes and discover the same resource through academic filters",
+    "PASSED Anonymous and pending requests denied; private bucket configuration and member listing verified",
+    "PASSED Suspended member denied, direct resource mutation denied, private listing empty and no owner signing grant",
+    "PASSED Stage association and frozen receipt remain bound to the original operation owner",
+    "PASSED Account bookmark round trip",
+    "PASSED Interrupted replacement preserves previously published file and bytes",
+    "PASSED Validated replacement changes version atomically and retires prior delivery",
+    "PASSED Reporting preserves access; restriction, restoration and owner removal control new requests"
+  ]
+}

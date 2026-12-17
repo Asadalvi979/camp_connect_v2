@@ -1,0 +1,20 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-recovery"
+  ],
+  "start_utc": "20261215T032231Z",
+  "exit": 0,
+  "observations": [
+    "PASSED real server committed before synthetic acknowledgement loss",
+    "PASSED exactly one open relationship with the selected mentor",
+    "PASSED second account denied frozen operation and committed details while owner was recovering",
+    "Captured unconfirmed-submission",
+    "PASSED exactly one open relationship with the selected mentor",
+    "Captured recovered-request",
+    "PASSED persisted F08, lost acknowledgement, original frozen operation, confirmed receipt and one commit"
+  ],
+  "finish_utc": "20261215T032300Z"
+}

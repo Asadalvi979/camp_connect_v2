@@ -1,0 +1,13 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "expiry",
+    "campconnect-p03-3bc388814164176a"
+  ],
+  "start_utc": "20261215T041606Z",
+  "exit": 143,
+  "observations": [
+    "The parent qualification process was terminated during the 303-second wait. No expiry assertion was recorded in this attempt."
+  ]
+}

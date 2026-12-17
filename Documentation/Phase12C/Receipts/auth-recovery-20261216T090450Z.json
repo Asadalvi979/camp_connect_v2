@@ -1,0 +1,20 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-0b85af295f6459f3",
+    "auth-recovery",
+    "12c"
+  ],
+  "started_utc": "2026-12-16T09:04:50.707114+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED real signup OTP pasted and verified by keyboard; incomplete account routed to registration",
+    "Captured recovery-request public 1440x900 recovery-request-1440.png",
+    "Captured recovery-request public 390x844 recovery-request-390.png",
+    "Captured recovery-form member 1440x900 recovery-form-1440.png",
+    "Captured recovery-form member 390x844 recovery-form-390.png",
+    "PASSED recovery request through Flutter and local numeric email delivery",
+    "PASSED completed password recovery and authenticated with the replacement credential"
+  ]
+}

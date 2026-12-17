@@ -1,0 +1,19 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "identity",
+    "campconnect-p03-1f1072a8dce4be98"
+  ],
+  "started_utc": "2026-12-16T04:58:13.994584+00:00",
+  "exit": 1,
+  "observations": [
+    "PASSED immediate resend cooldown and short-password denial",
+    "PASSED real Auth registration, held CMS claim, synthetic consent and confirmed mailbox",
+    "PASSED public role, domain, consent, field and operator boundaries",
+    "PASSED concurrent normalized CMS reservation and idempotent owner retry",
+    "PASSED assigned alumni review, pending isolation, restricted fields, versioned resubmission and approval",
+    "PASSED audited reservation release and preserved ownership history",
+    "FAILED preexisting member token loses Edge, REST, Storage and new Realtime access AssertionError  ERR_ASSERTION phase04.mjs:117"
+  ]
+}

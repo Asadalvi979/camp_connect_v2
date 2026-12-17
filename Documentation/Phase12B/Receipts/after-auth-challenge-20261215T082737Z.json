@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "auth-challenge",
+    "12b-after"
+  ],
+  "start_utc": "20261215T082737Z",
+  "exit": 1,
+  "observations": [
+    "Capture failed undefined TimeoutError",
+    "FAILED browser location phase12b_ui.cjs:15",
+    "FAILED checkpoint labels Welcome back"
+  ],
+  "finish_utc": "20261215T082833Z"
+}

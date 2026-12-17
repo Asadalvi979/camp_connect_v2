@@ -1,0 +1,15 @@
+{
+  "command": [
+    "flutter",
+    "build",
+    "apk",
+    "--debug",
+    "--no-pub",
+    "--dart-define-from-file=.phase03/campconnect-p03-c967016c8592db46/test.json"
+  ],
+  "started": "2026-12-16T15:55:38.266766+00:00",
+  "exit": 0,
+  "observations": [
+    "\u2713 Built build/app/outputs/flutter-apk/app-debug.apk"
+  ]
+}

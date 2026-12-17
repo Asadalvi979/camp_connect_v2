@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "lifecycle",
+  "quality": "standard",
+  "specification": {
+    "path": "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/Documentation/Phase13/Project_Lifecycle.json",
+    "sha256": "ac965cd2aa0ac80ab7014ccd8c8529c9d2a1fea9f77d565cd98d57798a41e498",
+    "bytes": 2629
+  },
+  "artifact": {
+    "path": "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/Documentation/Phase13/Project_Lifecycle.html",
+    "sha256": "35cd9463bff421962a09e0acd03cddbbe521313e172f34d7d5f0b04647c6b29a",
+    "bytes": 937779
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/Documentation/Phase13/Project_Lifecycle.finalize.json",
+    "summaryReceipt": "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/Documentation/Phase13/Project_Lifecycle.finalize-summary.json",
+    "browserCheckReceipt": "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/Documentation/Phase13/Project_Lifecycle.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 10192,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 2,
+      "routesOverSuggestedStretch": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "open-work",
+            "from": "open",
+            "to": "work",
+            "label": "Creator starts",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "right": {
+            "id": "full-done",
+            "from": "full",
+            "to": "done",
+            "label": "Complete",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "point": [
+            485.5,
+            112
+          ]
+        },
+        {
+          "left": {
+            "id": "work-open",
+            "from": "work",
+            "to": "open",
+            "label": "Explicit reopen",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "right": {
+            "id": "full-done",
+            "from": "full",
+            "to": "done",
+            "label": "Complete",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "point": [
+            485.5,
+            88
+          ]
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "id": "full-done",
+            "from": "full",
+            "to": "done",
+            "label": "Complete",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "bends": 2,
+          "stretch": 1.429,
+          "directCorridorBlockers": [
+            {
+              "id": "work",
+              "label": "In Progress",
+              "box": [
+                676,
+                166,
+                142,
+                64
+              ]
+            }
+          ]
+        }
+      ],
+      "truncated": false
+    },
+    "repair": "Advisory only: this mode places or routes these relationships itself. Report them; do not remove relationships or meaning to reduce crossings."
+  }
+}

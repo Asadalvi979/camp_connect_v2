@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-661d1fc1afe26e24",
+    "anchor-retry",
+    "13a-registration"
+  ],
+  "started_utc": "2026-12-16T13:09:34.243829+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED anchor session field {\"x\":410,\"y\":342,\"width\":302,\"height\":48} menu {\"x\":410,\"y\":392,\"width\":302,\"height\":36}",
+    "PASSED bounded timeout and real catalog recovery"
+  ]
+}

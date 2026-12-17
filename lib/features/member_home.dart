@@ -498,6 +498,7 @@ class MemberHomeState extends State<MemberHome> {
               ),
             ),
           ?hero,
+          MentorshipCounts(alumni:widget.account['category']=='Alumni',onOpen:()=>openMyMentorships(context,widget.account)),
           requestSection,
           ?remainingSessions,
           work,

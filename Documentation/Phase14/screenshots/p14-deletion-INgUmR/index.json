@@ -1,0 +1,62 @@
+[
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      1440,
+      900
+    ],
+    "file": "inbox-1440.png",
+    "sha256": "f9b8689916fee6fde11bbf693d649040e9fdca554d271ac42ecbdcd12f73357f",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "inbox-390.png",
+    "sha256": "1f740738911f7a650ab9b44282106fa1c0afeb9c24028e7c281c4569e7175d2a",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "confirm-delete-for-everyone",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "confirm-delete-for-everyone-390.png",
+    "sha256": "83985dbc28c10fbd3485b81c5d11602aaa782f44e2125c73d68d56f4571486c0",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected confirm-delete-for-everyone control or content after the live operation."
+  },
+  {
+    "scenario": "deleted-for-everyone",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "deleted-for-everyone-390.png",
+    "sha256": "4664cdab435eac2ed6120e5f04e71f9289b14899758f260140d7e769545f3a3d",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected deleted-for-everyone control or content after the live operation."
+  },
+  {
+    "scenario": "confirm-delete-for-me",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "confirm-delete-for-me-390.png",
+    "sha256": "5bbf6f95905274fb143d7ce09190ded1a856e5ff12c29b5cb17a9a81463656ea",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected confirm-delete-for-me control or content after the live operation."
+  }
+]

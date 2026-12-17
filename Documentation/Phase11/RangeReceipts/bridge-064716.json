@@ -1,0 +1,14 @@
+{
+  "start_utc": "2026-12-14T06:47:16.769122+00:00",
+  "finish_utc": "2026-12-14T06:47:17.522458+00:00",
+  "command": [
+    "node",
+    "supabase/tests/pdf_preview_host.test.mjs"
+  ],
+  "exit": 0,
+  "observations": [
+    "# tests 1",
+    "# pass 1",
+    "# fail 0"
+  ]
+}

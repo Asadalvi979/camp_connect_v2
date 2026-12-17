@@ -65,7 +65,7 @@ class AcademicSelection {
       department: records[CatalogKind.department],
       program: records[CatalogKind.program],
       semester: records[CatalogKind.semester],
-      offering:records[CatalogKind.offering],
+      offering: records[CatalogKind.offering],
     );
   }
   final CatalogItem? department, program, semester, offering;
@@ -102,7 +102,8 @@ class AcademicSelection {
 typedef CatalogPage = ({List<CatalogItem> items, bool more});
 
 class CatalogRepository {
-  const CatalogRepository();
+  const CatalogRepository({this.requestTimeout});
+  final Duration? requestTimeout;
   Future<dynamic> rpc(String method, Map<String, dynamic> params) async {
     try {
       if (!campusInitialized) {
@@ -111,7 +112,10 @@ class CatalogRepository {
           'Catalog unavailable. Check your connection and retry.',
         );
       }
-      return await campusClient.rpc(method, params: params);
+      final request = campusClient.rpc(method, params: params);
+      final timeout = requestTimeout;
+      if (timeout == null) return await request;
+      return await request.retry(enabled: false, requestTimeout: timeout);
     } on PostgrestException catch (e) {
       throw CampusException(e.code ?? 'catalog', switch (e.code) {
         '23505' =>
@@ -168,7 +172,9 @@ class CatalogRepository {
 }
 
 class RegistrationCatalog extends CatalogRepository {
-  const RegistrationCatalog({this.historical = false});
+  static const deadline = Duration(seconds: 8);
+  const RegistrationCatalog({this.historical = false})
+    : super(requestTimeout: deadline);
   final bool historical;
   @override
   Future<CatalogPage> list(

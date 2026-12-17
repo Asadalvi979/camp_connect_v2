@@ -1,0 +1,51 @@
+[
+  {
+    "scenario": "project-detail",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "project-detail-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21"
+  },
+  {
+    "scenario": "project-detail",
+    "role": "owner",
+    "viewport": "390x844",
+    "file": "project-detail-390.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21"
+  },
+  {
+    "scenario": "team-management",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "team-management-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21"
+  },
+  {
+    "scenario": "manage-applicants",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "manage-applicants-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21"
+  },
+  {
+    "scenario": "manage-applicants",
+    "role": "owner",
+    "viewport": "390x844",
+    "file": "manage-applicants-390.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21"
+  },
+  {
+    "scenario": "application-decision",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "application-decision-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21"
+  },
+  {
+    "scenario": "creator-rejection",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "creator-rejection-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21"
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14-large"
+  ],
+  "started": "2026-12-17T03:42:31.843247+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED rendered inbox 1440",
+    "PASSED rendered inbox 390",
+    "PASSED rendered private-conversation 390",
+    "PASSED rendered enlarged-conversation 320",
+    "PASSED rendered enlarged-conversation 360",
+    "PASSED rendered enlarged-conversation 768",
+    "PASSED rendered enlarged-conversation 1024",
+    "PASSED rendered enlarged-conversation 1440",
+    "PASSED rendered enlarged-conversation 1920",
+    "PASSED rendered contextual-message-actions 1440"
+  ]
+}

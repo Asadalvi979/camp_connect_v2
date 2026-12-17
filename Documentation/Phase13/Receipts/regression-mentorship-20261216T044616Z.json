@@ -1,0 +1,21 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "mentorship",
+    "campconnect-p03-1f1072a8dce4be98"
+  ],
+  "started_utc": "2026-12-16T04:46:16.298375+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED authorized directory, search, filters, masked profile, stable cursor and unavailable mentor",
+    "PASSED private owner retains biography, independent viewers follow shared visibility on directory and public profile; search omits biography",
+    "PASSED anonymous, status, role, ownership, managed category and required text checks",
+    "PASSED one concurrent creation, exact original receipt, isolated history, RLS and one private notice",
+    "PASSED accept/cancel, complete/end, stale revision, durable chat and block overrides",
+    "PASSED competing decisions, independent messaging, reconnect reread and revoked session",
+    "PASSED zero through third pending; concurrent different mentors compete for one slot; fourth denied; acceptance, rejection and cancellation release slots",
+    "PASSED above-cap historical rows survive; new requests resume only below three",
+    "PASSED server-time eligibility and submission agree inside and after the 72-hour cutoff"
+  ]
+}

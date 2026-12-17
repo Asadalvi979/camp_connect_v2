@@ -1,0 +1,64 @@
+{
+  "time_utc": "2026-12-14T13:36:13.925578+00:00",
+  "logical_cpus": 8,
+  "memory_KiB": {
+    "MemAvailable": 3309316,
+    "SwapTotal": 4194300,
+    "SwapFree": 1800664
+  },
+  "stacks": {
+    "campconnect-p03-fb30e2f3efe484ea": {
+      "owner_lock_available": true,
+      "local_tcp": {
+        "gateway": {
+          "port": 55181,
+          "result": "ECONNREFUSED"
+        },
+        "database": {
+          "port": 55182,
+          "result": "ECONNREFUSED"
+        }
+      }
+    },
+    "campconnect-p03-9b25fcca723a32f8": {
+      "owner_lock_available": true,
+      "local_tcp": {
+        "gateway": {
+          "port": 55161,
+          "result": "ECONNREFUSED"
+        },
+        "database": {
+          "port": 55162,
+          "result": "ECONNREFUSED"
+        }
+      }
+    },
+    "campconnect-p03-baebd688412c1f77": {
+      "owner_lock_available": true,
+      "local_tcp": {
+        "gateway": {
+          "port": 55201,
+          "result": "ECONNREFUSED"
+        },
+        "database": {
+          "port": 55202,
+          "result": "ECONNREFUSED"
+        }
+      }
+    },
+    "campconnect-p03-3bc388814164176a": {
+      "owner_lock_available": true,
+      "local_tcp": {
+        "gateway": {
+          "port": 54901,
+          "result": "ECONNREFUSED"
+        },
+        "database": {
+          "port": 54902,
+          "result": "ECONNREFUSED"
+        }
+      }
+    }
+  },
+  "owned_verification_processes": []
+}

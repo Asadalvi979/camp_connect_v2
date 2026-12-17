@@ -93,3 +93,25 @@ The forward, read-only projection migration follows 202612130004. It adds an ind
 ## Phase 11 · Managed academic resources
 
 The two Phase 11 migrations preserve the original resource JSON in a private reconciliation register before rewriting the discovery projection to permitted fields. A separate private register retains historical reports whose snapshots contained URLs. No external reference is fetched. A historical listing can retain its identity, owner and readable academic context without obtaining a managed file. An eligible owner must select a real replacement and submit the current structured form. The guarded historical rehearsal verifies five classifications and transactional rollback. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)
+
+## Phase 12 mentorship
+
+The Phase 12 intake retains exact legacy mentorship JSON in restricted lineage. Known pair and timestamp evidence controls promotion. Ambiguous participants, chronology, duplicate open pairs and unproven grants are held. Existing IDs survive reconciliation. Missing F08 fields and unknown historical actors remain nullable for lineage rows. The new writer creates separate IDs for subsequent requests.
+
+After applying 202612140001, the operator's catalog reconciliation report also reads original topic and category labels from the restricted mentorship lineage. This preserves institutional review of labels from held records after their member-facing projections are removed. [Operator catalog query](Phase08/Reconciliation.sql)
+
+Phase 12A adds 202612150001 after the 24-migration baseline. Its restrictive read policy changes no relationship, history or conversation records. [Phase 12A evidence](Phase12/Final_Acceptance.md)
+
+## Phase 13 project collaboration
+
+Apply 202612150002, 202612160001 and 202612160002 in order after the inherited 25 migrations. The cutover preserves original legacy records and disposition privately. Only a corroborated roster receives current seats. Ambiguous participants, duplicate or over-capacity rosters and unproven file links require review. The follow-up projection guard requires a visible canonical project and restricts historical external links. Retain the private lineage under existing access controls for institutional reconciliation.
+
+[Project acceptance matrix](Phase13/Project_Acceptance.md) · [Completion report](CampConnect_Phase_13_Completion_Report.md)
+
+## Phase 14 · Private messaging
+
+Two forward migrations follow the 29 Phase 13A files. The cutover retains original documents in private lineage. Unique valid pairs, proven request evidence, directional blocks, unambiguous messages, original server times and supported tombstones are imported. Unknown file links and ambiguous or invalid records stay held. Duplicate identifiable pairs enter a hold before new requests may proceed. Links keep their original identifier. New pairs use the established sorted-pair hash. Device acknowledgement remains unknown until a current fetch. The cleanup amendment claims expired intents with a row lock and skips a sender already committing. [Migration](../supabase/migrations/202612160004_private_messaging.sql) · [Reconciliation checks](../supabase/tests/direct_reconciliation.test.mjs)
+
+## Phase 14 native reconstruction result
+
+A new disposable PostgreSQL workspace applied the 29 inherited migrations, ingested representative pre-cutover conversations and then applied the two direct-message migrations. Native assertions verified all 31 migration entries, retained participant and message identifiers, server timestamps and tombstones. Duplicate candidates and an uncertain file association stayed on hold, and the uncorroborated conversation had no communication grant. The later rehearsal shutdown reported zero endpoints and released its owner lock. [Migration receipt](Phase14/Receipts/historical-reconstruction.json) · [Shutdown](Phase14/Receipts/historical-check-shutdown.json)

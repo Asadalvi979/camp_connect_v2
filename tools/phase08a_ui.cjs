@@ -20,37 +20,59 @@ module.exports = async function ({ group, launch, shot, label, click, input, wor
   }
 
   async function scrollTo(control) {
-    await control.first().scrollIntoViewIfNeeded();
-    await page().waitForTimeout(250);
+    const p=page(), target=control.first();
+    for(let attempt=0;attempt<26;attempt++){
+      const {width,height}=p.viewportSize();
+      const rect=await target.boundingBox({timeout:200}).catch(()=>null);
+      if(rect && rect.y>=0 && rect.y+Math.min(rect.height,42)<=height)return;
+      await p.mouse.move(width*.72,height*.65);
+      const delta=rect ? Math.max(-650,Math.min(650,rect.y-height*.4)) : attempt===13 ? -6000 : 340;
+      await p.mouse.wheel(0,delta);
+      await p.waitForTimeout(120);
+    }
+    throw Error('Catalog control could not be positioned in the Flutter viewport');
+  }
+
+  async function pick(name) {
+    try {await scrollTo(label(name));await click(name);}
+    catch(error){console.error('FAILED catalog selection',name);throw error;}
   }
 
   async function fill(name, value) {
     const control = page().getByRole('textbox', { name: new RegExp(name, 'i') }).first();
     await scrollTo(control);
-    await input(name, value);
+    await control.click();
+    await page().waitForFunction(()=>document.activeElement?.matches('input,textarea'));
+    await page().waitForTimeout(150);
+    await page().keyboard.press('ControlOrMeta+a');
+    await page().keyboard.insertText(value);
+    await page().waitForFunction(expected=>document.activeElement?.value===expected,value);
     await page().keyboard.press('Tab');
   }
 
-  function option(name) {
-    return page().getByRole('button', { name })
-      .or(page().getByText(name, { exact: true })).first();
+  async function searchOption(name){
+    await fill('Search options',name);
+    const target=page().getByRole('button',{name:new RegExp(name)})
+      .or(page().getByText(name,{exact:false})).first();
+    await target.waitFor({state:'attached',timeout:8500});
+    return target;
   }
 
   const { number } = JSON.parse(fs.readFileSync(path.join(work, 'phase08a-render.json')));
   await launch();
-  await click('New here? Create an account');
+  await pick('New here? Create an account');
   if (group === 'cms-duplicate') await fill('Full name', 'Synthetic duplicate check');
-  if (group === 'cms-alumni') await click('Alumni');
+  if (group === 'cms-alumni') await pick('Alumni');
 
-  await click('Select department');
-  await click('Test · Computing');
-  await click('Select degree program');
-  const program = option('Test · Software Engineering');
+  await pick('Select department');
+  await (await searchOption('Test · Computing')).click();
+  await pick('Select degree program');
+  const program = await searchOption('Test · Software Engineering');
   if (group === 'cms-student') await shot('degree-selection', program);
   await program.click();
 
-  await click('Select admission session');
-  const fall = option('Test · Fall 2024');
+  await pick('Select admission session');
+  const fall = await searchOption('Test · Fall 2024');
   if (group === 'cms-student') await shot('admission-session-selector', fall);
   await fall.click();
 
@@ -63,17 +85,17 @@ module.exports = async function ({ group, launch, shot, label, click, input, wor
   if (group === 'cms-alumni') {
     await fill('Graduation year', '2024');
   } else {
-    await click('Select semester');
-    await click('Term 4');
+    await pick('Select semester');
+    await (await searchOption('Term 4')).click();
   }
 
   if (group !== 'cms-duplicate') {
     const preview = page().getByText('F24-BSSE-0044', { exact: false }).first();
     await scrollTo(preview);
-    await shot(group === 'cms-student' ? 'student-registration' : 'alumni-registration', preview);
+    await shot(group === 'cms-student' ? 'student-registration' : 'alumni-registration', preview,()=>scrollTo(preview));
     if (group === 'cms-student') {
       await scrollTo(preview);
-      await shot('number-and-generated-id', preview);
+      await shot('number-and-generated-id', preview,()=>scrollTo(preview));
     }
     return;
   }

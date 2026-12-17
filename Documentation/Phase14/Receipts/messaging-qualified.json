@@ -1,0 +1,26 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "messaging",
+    "campconnect-p03-c967016c8592db46"
+  ],
+  "started": "2026-12-16T18:01:52.810022+00:00",
+  "exit": 1,
+  "observations": [
+    "PASSED request, participant roles and private session boundaries",
+    "PASSED receipt recovery, notifications and recipient device acknowledgements",
+    "PASSED protected typing expiry, block precedence, retained history and restored grant",
+    "PASSED per-account hide, submitted evidence and 24-hour tombstones",
+    "PASSED bounded history pages and concurrent submissions",
+    "PASSED private file validation, byte integrity, range access and revocation",
+    "PASSED JPEG, restricted Storage capabilities and abandoned staging",
+    "PASSED immutable attachment associations, format checks and concurrent removal",
+    "PASSED revoked Auth session and current participant positive control",
+    "FAILED atomic sender cap, competing withdrawal and eligible Student-to-Student messaging atomic sender cap, competing withdrawal and eligible Student-to-Student messaging expected 200 received 401 unauthenticated ",
+    "FAILED rejection cooldown, withdrawal and eligible Alumni-to-Alumni conversation rejection cooldown, withdrawal and eligible Alumni-to-Alumni conversation expected 200 received 401 unauthenticated ",
+    "FAILED send versus block and monotonically visible deletion during read Expected values to be strictly equal: 401 !== 200 ",
+    "FAILED independent Realtime personal topic authorization join failed without an authorization denial",
+    "FAILED groups: 4"
+  ]
+}

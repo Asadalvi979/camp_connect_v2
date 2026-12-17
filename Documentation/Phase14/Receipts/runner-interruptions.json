@@ -1,0 +1,17 @@
+{
+  "observations": [
+    {
+      "command": "python3 /tmp/camp14_resume.py",
+      "exit": 143,
+      "lastCompletedCheck": "browser-live",
+      "unverified": "Following browser groups and service checks in that invocation"
+    },
+    {
+      "command": "python3 /tmp/camp14_final_batch.py wait-web start seed pdf live",
+      "exit": 143,
+      "lastCompletedCheck": "browser-fixed-pdf",
+      "unverified": "Two-client run interrupted before it wrote a receipt"
+    }
+  ],
+  "diagnosis": "Both orchestration processes received termination during browser work. The successful completed receipts were retained. No permission determination was made from the interrupted processes."
+}

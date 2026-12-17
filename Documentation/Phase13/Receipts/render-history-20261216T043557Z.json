@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-1f1072a8dce4be98",
+    "p13-history"
+  ],
+  "started_utc": "2026-12-16T04:35:57.790659+00:00",
+  "exit": 1,
+  "observations": [
+    "FAILED rendered p13-history capture duplicate-prevention Error Control outside viewport []",
+    "Capture failed undefined Error"
+  ]
+}

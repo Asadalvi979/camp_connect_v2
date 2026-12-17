@@ -1,0 +1,62 @@
+[
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      1440,
+      900
+    ],
+    "file": "inbox-1440.png",
+    "sha256": "b01350071a7655539b1950649a732a0b60757c8e6015d4020a50d86e4d90d5d9",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "inbox-390.png",
+    "sha256": "b9387451634cfa105ca7ad2959e01e51b7279c24fa79d63326c7bc9f3c5a6c60",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "acknowledged-message",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "acknowledged-message-390.png",
+    "sha256": "eb083b1b138429ca4c1c63a7b7acd7f572110d81e0321aceecbd5503db0c16e6",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected acknowledged-message control or content after the live operation."
+  },
+  {
+    "scenario": "blocked-history",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "blocked-history-390.png",
+    "sha256": "d5719a20a85641e4fdebfa101191a9c3f9616c6f46045defeace198229b90f74",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected blocked-history control or content after the live operation."
+  },
+  {
+    "scenario": "restored-grant",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "restored-grant-390.png",
+    "sha256": "ecd152652319743c9af9c50302b71772f89887d2091f3d2af9924ac28e828535",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected restored-grant control or content after the live operation."
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      1440,
+      900
+    ],
+    "file": "inbox-1440.png",
+    "sha256": "bb72469cae8fdd7f5aa5c0bbcd0366041ef52905255a0ada643ddaa8e5a5d6ad",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "inbox-390.png",
+    "sha256": "8ae3598c139c63a47589794c9440db2c9514d51298026bbf9476d1defd0411ab",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "expired-sender-deletion-window",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "expired-sender-deletion-window-390.png",
+    "sha256": "a41015936c70e0af4ffd74e6dfe4382d8e93d52e518106d626a8ed6b97824a82",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected expired-sender-deletion-window control or content after the live operation."
+  }
+]

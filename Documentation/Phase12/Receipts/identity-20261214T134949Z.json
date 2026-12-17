@@ -1,0 +1,18 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "identity",
+    "campconnect-p03-3bc388814164176a"
+  ],
+  "start_utc": "20261214T134949Z",
+  "exit": 1,
+  "observations": [
+    "PASSED immediate resend cooldown and short-password denial",
+    "PASSED real Auth registration, held CMS claim, synthetic consent and confirmed mailbox",
+    "PASSED public role, domain, consent, field and operator boundaries",
+    "PASSED concurrent normalized CMS reservation and idempotent owner retry",
+    "FAILED assigned alumni review, pending isolation, restricted fields, versioned resubmission and approval AssertionError unexpected HTTP 503 ERR_ASSERTION phase04.mjs:32"
+  ],
+  "finish_utc": "20261214T135057Z"
+}

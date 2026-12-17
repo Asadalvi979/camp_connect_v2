@@ -1,0 +1,14 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "expiry",
+    "campconnect-p03-3bc388814164176a"
+  ],
+  "start_utc": "20261215T042222Z",
+  "exit": 0,
+  "observations": [
+    "PASSED expired numeric OTP after configured window"
+  ],
+  "finish_utc": "20261215T042727Z"
+}

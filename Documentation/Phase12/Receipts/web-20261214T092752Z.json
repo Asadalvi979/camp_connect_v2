@@ -1,0 +1,21 @@
+{
+  "command": [
+    "flutter",
+    "build",
+    "web",
+    "--debug",
+    "--no-pub",
+    "--no-web-resources-cdn",
+    "--no-wasm-dry-run",
+    "--output=build/phase12-web",
+    "--dart-define-from-file=.phase03/campconnect-p03-3bc388814164176a/test.json"
+  ],
+  "start_utc": "20261214T092752Z",
+  "exit": 1,
+  "observations": [
+    "Target dart2js failed: ProcessException: Process exited abnormally with exit code 1:",
+    "Error: Required named parameter 'repository' must be provided.",
+    "Error: Compilation failed.",
+    "Error: Failed to compile application for the Web."
+  ]
+}

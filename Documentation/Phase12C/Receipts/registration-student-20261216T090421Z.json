@@ -1,0 +1,27 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-0b85af295f6459f3",
+    "registration-student",
+    "12c"
+  ],
+  "started_utc": "2026-12-16T09:04:21.636072+00:00",
+  "exit": 0,
+  "observations": [
+    "Captured login-1440",
+    "Captured login-768",
+    "Captured login-390",
+    "Captured student-registration-1440",
+    "Captured student-registration-768",
+    "Captured student-registration-390",
+    "Captured admission-session-menu",
+    "Captured degree-program-menu",
+    "Captured combined-cms-1440",
+    "Captured combined-cms-390",
+    "PASSED session prefix change with cached options, exact four-digit suffix and derived department",
+    "Captured student-completed-form",
+    "PASSED student submitted via live Auth; verified registration payload and email verification route 200",
+    "PASSED public catalog HTTP responses session 200, department 200, program 200, program 200, program 200, semester 200, semester 200"
+  ]
+}

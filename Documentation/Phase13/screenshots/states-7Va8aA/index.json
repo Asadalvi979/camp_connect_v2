@@ -1,0 +1,30 @@
+[
+  {
+    "scenario": "team-full",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "team-full-1440.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "in-progress",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "in-progress-1440.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "completed",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "completed-1440.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  },
+  {
+    "scenario": "cancelled",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "cancelled-1440.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  }
+]

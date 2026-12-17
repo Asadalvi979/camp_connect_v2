@@ -1,0 +1,10 @@
+{
+  "interval_utc": "2026-12-14 12:52\u201312:53",
+  "available_mib_at_sample": 468,
+  "swap_free_kib_at_sample": 232,
+  "largest_process_at_later_sample": {
+    "name": ".edge-runtime-w",
+    "rss_kib": 2273504
+  },
+  "source": "Host free and process name/RSS only. Separate point-in-time samples."
+}

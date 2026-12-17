@@ -1,0 +1,16 @@
+[
+  {
+    "scenario": "my-created-projects",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "my-created-projects-1440.png",
+    "buildSha256": "357a485dc257c9504e35fa4b37a50137b857d1414351cfbb1c28ba988724c2f0"
+  },
+  {
+    "scenario": "my-project-history",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "my-project-history-1440.png",
+    "buildSha256": "357a485dc257c9504e35fa4b37a50137b857d1414351cfbb1c28ba988724c2f0"
+  }
+]

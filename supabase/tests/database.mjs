@@ -18,6 +18,8 @@ export const sql = new PGlite();
 await sql.exec(`
   create role anon;
   create role authenticated;
+  create role supabase_auth_admin;
+  create role service_role;
   create schema auth;
   create table auth.users(id uuid primary key, raw_app_meta_data jsonb, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb);
   create table auth.sessions(id uuid primary key, user_id uuid references auth.users(id), created_at timestamptz default clock_timestamp());
@@ -63,6 +65,22 @@ await sql.exec(await readFile(new URL('../migrations/202612130004_community_artw
 for (const name of ['202612130005_home_and_discovery','202612130006_academic_resources','202612130007_academic_discovery_indexes']) {
   await sql.exec(await readFile(new URL('../migrations/'+name+'.sql', import.meta.url), 'utf8'));
 }
+await sql.exec(await readFile(new URL('../migrations/202612140001_mentorship.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612150001_mentorship_session.sql', import.meta.url), 'utf8'));
+if(new URL(import.meta.url).searchParams.has('projectHistory')) {
+  const {seedProjectHistory}=await import('./project-history-fixture.mjs');
+  await seedProjectHistory(sql,fixtureAccount);
+}
+await sql.exec(await readFile(new URL('../migrations/202612150002_project_collaboration.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612160001_project_search.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612160002_project_projection_guards.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612160003_registration_guard.sql', import.meta.url), 'utf8'));
+if(new URL(import.meta.url).searchParams.has('directHistory')){
+  const {seedDirectHistory}=await import('./direct-history-fixture.mjs');
+  await seedDirectHistory(sql,fixtureAccount);
+}
+await sql.exec(await readFile(new URL('../migrations/202612160004_private_messaging.sql',import.meta.url),'utf8'));
+await sql.exec(await readFile(new URL('../migrations/202612160005_direct_stage_cleanup.sql',import.meta.url),'utf8'));
 await seedSyntheticCatalog(sql.query.bind(sql));
 const connection = (target) => ({ query: async (q, values) => (await target.query(q, values)).rows });
 configureDatabase({ ...connection(sql), transaction: (run) => sql.transaction((tx) => run(connection(tx))) });

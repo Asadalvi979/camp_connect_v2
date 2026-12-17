@@ -1,9 +1,9 @@
 async function readJson(response){if(!response.ok)throw Error('Mailpit HTTP '+response.status);return response.json();}
-export async function socketJoin(cfg, token, topic) {
+export async function socketJoin(cfg, token, topic, timeoutMs=15000) {
   const u=new URL('/realtime/v1/websocket',cfg.API_URL);u.protocol='ws:';u.searchParams.set('apikey',cfg.PUBLISHABLE_KEY);u.searchParams.set('vsn','1.0.0');
   return new Promise((resolve,reject)=>{
     const s=new WebSocket(u);
-    const timer=setTimeout(()=>{s.close();reject(Error('socket timeout'));},15000);
+    const timer=setTimeout(()=>{s.close();reject(Error('socket timeout'));},timeoutMs);
     s.onopen=()=>s.send(JSON.stringify({topic:'realtime:'+topic,event:'phx_join',ref:'1',join_ref:'1',
       payload:{config:{private:true,broadcast:{self:false,ack:false},presence:{enabled:false},postgres_changes:[]},access_token:token}}));
     s.onmessage=({data})=>{const msg=JSON.parse(data);if(msg.event==='phx_reply'&&msg.ref==='1'){

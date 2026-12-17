@@ -1,0 +1,32 @@
+{
+  "start_utc": "2026-12-14T06:31:01.092762+00:00",
+  "finish_utc": "2026-12-14T06:31:23.256318+00:00",
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "academic-delivery-contract",
+    "campconnect-p03-3bc388814164176a"
+  ],
+  "exit": 0,
+  "observations": [
+    "OBSERVED published raw object HTTP 400 and non-academic parent HTTP 404",
+    "OBSERVED expired staging grant upload HTTP 400 with zero stored objects",
+    "PASSED Private listing and client signing remain unavailable",
+    "OBSERVED range bytes=0-15 HTTP 206 length 16 content-range bytes 0-15/8192",
+    "OBSERVED range bytes=100-199 HTTP 206 length 100 content-range bytes 100-199/8192",
+    "OBSERVED range bytes=0-0 HTTP 206 length 1 content-range bytes 0-0/8192",
+    "OBSERVED range bytes=8000- HTTP 206 length 192 content-range bytes 8000-8191/8192",
+    "OBSERVED range bytes=-64 HTTP 206 length 64 content-range bytes 8128-8191/8192",
+    "OBSERVED range bytes=8188-99999 HTTP 206 length 4 content-range bytes 8188-8191/8192",
+    "OBSERVED range bytes=8192-9000 HTTP 416 length 0 content-range bytes */8192",
+    "OBSERVED range bytes=-0 HTTP 416 length 0 content-range bytes */8192",
+    "OBSERVED range bytes=999999999999999999999- HTTP 416 length 0 content-range bytes */8192",
+    "OBSERVED range absent HTTP 200 length 8192 content-range null",
+    "OBSERVED range pages=0-1 HTTP 200 length 8192 content-range null",
+    "OBSERVED range bytes=7-3 HTTP 200 length 8192 content-range null",
+    "OBSERVED range bytes=0-4,8-9 HTTP 200 length 8192 content-range null",
+    "OBSERVED range bytes=x- HTTP 200 length 8192 content-range null",
+    "OBSERVED range overlong HTTP 200 length 8192 content-range null",
+    "PASSED exact range bytes and headers, complete representation, 416 and strong If-Range"
+  ]
+}

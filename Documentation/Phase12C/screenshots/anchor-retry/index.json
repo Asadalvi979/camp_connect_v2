@@ -1,0 +1,16 @@
+[
+  {
+    "scenario": "catalog-timeout",
+    "role": "Public / Student",
+    "viewport": "1440x900",
+    "file": "catalog-timeout.png",
+    "sha256": "c8ae0908414b160c52d179c468b8161508c37807e5d5c277b75e3f956e05cfb2"
+  },
+  {
+    "scenario": "catalog-recovered",
+    "role": "Public / Student",
+    "viewport": "1440x900",
+    "file": "catalog-recovered.png",
+    "sha256": "1dc24d346c2d30f40a68286cd5897af5c3ec204f2c79f180016aa48c7c4b18ed"
+  }
+]

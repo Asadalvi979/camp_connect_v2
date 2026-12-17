@@ -1,0 +1,25 @@
+{
+  "command": [
+    "flutter",
+    "test",
+    "--no-pub",
+    "--concurrency=1",
+    "--reporter",
+    "expanded"
+  ],
+  "started_utc": "2026-12-16T11:11:25.544811+00:00",
+  "exit": 1,
+  "observations": [
+    "02:34 +56: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase07_account_test.dart: S05 can resume from a captured mailbox code after restarting the app",
+    "03:51 +118: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase10_pages_test.dart: retry after a failed older page uses current permissions",
+    "03:55 +131: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/local_persistence_test.dart: download inventory distinguishes pending failed available missing and revoked bytes",
+    "03:58 +140: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/local_persistence_test.dart: failed upgrade rolls back earlier statements and retains original version",
+    "state TEXT NOT NULL CHECK(state IN ('pending','failed','missing','available','revoked')),completed_ms INTEGER,updated INTEGER NOT NULL,",
+    "state TEXT NOT NULL CHECK(state IN ('pending','failed','missing','available','revoked')),completed_ms INTEGER,updated INTEGER NOT NULL,",
+    "Failed assertion: line 46 pos 7: '_instance._isInitialized'",
+    "Failed assertion: line 46 pos 7: '_instance._isInitialized'",
+    "Expected: null",
+    "Test failed. See exception logs above.",
+    "04:13 +150 -1: Some tests failed."
+  ]
+}

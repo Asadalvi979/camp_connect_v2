@@ -1,0 +1,36 @@
+{
+  "command": [
+    "flutter",
+    "test",
+    "--no-pub",
+    "--reporter",
+    "expanded",
+    "--concurrency=1",
+    "test/phase08a_cms_test.dart",
+    "test/phase08_catalog_test.dart",
+    "test/auth_accessibility_test.dart",
+    "test/phase07_account_test.dart",
+    "test/widget_test.dart"
+  ],
+  "start": "2026-12-15T13:15:49.649206+00:00",
+  "finish": "2026-12-15T13:16:32.936258+00:00",
+  "exit": 1,
+  "observations": [
+    "00:00 +1: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase08a_cms_test.dart: Timed out menu can retry and ignore a late completion after dismissal",
+    "Expected: null",
+    "Actual: 'Multiple exceptions (3) were detected during the running of the current test, and at",
+    "When the exception was thrown, this was the stack:",
+    "00:26 +16 -1: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase07_account_test.dart: F02 alumni registration exposes the required personal and academic fields at 200% text [E]",
+    "Test failed. See exception logs above.",
+    "00:28 +19 -1: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase07_account_test.dart: S05 can resume from a captured mailbox code after restarting the app",
+    "When the exception was thrown, this was the stack:",
+    "00:34 +21 -2: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/widget_test.dart: F01 and FR-092 assemble a CMS identifier from catalog selections and require academic fields and confirmation [E]",
+    "Test failed. See exception logs above.",
+    "Expected: null",
+    "Actual: FlutterError:<ListTile background color or ink splashes may be invisible.",
+    "When the exception was thrown, this was the stack:",
+    "00:36 +21 -3: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/widget_test.dart: Registration dropdowns fit mobile width [E]",
+    "Test failed. See exception logs above.",
+    "00:36 +21 -3: Some tests failed."
+  ]
+}

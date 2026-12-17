@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14-account"
+  ],
+  "started": "2026-12-17T03:50:57.859477+00:00",
+  "exit": 1,
+  "observations": [
+    "PASSED rendered inbox 1440",
+    "PASSED rendered inbox 390",
+    "Browser response failures []",
+    "FAILED rendered open Omar Raza TimeoutError phase14_ui.cjs:141 [\"Log in\"]",
+    "Capture failed undefined TimeoutError"
+  ]
+}

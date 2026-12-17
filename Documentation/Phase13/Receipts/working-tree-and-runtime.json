@@ -1,0 +1,16 @@
+{
+  "utc": "2026-12-16T05:06:30.887673+00:00",
+  "head": "0d6581bf202c48b133408c46c778139a3187617f",
+  "srs_sha256": "8c3f894583422baf4eaf976e0b4e6541eca44910e40b7d1d052bfa6a66ef2862",
+  "old_migrations": 25,
+  "prior_phase_checksums_match": true,
+  "staged_file_count": 52,
+  "staged_byte_mismatches": [],
+  "unchanged_phase12b_mentorship_authority": true,
+  "artifacts": {
+    "build/app/outputs/flutter-apk/app-debug.apk": "005f8c276ede61e3801805a8c5a70678dbb1bade79f09c681795a6ed1064d72f",
+    "build/linux/x64/debug/bundle/camp_connect_v2": "518a7ecfda190526ae6c83f1406f29301c5870f32edc25c8399c12c654f2c62a",
+    "build/phase13-web/main.dart.js": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5",
+    "build/phase13-debug/main.dart.js": "b3e5377d61388501c7a165a6c0788bd4580639e71aeaf558009696754671beb5"
+  }
+}

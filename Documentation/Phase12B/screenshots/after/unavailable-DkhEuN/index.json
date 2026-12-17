@@ -1,0 +1,14 @@
+[
+  {
+    "scenario": "paused-directory",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "paused-directory-1440.png"
+  },
+  {
+    "scenario": "paused-profile",
+    "role": "student",
+    "viewport": "390×844",
+    "file": "paused-profile-390.png"
+  }
+]

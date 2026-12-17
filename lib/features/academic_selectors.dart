@@ -28,7 +28,7 @@ class AcademicSelectors extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controls = <Widget>[
-      if (leadingPicker != null) leadingPicker!,
+      ?leadingPicker,
       for (final (kind, selected, parent, ready) in [
         (CatalogKind.department, value.department, null, true),
         (
@@ -91,6 +91,7 @@ class CatalogPicker extends StatelessWidget {
     required this.kind,
     required this.selected,
     this.label,
+    this.menuBuilder,
     required this.onChanged,
     this.parent,
     this.domain = '',
@@ -101,6 +102,7 @@ class CatalogPicker extends StatelessWidget {
   final CatalogKind kind;
   final CatalogItem? selected;
   final String? label;
+  final WidgetBuilder? menuBuilder;
   final CatalogId? parent;
   final ValueChanged<CatalogItem> onChanged;
   final String domain;
@@ -130,14 +132,16 @@ class CatalogPicker extends StatelessWidget {
                 : () async {
                     final result = await showDialog<CatalogItem>(
                       context: context,
-                      builder: (_) => CatalogSearch(
-                        kind: kind,
-                        parent: parent,
-                        domain: domain,
-                        repository: repository,
-                      ),
+                      builder:
+                          menuBuilder ??
+                          (_) => CatalogSearch(
+                            kind: kind,
+                            parent: parent,
+                            domain: domain,
+                            repository: repository,
+                          ),
                     );
-                    if (result != null && context.mounted) {
+                    if (result != null && context.mounted && field.mounted) {
                       field.didChange(result);
                       onChanged(result);
                     }
@@ -195,7 +199,7 @@ class _CatalogSearchState extends State<CatalogSearch> {
       domain: widget.domain,
       search: query,
       offset: offset,
-    );
+    ).timeout(const Duration(seconds:8));
   }
 
   @override

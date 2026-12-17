@@ -1,0 +1,25 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "auth-routing",
+    "12b-after"
+  ],
+  "start_utc": "20261215T083023Z",
+  "exit": 0,
+  "observations": [
+    "Local password exchange 200 other",
+    "PASSED password exchange for student",
+    "PASSED trusted route for student",
+    "Local password exchange 200 other",
+    "PASSED password exchange for alumni",
+    "PASSED trusted route for alumni",
+    "Local password exchange 200 other",
+    "PASSED password exchange for admin",
+    "PASSED trusted route for admin",
+    "Captured provisioned-admin-entry admin 1440x900 provisioned-admin-entry-1440.png",
+    "Captured provisioned-admin-entry admin 390x844 provisioned-admin-entry-390.png"
+  ],
+  "finish_utc": "20261215T083116Z"
+}

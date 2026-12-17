@@ -1,0 +1,23 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "auth-overview",
+    "12b-after"
+  ],
+  "start_utc": "20261215T041933Z",
+  "exit": 1,
+  "observations": [
+    "Captured login public 1440x900 login-1440.png",
+    "Captured login public 320x640 login-320.png",
+    "Captured login public 390x844 login-390.png",
+    "Captured login public 768x1024 login-768.png",
+    "Captured login public 1024x768 login-1024.png",
+    "Captured login public 1920x1080 login-1920.png",
+    "Captured student-registration student 1440x900 student-registration-1440.png",
+    "Captured student-registration student 390x844 student-registration-390.png",
+    "Capture failed undefined TimeoutError"
+  ],
+  "finish_utc": "20261215T042028Z"
+}

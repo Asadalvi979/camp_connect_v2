@@ -1,0 +1,9 @@
+[
+  {
+    "scenario": "long-scrolled",
+    "role": "Public / Student",
+    "viewport": "1440x900",
+    "file": "long-scrolled.png",
+    "sha256": "21cccac98e0dbe3cd6c626dee87aa09252a2b46d145a667e0aed18f9e7bc65ba"
+  }
+]

@@ -1,0 +1,12 @@
+{
+  "command": [
+    "python3",
+    "/tmp/camp12a-start.py"
+  ],
+  "start_utc": "20261214T140007Z",
+  "exit": 0,
+  "observations": [
+    "Started owned local verification stack, optional Studio/analytics/pooler excluded, process affinity [0, 1]"
+  ],
+  "finish_utc": "20261214T140011Z"
+}

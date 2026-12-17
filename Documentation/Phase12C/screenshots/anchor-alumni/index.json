@@ -1,0 +1,30 @@
+[
+  {
+    "scenario": "02-session-open",
+    "role": "Alumni",
+    "viewport": "1440x900",
+    "file": "02-session-open.png",
+    "sha256": "ab4e14ba52ebed7c001b8c4dda1986274c0d1d27ad12b92f3c32e28441b202ed"
+  },
+  {
+    "scenario": "03-session-selected",
+    "role": "Alumni",
+    "viewport": "1440x900",
+    "file": "03-session-selected.png",
+    "sha256": "0d2a079130c74c4ed93f2cd0ff392a0c79ad346404e5ff681db91482fd395d57"
+  },
+  {
+    "scenario": "degree-open",
+    "role": "Alumni",
+    "viewport": "1440x900",
+    "file": "degree-open.png",
+    "sha256": "81588607b3ba51f2a465ed0341251de09a23857bee874c644ccb2d79da00baf4"
+  },
+  {
+    "scenario": "combined-cms",
+    "role": "Alumni",
+    "viewport": "1440x900",
+    "file": "combined-cms.png",
+    "sha256": "c30ae35d36f139c0300b32eded814518cf533495ec99ce9d1e54c36ef7e94c0b"
+  }
+]

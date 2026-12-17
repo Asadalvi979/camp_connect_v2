@@ -1,0 +1,56 @@
+[
+  {
+    "scenario": "structured-request",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "structured-request-1440.png"
+  },
+  {
+    "scenario": "structured-request",
+    "role": "student",
+    "viewport": "390×844",
+    "file": "structured-request-390.png"
+  },
+  {
+    "scenario": "required-fields",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "required-fields-1440.png"
+  },
+  {
+    "scenario": "required-fields",
+    "role": "student",
+    "viewport": "390×844",
+    "file": "required-fields-390.png"
+  },
+  {
+    "scenario": "submission-confirmation",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "submission-confirmation-1440.png"
+  },
+  {
+    "scenario": "duplicate-prevention",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "duplicate-prevention-1440.png"
+  },
+  {
+    "scenario": "duplicate-prevention",
+    "role": "student",
+    "viewport": "390×844",
+    "file": "duplicate-prevention-390.png"
+  },
+  {
+    "scenario": "student-pending",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "student-pending-1440.png"
+  },
+  {
+    "scenario": "student-pending",
+    "role": "student",
+    "viewport": "390×844",
+    "file": "student-pending-390.png"
+  }
+]

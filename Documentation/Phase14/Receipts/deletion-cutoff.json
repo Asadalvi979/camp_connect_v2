@@ -1,0 +1,20 @@
+{
+  "suiteReceipt": "backend-final.json",
+  "observed": [
+    "ok 1 - FR-104 sender cap, recipient cooldown, independent withdrawal and stale decision",
+    "ok 2 - FR-060,116 account hides, guessed receipts, double block and deletion",
+    "ok 3 - FR-117 global removal excludes exactly 24 hours by the server clock",
+    "ok 1 - FR-059,060,062,117 historical permission, server time and quarantine"
+  ],
+  "source": "supabase/tests/direct_policy.test.mjs",
+  "serverBoundaryOffsetsMicroseconds": [
+    -1,
+    0,
+    1
+  ],
+  "expectedAndObservedEligibility": [
+    true,
+    false,
+    false
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "time_utc": "2026-12-14T06:12:13+00:00",
+  "scope": "campconnect-p03-3bc388814164176a",
+  "owner_lock_available": true,
+  "local_TCP": {
+    "gateway": [
+      54901,
+      "ECONNREFUSED"
+    ],
+    "database/sql": [
+      54902,
+      "ECONNREFUSED"
+    ],
+    "rest/http": [
+      54901,
+      "ECONNREFUSED"
+    ],
+    "auth/http": [
+      54901,
+      "ECONNREFUSED"
+    ],
+    "realtime/http": [
+      54901,
+      "ECONNREFUSED"
+    ],
+    "storage/http": [
+      54901,
+      "ECONNREFUSED"
+    ],
+    "functions/http": [
+      54901,
+      "ECONNREFUSED"
+    ]
+  },
+  "visible_nonempty_processes": 184,
+  "verification_process_matches": {}
+}

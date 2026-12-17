@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-661d1fc1afe26e24",
+    "p13-team",
+    "13a-final"
+  ],
+  "started_utc": "2026-12-16T14:35:28.704198+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED confirmed creator removal through Flutter, one remaining creator and former member has no membership",
+    "PASSED rendered p13-team 1 captures"
+  ]
+}

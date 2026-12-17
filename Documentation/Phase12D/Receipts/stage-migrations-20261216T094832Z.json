@@ -1,0 +1,11 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "stage-migrations",
+    "campconnect-p03-93a037aee1c6b0be"
+  ],
+  "started_utc": "2026-12-16T09:48:32.517861+00:00",
+  "exit": 0,
+  "observations": []
+}

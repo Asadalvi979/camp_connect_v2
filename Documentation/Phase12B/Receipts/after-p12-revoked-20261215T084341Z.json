@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-revoked",
+    "12b-after"
+  ],
+  "start_utc": "20261215T084341Z",
+  "exit": 0,
+  "observations": [
+    "PASSED signed-out session denied Edge and private REST data, other participant retains access",
+    "Captured revoked-relationship",
+    "PASSED revoked browser session denied, private detail removed"
+  ],
+  "finish_utc": "20261215T084401Z"
+}

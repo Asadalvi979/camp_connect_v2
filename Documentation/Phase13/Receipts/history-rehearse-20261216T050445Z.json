@@ -1,0 +1,14 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "rehearse-projects",
+    "campconnect-p03-a64740e9b95c0399"
+  ],
+  "started_utc": "2026-12-16T05:04:45.629603+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED seeded independent pre-cutover PostgreSQL history",
+    "PASSED historical IDs, corroborated seats, held rosters and private file lineage"
+  ]
+}

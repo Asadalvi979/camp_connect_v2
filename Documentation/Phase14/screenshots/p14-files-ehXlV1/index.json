@@ -1,0 +1,62 @@
+[
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      1440,
+      900
+    ],
+    "file": "inbox-1440.png",
+    "sha256": "f5be5123b9531ae959559321c70aa40f8008da95dc1f19de9201325dc3673428",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "inbox-390.png",
+    "sha256": "7267e0d1e1aa267749e878c1d7f1c5fb4d6293f278e2910fc4ef939b8945624f",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "invalid-attachment",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "invalid-attachment-390.png",
+    "sha256": "9c5d5707be11bd4607e662a24ffb2618b206fd59b7920b11426eee886937d973",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected invalid-attachment control or content after the live operation."
+  },
+  {
+    "scenario": "selected-attachment",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "selected-attachment-390.png",
+    "sha256": "3198ce2f26cb647831de64e29b61b037a82fcf7a5e58ad93ffafef6c15e9f73b",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected selected-attachment control or content after the live operation."
+  },
+  {
+    "scenario": "protected-image-preview",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "protected-image-preview-390.png",
+    "sha256": "fd5f9e471bf42ab0228ff4ab0465ad1a68c042914a31454abe5c09b6ead3f7b9",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected protected-image-preview control or content after the live operation."
+  }
+]

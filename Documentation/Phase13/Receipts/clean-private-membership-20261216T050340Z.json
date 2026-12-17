@@ -1,0 +1,13 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "community-fixture",
+    "campconnect-p03-fe2181a5bb546e0b"
+  ],
+  "started_utc": "2026-12-16T05:03:40.548675+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED reviewed synthetic private membership setup, including an ineligible existing membership"
+  ]
+}

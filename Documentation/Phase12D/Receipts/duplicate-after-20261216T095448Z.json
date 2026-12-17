@@ -1,0 +1,22 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-93a037aee1c6b0be",
+    "registration-duplicate",
+    "12d-after"
+  ],
+  "started_utc": "2026-12-16T09:54:48.246929+00:00",
+  "exit": 0,
+  "observations": [
+    "Captured admission-session-menu",
+    "Captured degree-program-menu",
+    "Captured combined-cms",
+    "PASSED offline submit showed retryable service feedback and ended loading",
+    "Captured duplicate-rejection",
+    "Captured corrected-details",
+    "Captured permitted-signup",
+    "PASSED real signup HTTP 409, permitted fields retained, same applicant corrected suffix, HTTP 200 and email verification screen",
+    "PASSED public catalog HTTP responses session 200, department 200, program 200, program 200, semester 200"
+  ]
+}

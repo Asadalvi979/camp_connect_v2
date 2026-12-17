@@ -1,0 +1,27 @@
+{
+  "unchanged_inputs": [
+    "lib/local/bookmark_repository.dart",
+    "lib/local/bookmarks.dart",
+    "lib/local/download_repository.dart",
+    "lib/local/draft_editor.dart",
+    "lib/local/draft_repository.dart",
+    "lib/local/media.dart",
+    "lib/local/offline_drafts.dart",
+    "lib/local/operation_repository.dart",
+    "lib/local/platform.dart",
+    "lib/local/platform_native.dart",
+    "lib/local/platform_web.dart",
+    "lib/local/schema.dart",
+    "lib/local/session.dart",
+    "lib/local/store.dart",
+    "pubspec.lock",
+    "pubspec.yaml",
+    "tools/phase05_browser.dart",
+    "tools/phase05_browser.mjs",
+    "web/sqflite_sw.js",
+    "web/sqlite3.wasm"
+  ],
+  "mismatches": [],
+  "qualification": "The standalone Chromium probe compiles tools/phase05_browser.dart and local persistence code and uses the shipped worker/WASM with a fresh synthetic browser profile. Native Flutter controls and Edge directory queries are outside this test.",
+  "receipt": "sqlite-20261214T124807Z.json"
+}

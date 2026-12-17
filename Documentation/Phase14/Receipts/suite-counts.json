@@ -1,0 +1,77 @@
+{
+  "backend": {
+    "passed": 45,
+    "failed": 0
+  },
+  "flutter": {
+    "passed": 155,
+    "failed": 0
+  },
+  "sqlitePassed": 14,
+  "architecture": {
+    "passed": 2,
+    "failed": 0
+  },
+  "messagingCompletedGroups": [
+    "request, participant roles and private session boundaries",
+    "receipt recovery, notifications and recipient device acknowledgements",
+    "protected typing expiry, block precedence, retained history and restored grant",
+    "per-account hide, submitted evidence and 24-hour tombstones",
+    "bounded history pages and concurrent submissions",
+    "private file validation, byte integrity, range access and revocation",
+    "JPEG, restricted Storage capabilities and abandoned staging",
+    "immutable attachment associations, format checks and concurrent removal",
+    "revoked Auth session and current participant positive control",
+    "atomic sender cap, competing withdrawal and eligible Student-to-Student messaging",
+    "rejection cooldown, withdrawal and eligible Alumni-to-Alumni conversation",
+    "send versus block and monotonically visible deletion during read",
+    "independent Realtime personal topic authorization",
+    "concurrent introductions retain one canonical pair, introduction and request notification",
+    "concurrent devices converge on read, unread and participant-specific preview"
+  ],
+  "messagingLastOutcome": {
+    "request, participant roles and private session boundaries": "Passed",
+    "receipt recovery, notifications and recipient device acknowledgements": "Passed",
+    "protected typing expiry, block precedence, retained history and restored grant": "Passed",
+    "per-account hide, submitted evidence and 24-hour tombstones": "Passed",
+    "bounded history pages and concurrent submissions": "Passed",
+    "private file validation, byte integrity, range access and revocation": "Passed",
+    "JPEG, restricted Storage capabilities and abandoned staging": "Passed",
+    "immutable attachment associations, format checks and concurrent removal": "Passed",
+    "revoked Auth session and current participant positive control": "Passed",
+    "atomic sender cap, competing withdrawal and eligible Student-to-Student messaging": "Passed",
+    "rejection cooldown, withdrawal and eligible Alumni-to-Alumni conversation": "Passed",
+    "send versus block and monotonically visible deletion during read": "Passed",
+    "independent Realtime personal topic authorization": "Passed",
+    "concurrent introductions retain one canonical pair, introduction and request notification": "Passed",
+    "concurrent devices converge on read, unread and participant-specific preview": "Passed"
+  },
+  "browserGroups": {
+    "layout": "Passed",
+    "outgoing": "Passed",
+    "requests": "Passed",
+    "empty": "Passed",
+    "live": "Passed",
+    "large": "Passed",
+    "recovery": "Passed",
+    "account": "Passed",
+    "restart": "Passed",
+    "evidence": "Passed",
+    "pdf": "Passed",
+    "interactions": "Passed",
+    "files": "Passed",
+    "expiry": "Passed",
+    "denial": "Passed",
+    "inbox-update": "Passed",
+    "deletion": "Passed"
+  },
+  "sources": [
+    "flutter-final",
+    "sqlite-final",
+    "backend-final",
+    "architecture-final",
+    "messaging-qualified",
+    "messaging-late",
+    "messaging-visibility"
+  ]
+}

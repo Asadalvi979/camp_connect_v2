@@ -28,7 +28,9 @@ await probe('Auth', () => http(cfg.API_URL, '/auth/v1/health', [200]));
 await probe('PostgREST', () => http(cfg.API_URL, '/rest/v1/', [200]));
 await probe('Mailpit', () => http(cfg.MAILPIT_URL, '/api/v1/messages?limit=1', [200]));
 await probe('Storage', () => http(cfg.API_URL, '/storage/v1/status', [200]));
-await probe('Studio', () => http(cfg.STUDIO_URL, '/', [200,302,307,308]));
+if (!process.argv.includes('--health-review')) {
+  await probe('Studio', () => http(cfg.STUDIO_URL, '/', [200,302,307,308]));
+}
 await probe('campus Edge handler', () => http(cfg.API_URL, '/functions/v1/campus', [405]));
 await probe('Realtime socket', async () => {
   const url = new URL('/realtime/v1/websocket', cfg.API_URL);

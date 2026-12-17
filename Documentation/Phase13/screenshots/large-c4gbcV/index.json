@@ -1,0 +1,9 @@
+[
+  {
+    "scenario": "directory-enlarged-keyboard",
+    "role": "member",
+    "viewport": "390x844",
+    "file": "directory-enlarged-keyboard-390.png",
+    "buildSha256": "5223ea690b4eff92a1ec120dc87847499bdca65ee188c1041c5ee4ad8c07d4f5"
+  }
+]

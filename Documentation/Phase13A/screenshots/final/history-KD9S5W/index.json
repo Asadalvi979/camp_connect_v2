@@ -1,0 +1,23 @@
+[
+  {
+    "scenario": "duplicate-prevention",
+    "role": "history",
+    "viewport": "1440x960",
+    "file": "duplicate-prevention-1440.png",
+    "buildSha256": "f19e1e1d8148b8c2bf6c6e50a3338bf8f47806013b08a823e7057a1c1d34a0d4"
+  },
+  {
+    "scenario": "withdrawn-history",
+    "role": "history",
+    "viewport": "1440x960",
+    "file": "withdrawn-history-1440.png",
+    "buildSha256": "f19e1e1d8148b8c2bf6c6e50a3338bf8f47806013b08a823e7057a1c1d34a0d4"
+  },
+  {
+    "scenario": "rejected-history",
+    "role": "history",
+    "viewport": "1440x960",
+    "file": "rejected-history-1440.png",
+    "buildSha256": "f19e1e1d8148b8c2bf6c6e50a3338bf8f47806013b08a823e7057a1c1d34a0d4"
+  }
+]

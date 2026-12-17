@@ -1,8 +1,6 @@
-import { createHash } from 'node:crypto';
 import { actions } from './functions/campus/actions.mjs';
 import { db, Timestamp } from './functions/campus/database.mjs';
 
-const hash = (s) => createHash('sha256').update(s).digest('hex');
 export const people = [
   {
     key: 'student',
@@ -72,8 +70,9 @@ const person = (key) => people.find((p) => p.key === key);
 export async function seedCampus(createIdentity) {
   const marker = db.doc('demoSeeds/supabase-v1');
   if ((await marker.get()).exists) return false;
+  const sessions=new Map();
   for (const p of people) {
-    await createIdentity(p);
+    sessions.set(p.uid,await createIdentity(p));
     if (p.admin) continue;
     const fields = {
       name: p.name,
@@ -93,7 +92,7 @@ export async function seedCampus(createIdentity) {
   const call = (name, key, data) => {
     const p = person(key);
     return actions.get(name)({
-      auth: { uid: p.uid, email: p.email, emailConfirmed: true, token: { admin: !!p.admin } },
+      auth: { uid: p.uid, sessionId:sessions.get(p.uid), email: p.email, emailConfirmed: true, token: { admin: !!p.admin } },
       data,
     });
   };
@@ -160,12 +159,12 @@ export async function seedCampus(createIdentity) {
     reason: 'Demo review: practice dismissing a report.',
   });
   async function mentorship(from, to, accept = false) {
-    const id = hash(`${person(from).uid}:${person(to).uid}`);
-    await call('requestMentorship', from, {
+    const {id} = await call('requestMentorship', from, {
       mentorId: person(to).uid,
-      message: 'I would appreciate guidance on project planning and career preparation.',
+      categoryId:'08000000-0000-4000-8000-000000000053',subject:'Career preparation',
+      purpose:'Plan my final-year project.',guidance:'Review my proposed milestones.',
     });
-    if (accept) await call('respondMentorship', to, { id, action: 'accept' });
+    if (accept) await call('respondMentorship', to, { id, revision:1, action: 'accept' });
   }
   await mentorship('student', 'alumni', true);
   await mentorship('senior', 'alumni');
@@ -189,19 +188,19 @@ export async function seedCampus(createIdentity) {
     title: 'Campus study planner',
     description: 'Build a shared study planner for assignments, revision sessions and student study groups.',
     skills: 'Flutter, Supabase, UI design',
-    roles: 'Mobile developer and designer',
+    roles: 'Mobile developer, Designer',
+    outcome:'A working study planner', difficulty:'Intermediate',categoryId:'08000000-0000-4000-8000-000000000051',
     capacity: 4,
-    status: 'Open',
   };
   await call('saveProject', 'student', project);
   const application = await call('applyToProject', 'alumni', {
     id: project.id,
-    message: 'I can help review the architecture and mentor the team.',
+    preferredRole:'Designer',skills:'UI design',experience:'Designed a course planning tool.',reason:'I can help review the architecture and mentor the team.',
   });
-  await call('reviewProjectApplication', 'student', { id: application.id, decision: 'accept' });
+  await call('reviewProjectApplication', 'student', { id: application.id, decision: 'accept', revision:1 });
   await call('applyToProject', 'senior', {
     id: project.id,
-    message: 'I can build the Supabase integration and write tests.',
+    preferredRole:'Mobile developer',skills:'Flutter',experience:'Built a study planner.',reason:'I can build the Supabase integration and write tests.',
   });
   await call('sendProjectMessage', 'alumni', {
     id: project.id,
@@ -215,8 +214,9 @@ export async function seedCampus(createIdentity) {
     skills: 'HTML, CSS, writing',
     roles: 'Designer',
     capacity: 3,
-    status: 'Closed',
+    outcome:'A published portfolio',difficulty:'Beginner',categoryId:project.categoryId,
   });
+  await call('projectLifecycle','senior',{id:'demo-review-portfolio',revision:1,action:'close'});
   // No invented Drive files: these review cards remain disabled until their owner adds a real link.
   for (
     const [slug, title, course, semester, who] of [[

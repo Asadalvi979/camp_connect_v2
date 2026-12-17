@@ -1,0 +1,9 @@
+[
+  {
+    "scenario": "team-roster",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "team-roster-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21"
+  }
+]

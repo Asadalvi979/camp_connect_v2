@@ -1,0 +1,22 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "auth-challenge",
+    "12b-after"
+  ],
+  "start_utc": "20261215T082939Z",
+  "exit": 0,
+  "observations": [
+    "Local password exchange 400 other",
+    "Captured otp student 1440x900 otp-1440.png",
+    "Captured otp student 390x844 otp-390.png",
+    "PASSED invalid code denied by local Auth",
+    "Captured otp-invalid student 1440x900 otp-invalid-1440.png",
+    "Captured otp-invalid student 390x844 otp-invalid-390.png",
+    "Captured connection-failure public 1440x900 connection-failure-1440.png",
+    "Captured connection-failure public 390x844 connection-failure-390.png"
+  ],
+  "finish_utc": "20261215T083023Z"
+}

@@ -1,0 +1,11 @@
+{
+  "boundary": "Authenticated PDF byte-range preview",
+  "observedClientStatus": 503,
+  "expectedClientStatus": 206,
+  "runtimeObservationsUTC": [
+    "2026-12-16T16:06:28.035Z CPU time soft limit reached",
+    "2026-12-16T16:06:44.326Z CPU time soft limit reached",
+    "2026-12-16T16:06:47.017Z CPU time hard limit reached"
+  ],
+  "disposition": "Local Edge worker reached its CPU budget during the run. Request-level causality and hosted impact are unverified. The service failure cannot establish an authorization denial."
+}

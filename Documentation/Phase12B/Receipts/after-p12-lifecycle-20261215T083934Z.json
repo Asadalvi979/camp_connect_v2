@@ -1,0 +1,21 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-lifecycle",
+    "12b-after"
+  ],
+  "start_utc": "20261215T083934Z",
+  "exit": 0,
+  "observations": [
+    "Captured alumni-home",
+    "Captured alumni-settings",
+    "Captured incoming-requests",
+    "PASSED browser-confirmed transition Accepted",
+    "Captured active-mentorship",
+    "PASSED browser-confirmed transition Ended",
+    "Captured ended-history"
+  ],
+  "finish_utc": "20261215T084007Z"
+}

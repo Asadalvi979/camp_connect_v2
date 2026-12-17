@@ -69,7 +69,28 @@ async function verifyResources(tx){
     assert.equal(row.data.url,undefined);assert.equal(row.data.fileAvailable,false);
   }
 }
-async function verify(tx){
+const historicMentorships=[
+  ['accepted',0,'Accepted',true],['pending',1,'Pending',false],['rejected',0,'Rejected',false],
+  ['cancelled',1,'Cancelled',false],['completed',1,'Completed',true],['ended',1,'Ended',true],
+  ['unproven',1,'Completed',false],['missing',2,'Rejected',false],
+].map(([id,student,status,grant])=>['history-'+id,{requesterId:ids[student],mentorId:ids[6],
+  status,conversationAuthorized:grant,goal:'Historical guidance',createdAt:1000,updatedAt:2000}]);
+async function verifyMentorship(tx){
+  for(const [id,original] of historicMentorships){
+    const [lineage]=await tx`select original,disposition from campus_private.mentorship_lineage where id=${id}`;
+    assert.deepEqual(lineage.original,original);
+    const [m]=await tx`select * from campus_private.mentorships where id=${id}`;
+    if(['history-unproven','history-missing'].includes(id)){
+      assert.match(lineage.disposition,/^hold:/);assert.equal(m,undefined);continue;
+    }
+    assert.equal(m.student,original.requesterId);assert.equal(m.mentor,original.mentorId);
+    assert.equal(m.state,original.status);assert.equal(Number(m.created_ms),1000);
+    assert.equal(m.guidance,null);assert.equal(m.subject,null);assert.equal(m.category_id,null);
+    const [h]=await tx`select * from campus_private.mentorship_history where mentorship_id=${id}`;
+    assert.equal(h.state,original.status);assert.equal(Number(h.at_ms),2000);
+  }
+}
+async function verify(tx,afterMentorship=false){
   const mapped=await tx`select uid,role,legacy_cohort from campus_private.accounts order by uid`;
   assert.deepEqual([...mapped].map(r=>[r.uid,r.role,r.legacy_cohort]),[...ids.slice(0,2).map((u,i)=>[u,'Student',roles[i]]),[ids[6],'Alumni',null]]);
   const held=await tx`select id from campus_private.identity_lineage where collection='accounts' and disposition like 'hold:%' order by id`;
@@ -77,7 +98,11 @@ async function verify(tx){
   assert.deepEqual((await tx`select uid,cms from campus_private.cms_claims order by uid`).map(r=>[r.uid,r.cms]),[...ids.slice(0,2).map((u,i)=>[u,claims[i]]),[ids[6],claims[6]]]);
   for(const [group,id,body] of relationships){
     const [row]=await tx`select data from public.campus_records where collection=${group} and id=${id}`;
-    assert.deepEqual(row.data,body);
+    if(afterMentorship && group==='mentorshipRequests') {
+      assert.equal(row,undefined);
+      const [held]=await tx`select original,disposition from campus_private.mentorship_lineage where id=${id}`;
+      assert.deepEqual(held.original,body);assert.equal(held.disposition,'hold: participants');
+    } else assert.deepEqual(row.data,body);
   }
   for(const [i,u] of ids.entries()){
     const [row]=await tx`select campus_private.in_audience(${u},'["Junior Student"]'::jsonb) ok`;
@@ -95,6 +120,7 @@ try{
     const account={category:roles[i],status:'Active',cmsId:claims[i],email:addresses[i],semester:i+1,department:i%2?'TEST Archive':'Test archive',degree:'Historic program',name:'TEST legacy'};
     await tx`insert into public.campus_records values('accounts',${uid},${tx.json(account)}),('cmsReservations',${claims[i]},${tx.json({uid})})`;
    }
+   for(const [id,data] of historicMentorships)await tx`insert into public.campus_records values('mentorshipRequests',${id},${tx.json(data)})`;
    for(const [id,data] of academicHistory)await tx`insert into public.campus_records values('resources',${id},${tx.json(data)})`;
    for(const [group,id,body] of [...relationships,...phase09History])await tx`insert into public.campus_records values(${group},${id},${tx.json(body)})`;
   });
@@ -113,6 +139,11 @@ try{
     await verifyCommunity(tx);
     for(const name of ['202612130006_academic_resources','202612130007_academic_discovery_indexes'])await tx.unsafe(await readFile(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8'));
     await verifyResources(tx);
+    const phase12=await readFile(new URL('../migrations/202612140001_mentorship.sql',import.meta.url),'utf8');
+    await tx`insert into public.campus_records select collection,'duplicate-pending',data from public.campus_records where collection='mentorshipRequests' and id='history-pending'`;
+    await tx.unsafe(phase12);
+    const held=await tx`select id from campus_private.mentorship_lineage where disposition='hold: duplicate open pair' order by id`;
+    assert.deepEqual(held.map(r=>r.id),['duplicate-pending','history-pending']);
     throw planned;
    });
   }catch(e){if(e!==planned)throw e;}
@@ -125,7 +156,8 @@ try{
   console.log('PASSED Phase 09 transactional rollback retains all twelve historic rows and removes the uncommitted projections');
  }else{
   await sql.begin(async tx=>{
-   await verify(tx);await verifyCommunity(tx);await verifyResources(tx);
+   await verify(tx,true);await verifyCommunity(tx);await verifyResources(tx);await verifyMentorship(tx);
+   console.log('PASSED mentorship cutover, six historical states, exact original evidence, duplicate pair rollback and held incomplete permissions');
    console.log('PASSED academic reconciliation preserves exact historical metadata and closes unsafe projections');
    const lineage=await tx`select id,original from campus_private.academic_lineage where collection='accounts' order by id`;
    assert.deepEqual(lineage.map(r=>r.id),ids);
@@ -149,7 +181,7 @@ try{
    await tx`update public.campus_records set data=data||'{"bio":"acknowledged edit"}' where collection='accounts' and id=${ids[0]}`;
   });
   await sql.begin(async tx=>{
-   await tx`select campus_private.import_identities()`;await verify(tx);
+   await tx`select campus_private.import_identities()`;await verify(tx,true);
    assert.equal((await tx`select data->>'bio' bio from public.campus_records where collection='accounts' and id=${ids[0]}`)[0].bio,'acknowledged edit');
    assert.equal((await tx`select count(*)::int n from campus_private.identity_events`)[0].n,3);
   });

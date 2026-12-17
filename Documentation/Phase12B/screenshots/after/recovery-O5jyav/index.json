@@ -1,0 +1,14 @@
+[
+  {
+    "scenario": "unconfirmed-submission",
+    "role": "student",
+    "viewport": "390×844",
+    "file": "unconfirmed-submission-390.png"
+  },
+  {
+    "scenario": "recovered-request",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "recovered-request-1440.png"
+  }
+]

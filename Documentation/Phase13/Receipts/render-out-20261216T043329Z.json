@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-1f1072a8dce4be98",
+    "p13-out"
+  ],
+  "started_utc": "2026-12-16T04:33:29.943495+00:00",
+  "exit": 1,
+  "observations": [
+    "FAILED rendered p13-out enter Search projects Error [[\"Search campus\",\"FLT-SEMANTICS\",960],[\"Home\",\"FLT-SEMANTICS\",960],[\"Projects\",\"FLT-SEMANTICS\",960],[\"Project opportunities\",\"FLT-SEMANTICS\",960],[\"View project\",\"FLT-SEMANTICS\",960],[\"Search campus\",\"FLT-SEMANTICS\",960],[\"Home\",\"FLT-SEMANTICS\",960],[\"Projects\",\"FLT-SEMANTICS\",960],[\"Project opportunities\",\"FLT-SEMANTICS\",960],[\"View project\",\"FLT-SEMANTICS\",960],[\"Search campus\",\"FLT-SEMANTICS\",960],[\"Home\",\"FLT-SEMANTICS\",960],[\"Projects\",\"FLT-SEMANTICS\",960],[\"Project opportunities\",\"FLT-SEMANTICS\",960],[\"View project\",\"FLT-SEMANTICS\",960],[\"Search campus\",\"FLT-SEMANTICS\",960],[\"Home\",\"FLT-SEMANTICS\",960],[\"Projects\",\"FLT-SEMANTICS\",960],[\"Home\",\"FLT-SEMANTICS\",960],[\"Projects\",\"FLT-SEMANTICS\",960],[\"Home\",\"group\",960],[\"Projects\",\"gr",
+    "Capture failed undefined Error"
+  ]
+}

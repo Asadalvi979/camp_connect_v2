@@ -1,6 +1,20 @@
 # Development roadmap and approval gates
 
-## Current gate · 12 December 2026
+## Phase 13 acceptance and Phase 14 authorization · 16 December 2026
+
+The owner approved local acceptance of Phase 13 and 13A and authorized Phase 14 private messaging. Main-roadmap acceptance stands at **14/20 (70%)**. Phase 17 refinements and existing release blockers remain open. [Owner checkpoint](Phase13/Final_Acceptance.md)
+
+## Historical owner gate · 16 December 2026
+
+| Main phases | Owner disposition |
+|---|---|
+| 00–12 | **13 of 20 accepted (65%).** Phase 12 has qualified local acceptance, including 12A, 12B, 12C and 12D. Refinements count within their parent phase. |
+| 13 · Project collaboration | Implementation complete. Final owner review pending. |
+| 14 · Private messaging | On hold pending explicit project-owner authorization. |
+
+Production release remains held under the existing risk register, including concurrent signup HTTP 500 and CMS enumeration protection. [Final acceptance](Phase12/Final_Acceptance.md) · [Phase 13 review](Phase13/Project_Acceptance.md) · [Production blockers](RISKS.md#phase-12-production-release-blockers)
+
+## Historical gate · 12 December 2026
 
 The owner authorized Phase 06B integration of the refined Academic Journal system. [Current evidence](CampConnect_Phase_06B_Completion_Report.md). Phase 07 remains a separate owner decision.
 
@@ -262,3 +276,37 @@ The owner approved Phase 09 for local progression. Phase 10 integrates Home and 
 ## Phase 11 · Managed academic resources
 
 Phase 11 is authorized for local implementation and owner review. Its release decision requires the R2 evidence and platform qualification in the current report. No subsequent phase is authorized by this entry. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)
+
+## Phase 11D · Owner acceptance gate
+
+The owner selected authenticated PDF range delivery as the remaining Phase 11 academic file checkpoint. The next gate is explicit review of its local engineering evidence. Mentorship requires a separate authorization. [Phase 11 decision](Phase11/Final_Acceptance.md)
+
+## Phase 12 mentorship
+
+Phase 12 is authorized for engineering and local verification. Phase 13 project collaboration needs a separate owner decision after the local mentorship evidence is reviewed.
+
+## Phase 12B · 15 December 2026
+
+The Phase 12B owner-review gate covers mentorship policy and presentation, public authentication, identity status and accessibility. Phase 13 requires a separate decision. [Local disposition](Phase12B/Completion_Report.md)
+
+## Phase 13 project collaboration
+
+Phase 13 project collaboration has passed the local engineering gates and awaits the project owner’s review. The project module covers team discovery, F04/F09, private workspaces and managed discussion attachments. A new phase requires separate authorization after the owner considers the acceptance disposition and outstanding work.
+
+[Project acceptance matrix](Phase13/Project_Acceptance.md) · [Completion report](CampConnect_Phase_13_Completion_Report.md)
+
+## Phase 12C registration dropdowns
+
+Phase 14 is explicitly held by the project owner. The next decision is the owner’s visual acceptance of the Phase 12C registration correction. [Owner review](Phase12C/Completion_Report.md)
+
+## Phase 12D owner gate
+
+Registration rejection and recovery have local evidence on the Phase 13-inclusive source. At handoff, the concurrent-provider response awaited owner disposition. The owner subsequently retained it as a mandatory production release blocker. Phase 14 awaits separate authorization. [Review package](Phase12D/Completion_Report.md)
+
+## Phase 13A · Visual acceptance gate
+
+The next project decision belongs to the owner after reviewing the current application captures. The Phase 12 qualified local acceptance and the hold on Phase 14 remain in force. [Review package](Phase13A/Completion_Report.md)
+
+## Phase 14 owner-review gate · 17 December 2026
+
+The Phase 14 private messaging implementation is under owner review. Local verification and remaining release obligations are documented in the completion report. The accepted phase count is 14/20 (70%). Phase 15 announcements and notifications require a separate owner decision. [Phase 14 review](CampConnect_Phase_14_Completion_Report.md)

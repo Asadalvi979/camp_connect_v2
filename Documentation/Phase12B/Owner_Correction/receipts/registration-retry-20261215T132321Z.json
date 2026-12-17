@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "registration-retry",
+    "12b1-after"
+  ],
+  "start": "2026-12-15T13:23:21.132555+00:00",
+  "finish": "2026-12-15T13:23:35.731072+00:00",
+  "exit": 0,
+  "observations": [
+    "Captured catalog-error-retry",
+    "Captured restored-session-menu",
+    "PASSED stalled public session request became actionable, Retry loaded real authorized choices session 200"
+  ]
+}

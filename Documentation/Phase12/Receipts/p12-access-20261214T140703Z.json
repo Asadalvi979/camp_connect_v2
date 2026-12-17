@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-access"
+  ],
+  "start_utc": "20261214T140703Z",
+  "exit": 1,
+  "observations": [
+    "Captured recovered-lifecycle",
+    "FAILED browser checkpoint capture account-switch Error Cannot position capture account-switch",
+    "FAILED runner location phase12_ui.cjs:50",
+    "Capture failed undefined Error"
+  ],
+  "finish_utc": "20261214T140828Z"
+}

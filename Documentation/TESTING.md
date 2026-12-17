@@ -116,3 +116,33 @@ The guarded feed-search command runs real Auth, REST, Edge, Storage and transact
 ## Phase 11 · Managed academic resources
 
 The Phase 11 verification ledger distinguishes service responses, parser tests, account-owned SQLite operations, browser checks, migrations and platform builds. A successful service denial requires the expected status with a previously successful positive control. Worker failures, timeouts and interrupted wrappers are recorded separately. Browser viewport changes and native builds have different coverage from device execution. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)
+
+The [Phase 11B ledger](Phase11/Verification.md) separates completed resource checks from Auth 503/504 responses, interrupted executions, source-frozen builds and actual rendered evidence.
+
+## Phase 11D · Partial PDF delivery
+
+The guarded academic-delivery-contract and academic-range-access commands exercise exact representation bytes, unsatisfiable ranges, revocation and immutable replacement. The p11-range browser workflow uses the real Flutter Web entry, a multi-page synthetic PDF and a second browser page without interception for CORS preflight. The ledger lists source identity, exact exits, network observations and rendered evidence. [Verification ledger](Phase11/Range_Verification.md)
+
+## Phase 12 mentorship
+
+The guarded mentorship command uses independent fixture accounts on loopback for directory privacy, availability, request receipts, concurrency, private reads, notifications, messaging and revocation. Embedded PostgreSQL and Flutter tests exercise complementary cases. Historical migration rehearsal uses a separate disposable database. [Executed checks](Phase12/Verification.md)
+
+## Phase 12B · 15 December 2026
+
+Phase 12B records exact clock boundaries, live cross-mentor contention, grandfathered Pending rows, owner/peer biography controls, role routing, keyboard and layout checks. Each browser artifact refers to its scenario, viewport and command exit. [Current ledger](Phase12B/Verification.md)
+
+The Phase 12B.1 focused ledger covers the public catalog, the repaired registration UI, Student and Alumni submission, role routing, recovery and duplicate ownership. Use the named disposable workspace and the commands in the receipts. [Focused verification](Phase12B/Owner_Correction/Verification.md)
+
+## Phase 13 project collaboration
+
+Run the project-specific embedded tests with the full backend suite and run `python3 tools/phase03.py projects <owned-stack>` against a migrated disposable stack. The live test covers independent Auth sessions, a race for one remaining seat, protected bytes, membership removal and sign-out. The rendered driver runs against the normal Flutter entry point with the same guarded local configuration. The Phase 13 ledger lists the terminal outcomes, source manifest and browser capture scope.
+
+[Project acceptance matrix](Phase13/Project_Acceptance.md) · [Completion report](CampConnect_Phase_13_Completion_Report.md)
+
+## Phase 14 · Private messaging
+
+The Phase 14 verification ledger records current-source Flutter and backend outcomes, startup failures, migration checks, independent synthetic actors, bounded retry, Realtime and private-file evidence. Historical service failures remain visible in earlier phase ledgers. [Phase 14 verification](Phase14/Verification.md)
+
+## Phase 14 verification entry points
+
+On the named disposable workspace, the messaging, messaging-concurrency and messaging-visibility actions in `tools/phase03.py` exercise ordinary authenticated endpoints and independent participants. The messaging-review action prepares synthetic UI actors. The Phase 14 browser modes use the production Flutter entry and real local services. The separate rehearse-messaging action requires a disposable pre-cutover workspace. The ledger records the command arguments and every completed attempt. [Verification ledger](Phase14/Verification.md)

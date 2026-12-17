@@ -1,0 +1,14 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "stage-functions",
+    "campconnect-p03-3bc388814164176a"
+  ],
+  "start_utc": "20261214T134216Z",
+  "exit": 0,
+  "observations": [
+    "Staged local campus functions campconnect-p03-3bc388814164176a"
+  ],
+  "finish_utc": "20261214T134217Z"
+}

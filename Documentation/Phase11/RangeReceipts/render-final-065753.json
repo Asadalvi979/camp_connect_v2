@@ -1,0 +1,21 @@
+{
+  "start_utc": "2026-12-14T06:57:53.843131+00:00",
+  "finish_utc": "2026-12-14T06:58:32.281815+00:00",
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p11-range"
+  ],
+  "exit": 0,
+  "observations": [
+    "PASSED un-intercepted browser CORS preflight and exposed range headers",
+    "PASSED capture pdf-range-desktop",
+    "PASSED capture pdf-range-page-two",
+    "PASSED capture pdf-range-mobile",
+    "PASSED capture pdf-range-revoked-mobile",
+    "PASSED in-flight PDF range fenced after close",
+    "PASSED in-flight PDF range fenced after switch",
+    "PASSED production PDF navigation, zoom, mobile fit, retry and revocation"
+  ]
+}

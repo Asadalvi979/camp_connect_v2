@@ -9,6 +9,11 @@ class MessageBubble extends StatelessWidget {
     required this.mine,
     required this.time,
     this.read = false,
+    this.delivered = false,
+    this.attachment,
+    this.onDeleteForMe,
+    this.onDeleteForEveryone,
+    this.onCopy,
     this.removed = false,
     this.quote,
     this.onReply,
@@ -16,7 +21,9 @@ class MessageBubble extends StatelessWidget {
   });
   final String content, time;
   final bool mine, read, removed;
-  final Widget? quote;
+  final Widget? quote, attachment;
+  final bool delivered;
+  final VoidCallback? onDeleteForMe, onDeleteForEveryone, onCopy;
   final VoidCallback? onReply, onReport;
 
   @override
@@ -46,18 +53,21 @@ class MessageBubble extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (quote != null && !removed) quote!,
-            SelectableText(
-              content,
-              style: TextStyle(
-                height: 1.5,
-                color: removed
-                    ? campusMuted
-                    : mine
-                    ? Colors.white
-                    : CampusColors.ink,
-                fontStyle: removed ? FontStyle.italic : FontStyle.normal,
+            if (attachment != null && !removed) attachment!,
+            if (content.isNotEmpty)
+              SelectableText(
+                content,
+                semanticsLabel: content,
+                style: TextStyle(
+                  height: 1.5,
+                  color: removed
+                      ? campusMuted
+                      : mine
+                      ? Colors.white
+                      : CampusColors.ink,
+                  fontStyle: removed ? FontStyle.italic : FontStyle.normal,
+                ),
               ),
-            ),
             const SizedBox(height: 6),
             Wrap(
               spacing: 10,
@@ -81,7 +91,11 @@ class MessageBubble extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        read ? 'Read' : 'Sent',
+                        read
+                            ? 'Read'
+                            : delivered
+                            ? 'Delivered'
+                            : 'Sent',
                         style: TextStyle(
                           fontSize: 11,
                           color: removed ? campusMuted : Colors.white,
@@ -89,26 +103,45 @@ class MessageBubble extends StatelessWidget {
                       ),
                     ],
                   ),
-                if (!removed)
+                if (!removed || onDeleteForMe != null)
                   PopupMenuButton<String>(
                     tooltip: 'Message options',
                     iconColor: mine ? Colors.white : campusMuted,
                     iconSize: 18,
                     padding: EdgeInsets.zero,
                     onSelected: (action) {
-                      if (action == 'reply') {
+                      if (action == 'hide') {
+                        onDeleteForMe?.call();
+                      } else if (action == 'remove') {
+                        onDeleteForEveryone?.call();
+                      } else if (action == 'copy') {
+                        onCopy?.call();
+                      } else if (action == 'reply') {
                         onReply?.call();
                       } else {
                         onReport?.call();
                       }
                     },
                     itemBuilder: (_) => [
-                      PopupMenuItem(
-                        value: 'reply',
-                        enabled: onReply != null,
-                        child: const Text('Reply'),
-                      ),
-                      if (!mine)
+                      if (onCopy != null)
+                        const PopupMenuItem(value: 'copy', child: Text('Copy')),
+                      if (onDeleteForMe != null)
+                        const PopupMenuItem(
+                          value: 'hide',
+                          child: Text('Delete for me'),
+                        ),
+                      if (onDeleteForEveryone != null)
+                        const PopupMenuItem(
+                          value: 'remove',
+                          child: Text('Delete for everyone'),
+                        ),
+                      if (!removed)
+                        PopupMenuItem(
+                          value: 'reply',
+                          enabled: onReply != null,
+                          child: const Text('Reply'),
+                        ),
+                      if (!mine && !removed)
                         PopupMenuItem(
                           value: 'report',
                           enabled: onReport != null,
@@ -262,10 +295,14 @@ class ChatComposer extends StatelessWidget {
     required this.pending,
     required this.keyboardOpen,
     required this.onSend,
+    this.onAttach,
+    this.hasAttachments = false,
   });
   final TextEditingController controller;
   final bool busy, pending, keyboardOpen;
   final VoidCallback onSend;
+  final VoidCallback? onAttach;
+  final bool hasAttachments;
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -280,6 +317,12 @@ class ChatComposer extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
+          if (onAttach != null)
+            IconButton(
+              tooltip: 'Attach files',
+              icon: const Icon(Icons.attach_file),
+              onPressed: busy || pending ? null : onAttach,
+            ),
           Expanded(
             child: TextField(
               controller: controller,
@@ -298,7 +341,9 @@ class ChatComposer extends StatelessWidget {
             valueListenable: controller,
             builder: (_, value, _) => IconButton.filled(
               tooltip: pending && !busy ? 'Retry message' : 'Send message',
-              onPressed: busy || value.text.trim().isEmpty ? null : onSend,
+              onPressed: busy || (!hasAttachments && value.text.trim().isEmpty)
+                  ? null
+                  : onSend,
               icon: busy && pending
                   ? const SizedBox(
                       width: 20,

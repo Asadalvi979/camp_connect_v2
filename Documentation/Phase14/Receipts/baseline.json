@@ -1,0 +1,13 @@
+{
+  "branch": "main",
+  "head": "0d6581bf202c48b133408c46c778139a3187617f",
+  "startingIndexPaths": 0,
+  "startingWorkingTreeModifiedPaths": 88,
+  "startingUntrackedStatusEntries": 81,
+  "inheritedManifest": "Documentation/Phase13A/Source.sha256",
+  "inheritedEntries": 399,
+  "baselineManifestSha256": "bcd935ec9d0e375717df1ab014f925a4e1f529e4bbdef5d3f64d81e441aa2c28",
+  "srs": "Documentation/SRS/CampConnect_SRS_v1.3.docx",
+  "srsSha256": "8c3f894583422baf4eaf976e0b4e6541eca44910e40b7d1d052bfa6a66ef2862",
+  "baselineVerification": "sha256sum -c --quiet Documentation/Phase13A/Source.sha256 succeeded before Phase 14 implementation."
+}

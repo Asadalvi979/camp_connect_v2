@@ -1,0 +1,98 @@
+[
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      1440,
+      900
+    ],
+    "file": "inbox-1440.png",
+    "sha256": "d2b265bd125f69fa59be0fbc81720fb9639a09176c103cf1acb3568a5a3a87ba",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "inbox-390.png",
+    "sha256": "12a8efd5fc932c409711243b709972f76096cd22d47311022f8330776355f3e1",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "invalid-attachment",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "invalid-attachment-390.png",
+    "sha256": "e5063136053b6329b22fb61165acb056c072693cdcbfd5381c5d496156799afe",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected invalid-attachment control or content after the live operation."
+  },
+  {
+    "scenario": "selected-attachment",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "selected-attachment-390.png",
+    "sha256": "6efa316c397b0224043d89c11af88f0a055724fa44d9dc605c071f31768e7e8b",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected selected-attachment control or content after the live operation."
+  },
+  {
+    "scenario": "protected-image-preview",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "protected-image-preview-390.png",
+    "sha256": "14d197ed7e2747c74429f7240177a4dc236f0bc9343a13bfcda7ec6af712a8e2",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected protected-image-preview control or content after the live operation."
+  },
+  {
+    "scenario": "confirm-delete-for-everyone",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "confirm-delete-for-everyone-390.png",
+    "sha256": "e774f56901ef223a803373b8f9ef02d20a150d1b32ab5ccda9d583c330b0f9e4",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected confirm-delete-for-everyone control or content after the live operation."
+  },
+  {
+    "scenario": "deleted-for-everyone",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "deleted-for-everyone-390.png",
+    "sha256": "c3ae57271f6bb6e2724852c5c97058faa66181780df5b87af6a7ddac7117c1a6",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected deleted-for-everyone control or content after the live operation."
+  },
+  {
+    "scenario": "confirm-delete-for-me",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "confirm-delete-for-me-390.png",
+    "sha256": "0c0a0a1a4ae0639e463e47c0175af6f0ba8cf74a3ec3a8eb54c9a9e24482301d",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected confirm-delete-for-me control or content after the live operation."
+  }
+]

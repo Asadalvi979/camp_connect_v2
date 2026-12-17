@@ -1,0 +1,50 @@
+[
+  {
+    "scenario": "structured-request",
+    "role": "student",
+    "viewport": "390×844",
+    "file": "structured-request-390.png"
+  },
+  {
+    "scenario": "required-fields",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "required-fields-1440.png"
+  },
+  {
+    "scenario": "submission-confirmation",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "submission-confirmation-1440.png"
+  },
+  {
+    "scenario": "profile-pending-action",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "profile-pending-action-1440.png"
+  },
+  {
+    "scenario": "duplicate-prevention",
+    "role": "student",
+    "viewport": "390×844",
+    "file": "duplicate-prevention-390.png"
+  },
+  {
+    "scenario": "student-pending",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "student-pending-1440.png"
+  },
+  {
+    "scenario": "pending-detail",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "pending-detail-1440.png"
+  },
+  {
+    "scenario": "student-cancellation",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "student-cancellation-1440.png"
+  }
+]

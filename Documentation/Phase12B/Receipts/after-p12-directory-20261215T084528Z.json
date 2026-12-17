@@ -1,0 +1,24 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-directory",
+    "12b-after"
+  ],
+  "start_utc": "20261215T084528Z",
+  "exit": 1,
+  "observations": [
+    "Captured student-home",
+    "Captured mentor-directory",
+    "Captured unavailable-mentor",
+    "Captured mentor-filters",
+    "Captured mentor-profile",
+    "FAILED browser checkpoint open Mentorship Error Cannot position open Mentorship",
+    "FAILED runner location phase12_ui.cjs:50",
+    "Capture failed undefined Error",
+    "FAILED browser location browser",
+    "FAILED checkpoint labels "
+  ],
+  "finish_utc": "20261215T084622Z"
+}

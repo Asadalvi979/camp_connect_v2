@@ -1,0 +1,13 @@
+{
+  "command": [
+    "flutter",
+    "analyze",
+    "--no-pub"
+  ],
+  "start_utc": "20261215T041313Z",
+  "exit": 1,
+  "observations": [
+    "   info \u2022 Statements in an if should be enclosed in a block. Try wrapping the statement in a block \u2022 lib/features/mentorship.dart:478:72 \u2022 curly_braces_in_flow_control_structures"
+  ],
+  "finish_utc": "20261215T041326Z"
+}

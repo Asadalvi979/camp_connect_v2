@@ -1,92 +1,103 @@
 import test from 'node:test';
-import { assert, call, db, denied, ok, user, visible } from './database.mjs';
+import {randomUUID} from 'node:crypto';
+import {assert,db,denied,ok,user,visible,checkWriteDenied,sql} from './database.mjs';
+import {mentorshipInput} from './mentorship-fixture.mjs';
 
-test('mentorship', async () => {
-  const [mentor, first, second, third, outsider, inactive] = await Promise.all([
-    user('Mentor','Active',false,'Alumni'),
-    user('First'),
-    user('Second'),
-    user('Third'),
-    user('Outsider'),
-    user('Inactive', 'Suspended'),
-  ]);
-  await db.doc(`accounts/${mentor.uid}`).update({
-    department: 'Software Engineering',
-    skills: 'Flutter, Design',
-  });
-  const settings = {
-    available: true,
-    capacity: 1,
-    help: 'Portfolio and career guidance',
-    timings: 'Weekends, PKT',
-    languages: 'Urdu, English',
-    mode: 'Online',
-  };
-  await denied('setMentorshipAvailability', first, settings, 'PERMISSION_DENIED');
-  await denied('setMentorshipAvailability', inactive, settings, 'PERMISSION_DENIED');
-  for (const invalid of [{ capacity: 0 }, { capacity: 21 }, { mode: 'Invalid' }, { help: 'x'.repeat(601) }]) {
-    await denied('setMentorshipAvailability', mentor, { ...settings, ...invalid }, 'INVALID_ARGUMENT');
-  }
-  await ok('setMentorshipAvailability', mentor, settings);
-  await ok('setMentorshipAvailability', mentor, { available: true });
-  assert.equal((await db.doc(`accounts/${mentor.uid}`).get()).data().mentorshipCapacity, 1);
-  const payload = {
-    mentorId: mentor.uid,
-    message: 'I am a student learning Flutter.',
-    topic: 'Career guidance',
-    goal: 'Prepare my first internship portfolio.',
-    mode: 'Online',
-  };
-  await denied('requestMentorship', inactive, payload, 'PERMISSION_DENIED');
-  await denied('requestMentorship', mentor, payload, 'INVALID_ARGUMENT');
-  for (const invalid of [{ topic: 'Invalid' }, { mode: 'Invalid' }, { goal: '' }]) {
-    await denied('requestMentorship', first, { ...payload, ...invalid }, 'INVALID_ARGUMENT');
-  }
-  const a = (await ok('requestMentorship', first, payload)).id;
-  const b = (await ok('requestMentorship', second, payload)).id;
-  await denied('requestMentorship', first, payload, 'ALREADY_EXISTS');
-  const record = (await db.doc(`mentorshipRequests/${a}`).get()).data();
-  assert.equal(record.goal, payload.goal);
-  assert.equal(record.topic, payload.topic);
-  assert.equal(record.requesterCategory, 'Student');
-  assert.equal(await visible(outsider, `mentorshipRequests/${a}`), false);
-  await denied('respondMentorship', outsider, { id: a, action: 'accept' }, 'PERMISSION_DENIED');
-  const accepted = await Promise.all([
-    call('respondMentorship', mentor, { id: a, action: 'accept' }),
-    call('respondMentorship', mentor, { id: b, action: 'accept' }),
-  ]);
-  assert.equal(accepted.filter((r) => r.result).length, 1);
-  assert.equal(accepted.filter((r) => r.error?.status === 'FAILED_PRECONDITION').length, 1);
-  const activeId = accepted[0].result ? a : b,
-    pendingId = activeId === a ? b : a,
-    activeStudent = activeId === a ? first : second;
-  await denied('requestMentorship', third, payload, 'FAILED_PRECONDITION');
-  const directory = await ok('listMentors', first, {});
-  const found = directory.mentors.find((m) => m.id === mentor.uid);
-  assert.ok(found);
-  assert.equal(found.activeMentees, 1);
-  assert.equal(found.available, false);
-  assert.equal(found.help, settings.help);
-  assert.equal(found.email, undefined);
-  assert.equal(found.cmsId, undefined);
-  await denied('respondMentorship', activeStudent, { id: activeId, action: 'complete' }, 'PERMISSION_DENIED');
-  await denied('respondMentorship', mentor, { id: pendingId, action: 'complete' }, 'FAILED_PRECONDITION');
-  await ok('respondMentorship', mentor, { id: activeId, action: 'complete' });
-  await denied('respondMentorship', mentor, { id: activeId, action: 'complete' }, 'FAILED_PRECONDITION');
-  assert.equal((await db.doc(`mentorshipRequests/${activeId}`).get()).data().conversationAuthorized, true);
-  // Completed relationships retain chat access, even if no chat was opened while active.
-  const chat = await ok('openConversation', activeStudent, { peerId: mentor.uid });
-  assert.ok(chat.id);
-  await ok('respondMentorship', mentor, { id: pendingId, action: 'accept' });
-  await ok('setMentorshipAvailability', mentor, { available: true, capacity: 2 });
-  const c =
-    (await ok('requestMentorship', third, { mentorId: mentor.uid, message: 'Legacy client request' })).id;
-  assert.equal((await db.doc(`mentorshipRequests/${c}`).get()).data().goal, 'Legacy client request');
-  await ok('respondMentorship', mentor, { id: c, action: 'accept' });
-  await denied('setMentorshipAvailability', mentor, { available: true, capacity: 1 }, 'FAILED_PRECONDITION');
-  await ok('setMentorshipAvailability', mentor, { available: false });
-  await denied('requestMentorship', outsider, payload, 'FAILED_PRECONDITION');
-  // Mentors can release a slot even when a mentee becomes suspended.
-  await ok('setMemberStatus',await user('operator','Active',true),{uid:third.uid,status:'Suspended',version:1,reason:'Synthetic restriction'});
-  await ok('respondMentorship', mentor, { id: c, action: 'complete' });
+test('F08, availability, six states, revisions and independently authorized chat',async(t)=>{
+  const [student,mentor,peer,inactive,admin]=await Promise.all([user('Student'),user('Mentor','Active',false,'Alumni'),user('Outsider'),user('Inactive','Suspended'),user('Admin','Active',true)]);
+  const body=mentorshipInput(mentor.uid);
+  await denied('setMentorshipAvailability',student,{available:true},'PERMISSION_DENIED');
+  await denied('requestMentorship',inactive,body,'PERMISSION_DENIED');
+  await denied('requestMentorship',mentor,body,'INVALID_ARGUMENT');
+  await ok('setMentorshipAvailability',mentor,{available:false,topics:[body.categoryId]});
+  await denied('requestMentorship',student,body,'FAILED_PRECONDITION');
+  await ok('setMentorshipAvailability',mentor,{available:true});
+  for(const field of ['subject','purpose','guidance']) await denied('requestMentorship',student,{...body,[field]:'  '},'INVALID_ARGUMENT');
+  for(const [field,size] of [['subject',201],['purpose',2001],['guidance',2001]]) await denied('requestMentorship',student,{...body,[field]:'x'.repeat(size)},'INVALID_ARGUMENT');
+  for(const invalid of [{categoryId:randomUUID()},{mentorId:student.uid},{student:peer.uid},{categoryId:body.categoryId.replace(/53$/,'51')}])
+    await denied('requestMentorship',student,{...body,...invalid},'INVALID_ARGUMENT');
+  const receipt={owner:student.uid,epoch:Number((await sql.query('select epoch from campus_private.accounts where uid=$1',[student.uid])).rows[0].epoch),operation:randomUUID(),kind:'mentorship',payload:body};
+  const {id}=await ok('submitDraft',student,receipt);
+  const card=async viewer=>(await ok('listMentors',viewer,{mentorId:mentor.uid})).mentors[0];
+  assert.equal((await card(student)).relationshipId,id);
+  assert.equal((await card(student)).relationshipState,'Pending');
+  assert.equal((await card(peer)).relationshipId,undefined);
+  assert.equal((await ok('resolveDraft',student,receipt)).id,id);
+  assert.equal((await ok('submitDraft',student,receipt)).id,id);
+  const path='mentorshipRequests/'+id;
+  assert.equal(await visible(student,path),true);assert.equal(await visible(mentor,path),true);
+  for(const actor of [admin,peer,inactive])assert.equal(await visible(actor,path),false);
+  await checkWriteDenied(student,path);
+  await denied('requestMentorship',student,body,'ALREADY_EXISTS');
+  await denied('respondMentorship',peer,{id,action:'accept',revision:1},'PERMISSION_DENIED');
+  assert.equal((await ok('mentorshipContact',student,{peerId:mentor.uid})).allowed,false);
+  await ok('setMentorshipAvailability',mentor,{available:false});
+  await ok('respondMentorship',mentor,{id,action:'accept',revision:1});
+  assert.equal((await card(student)).relationshipState,'Accepted');
+  await denied('respondMentorship',student,{id,action:'cancel',revision:1},'FAILED_PRECONDITION');
+  await ok('respondMentorship',student,{id,action:'complete',revision:2});
+  assert.equal((await db.doc(path).get()).data().history.length,3);
+  assert.equal((await ok('mentorshipContact',mentor,{peerId:student.uid})).allowed,true);
+  const chat=await ok('openConversation',student,{peerId:mentor.uid});
+  await ok('setConversationBlock',mentor,{id:chat.id,blocked:true});
+  assert.equal((await ok('mentorshipContact',student,{peerId:mentor.uid})).allowed,false);
+  await ok('setMentorshipAvailability',mentor,{available:true});
+  await denied('requestMentorship',student,body,'PERMISSION_DENIED');
+  await ok('setConversationBlock',mentor,{id:chat.id,blocked:false});
+  const second=await ok('requestMentorship',student,body);
+  assert.notEqual(second.id,id);
+  await ok('respondMentorship',mentor,{...{id:second.id},action:'accept',revision:1});
+  await ok('respondMentorship',mentor,{id:second.id,action:'end',revision:2});
+  assert.equal((await ok('mentorshipContact',mentor,{peerId:student.uid})).allowed,true);
+  const third=await ok('requestMentorship',student,body);
+  await ok('respondMentorship',student,{id:third.id,action:'cancel',revision:1});
+  const fourth=await ok('requestMentorship',student,body);
+  await ok('respondMentorship',mentor,{id:fourth.id,action:'reject',revision:1});
+  assert.equal((await card(student)).requestRestriction,'cooldown');
+  await denied('requestMentorship',student,body,'FAILED_PRECONDITION');
+  assert.equal((await ok('mentorshipWorkspace',student,{group:'History'})).rows.length,3);
+  const rejectedAt=(await db.doc('mentorshipRequests/'+fourth.id).get()).data().updatedAt.toMillis();
+  let now=rejectedAt+3*86400000-1;
+  t.mock.method(Date,'now',()=>now);
+  await denied('requestMentorship',student,body,'FAILED_PRECONDITION');
+  now++;
+  assert.equal((await card(student)).canRequest,true);
+  assert.notEqual((await ok('requestMentorship',student,body)).id,fourth.id);
+  assert.equal(await visible(student,path),true);
+  await sql.query('delete from auth.sessions where id=$1',[student.sessionId]);
+  assert.equal(await visible(student,path),false);
+  assert.equal(await visible(mentor,path),true);
+});
+
+test('FR-098 rate controls and F08 decisions use the original operation during receipt recovery',async()=>{
+  const student=await user('Portfolio reviewer'),mentor=await user('Graduate reviewer','Active',false,'Alumni');
+  const body=mentorshipInput(mentor.uid);
+  const {id}=await ok('requestMentorship',student,body);
+  const [a]=(await sql.query('select epoch from campus_private.accounts where uid=$1',[mentor.uid])).rows;
+  const receipt={kind:'mentorshipDecision',owner:mentor.uid,epoch:Number(a.epoch),operation:randomUUID(),payload:{id,revision:1,action:'accept'}};
+  assert.equal((await ok('submitDraft',mentor,receipt)).id,id);
+  assert.equal((await ok('resolveDraft',mentor,receipt)).id,id);
+  assert.equal((await ok('submitDraft',mentor,receipt)).id,id);
+  assert.equal((await db.collection('accounts/'+student.uid+'/notifications').get()).size,1);
+  await denied('submitDraft',mentor,{...receipt,payload:{...receipt.payload,action:'reject'}},'ALREADY_EXISTS');
+  const page=await ok('mentorshipWorkspace',student,{group:'Active'});
+  assert.equal(page.rows[0].id,id);
+  const chat=await ok('openConversation',student,{peerId:mentor.uid});
+  await ok('setMemberStatus',await user('Operator','Active',true),{uid:mentor.uid,status:'Suspended',version:1,reason:'Synthetic access review'});
+  assert.equal((await ok('mentorshipContact',student,{peerId:mentor.uid})).allowed,false);
+  await denied('sendMessage',student,{id:chat.id,operationId:randomUUID(),content:'Portfolio review'},'PERMISSION_DENIED');
+  await denied('resolveDraft',mentor,receipt,'PERMISSION_DENIED');
+  const retired=(await sql.query("insert into campus_private.catalog_items(kind,name,domain,provenance,active) values('category','Retired guidance','mentorship','synthetic',false) returning id")).rows[0];
+  const available=await user('Available alumni','Active',false,'Alumni');
+  await denied('requestMentorship',student,{...mentorshipInput(available.uid),categoryId:retired.id},'INVALID_ARGUMENT');
+  await denied('setMentorshipAvailability',available,{available:true,topics:[retired.id]},'INVALID_ARGUMENT');
+  const candidates=[];
+  for(let i=0;i<4;i++) candidates.push(await user('Cap candidate '+i,'Active',false,'Alumni'));
+  const open=[];
+  for(const candidate of candidates.slice(0,3)) open.push(await ok('requestMentorship',student,mentorshipInput(candidate.uid)));
+  await denied('requestMentorship',student,mentorshipInput(candidates[3].uid),'RESOURCE_EXHAUSTED');
+  assert.equal((await ok('listMentors',student,{mentorId:candidates[3].uid})).mentors[0].requestRestriction,'pendingLimit');
+  await ok('respondMentorship',student,{id:open[0].id,action:'cancel',revision:1});
+  await ok('requestMentorship',student,{...mentorshipInput(candidates[3].uid),
+    subject:'s'.repeat(200),purpose:'p'.repeat(2000),guidance:'g'.repeat(2000)});
 });

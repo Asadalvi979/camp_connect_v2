@@ -1,0 +1,21 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "messaging",
+    "campconnect-p03-c967016c8592db46"
+  ],
+  "started": "2026-12-16T16:04:15.185535+00:00",
+  "exit": 1,
+  "observations": [
+    "PASSED request, participant roles and private session boundaries",
+    "PASSED receipt recovery, notifications and recipient device acknowledgements",
+    "PASSED protected typing expiry, block precedence, retained history and restored grant",
+    "PASSED per-account hide, submitted evidence and 24-hour tombstones",
+    "PASSED bounded history pages and concurrent submissions",
+    "    triggerUncaughtException(",
+    "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+    "  actual: 503,",
+    "  expected: 206,"
+  ]
+}

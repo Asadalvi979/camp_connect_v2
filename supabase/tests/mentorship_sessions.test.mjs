@@ -1,11 +1,12 @@
+import {mentorshipInput} from './mentorship-fixture.mjs';
 import test from 'node:test';
 import { assert, call, checkWriteDenied, db, denied, ok, Timestamp, user, visible } from './database.mjs';
 
 test('mentorship sessions', async () => {
   const [mentor, student, outsider] = await Promise.all([user('Mentor','Active',false,'Alumni'), user('Student'), user('Outsider')]);
   const mentorshipId =
-    (await ok('requestMentorship', student, { mentorId: mentor.uid, message: 'Please guide me.' })).id;
-  await ok('respondMentorship', mentor, { id: mentorshipId, action: 'accept' });
+    (await ok('requestMentorship', student, mentorshipInput(mentor.uid, 'Please guide me.'))).id;
+  await ok('respondMentorship', mentor, { id: mentorshipId, revision: 1, action: 'accept' });
   const input = {
     mentorshipId,
     id: 'first',
@@ -39,7 +40,8 @@ test('mentorship sessions', async () => {
   await denied('respondMentorshipSession', student, action, 'PERMISSION_DENIED');
   await ok('respondMentorshipSession', mentor, action);
   await denied('respondMentorshipSession', mentor, action, 'FAILED_PRECONDITION');
-  await denied('respondMentorship', mentor, { id: mentorshipId, action: 'complete' }, 'FAILED_PRECONDITION');
+  // FR-113 permits either participant to close. A stale observed revision is rejected.
+  await denied('respondMentorship', mentor, { id: mentorshipId, revision: 1, action: 'complete' }, 'FAILED_PRECONDITION');
   await denied('proposeMentorshipSession', mentor, { ...input, id: 'overlap' }, 'FAILED_PRECONDITION');
   await denied('respondMentorshipSession', mentor, {
     ...action,
@@ -83,7 +85,7 @@ test('mentorship sessions', async () => {
     version: 1,
     action: 'decline',
   });
-  await ok('respondMentorship', mentor, { id: mentorshipId, action: 'complete' });
+  await ok('respondMentorship', mentor, { id: mentorshipId, revision: 2, action: 'complete' });
   await denied(
     'proposeMentorshipSession',
     student,

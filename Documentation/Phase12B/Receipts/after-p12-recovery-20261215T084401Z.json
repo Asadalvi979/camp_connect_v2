@@ -1,0 +1,19 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-recovery",
+    "12b-after"
+  ],
+  "start_utc": "20261215T084401Z",
+  "exit": 1,
+  "observations": [
+    "FAILED browser checkpoint enter Subject Error Cannot position enter Subject",
+    "FAILED runner location phase12_ui.cjs:50",
+    "Capture failed undefined Error",
+    "FAILED browser location browser",
+    "FAILED checkpoint labels "
+  ],
+  "finish_utc": "20261215T084440Z"
+}

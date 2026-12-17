@@ -1,0 +1,26 @@
+[
+  {
+    "scenario": "bio-directory-visible",
+    "role": "outsider",
+    "viewport": "1440×960",
+    "file": "bio-directory-visible-1440.png"
+  },
+  {
+    "scenario": "bio-profile-visible",
+    "role": "outsider",
+    "viewport": "1440×960",
+    "file": "bio-profile-visible-1440.png"
+  },
+  {
+    "scenario": "bio-directory-hidden",
+    "role": "outsider",
+    "viewport": "1440×960",
+    "file": "bio-directory-hidden-1440.png"
+  },
+  {
+    "scenario": "bio-profile-hidden",
+    "role": "outsider",
+    "viewport": "1440×960",
+    "file": "bio-profile-hidden-1440.png"
+  }
+]

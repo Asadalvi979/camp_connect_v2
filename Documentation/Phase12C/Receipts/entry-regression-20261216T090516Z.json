@@ -1,0 +1,15 @@
+{
+  "command": [
+    "flutter",
+    "test",
+    "--no-pub",
+    "--reporter",
+    "expanded",
+    "test/widget_test.dart"
+  ],
+  "started_utc": "2026-12-16T09:05:16.638922+00:00",
+  "exit": 0,
+  "observations": [
+    "00:05 +3: All tests passed!"
+  ]
+}

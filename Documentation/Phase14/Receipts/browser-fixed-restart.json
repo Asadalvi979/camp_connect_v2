@@ -1,0 +1,16 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14-restart"
+  ],
+  "started": "2026-12-17T03:52:12.031108+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED rendered inbox 1440",
+    "PASSED rendered inbox 390",
+    "PASSED rendered original-session-after-restart 390",
+    "PASSED service restart through original-session recovery 39543 ms"
+  ]
+}

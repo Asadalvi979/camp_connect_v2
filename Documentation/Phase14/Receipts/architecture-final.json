@@ -1,0 +1,18 @@
+{
+  "command": [
+    "node",
+    "supabase/integration/architecture-gates.mjs"
+  ],
+  "started": "2026-12-17T04:14:13.605503+00:00",
+  "exit": 0,
+  "observations": [
+    "ok 1 - R1 / FR-111: protected post requires an eligible joined member",
+    "  duration_ms: 480.457053",
+    "# Subtest: R3 / FR-009: a verified current student receives the canonical Student role",
+    "ok 2 - R3 / FR-009: a verified current student receives the canonical Student role",
+    "  duration_ms: 118.643155",
+    "# tests 2",
+    "# pass 2",
+    "# fail 0"
+  ]
+}

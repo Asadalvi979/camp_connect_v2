@@ -1,0 +1,35 @@
+{
+  "scope": "Owned native stack only. Raw logs excluded. Timestamp-matched lines, including surrounding requests. Counts are not causal attribution.",
+  "interval_utc": "2026-12-14T09:44:00 to 09:46:59",
+  "matching_lines": {
+    "functions": {
+      "HTTP 503": 0,
+      "CPU time limit": 0,
+      "wall clock warning or limit": 3,
+      "timeout": 0,
+      "connection refused": 0
+    },
+    "gateway": {
+      "HTTP 503": 6,
+      "CPU time limit": 0,
+      "wall clock warning or limit": 0,
+      "timeout": 0,
+      "connection refused": 0
+    },
+    "auth": {
+      "HTTP 503": 0,
+      "CPU time limit": 0,
+      "wall clock warning or limit": 0,
+      "timeout": 2,
+      "connection refused": 0
+    },
+    "database": {
+      "HTTP 503": 0,
+      "CPU time limit": 0,
+      "wall clock warning or limit": 0,
+      "timeout": 0,
+      "connection refused": 0
+    }
+  },
+  "post_failure_memory_observation": "540 MiB available, swap almost full at 09:47 UTC. 2.7 GiB available after stopping the stack."
+}

@@ -1,0 +1,17 @@
+{
+  "command": "python3 tools/phase03.py academic-replacement-final campconnect-p03-3bc388814164176a",
+  "started_utc": "2026-12-14T06:08:26+00:00",
+  "finished_utc": "2026-12-14T06:08:26+00:00",
+  "exit": 2,
+  "before": {
+    "available_MiB": 1898,
+    "swap_used_MiB": 3247,
+    "load_1m": 2.03
+  },
+  "after": {
+    "available_MiB": 1888,
+    "swap_used_MiB": 3247,
+    "load_1m": 2.03
+  },
+  "observations": []
+}

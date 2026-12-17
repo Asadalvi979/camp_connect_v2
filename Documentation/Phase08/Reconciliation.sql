@@ -14,6 +14,13 @@ with source_labels as (
  from campus_private.academic_lineage l
  cross join lateral jsonb_each(l.original) pair
  where l.collection not in ('accounts','profiles') or pair.key <> 'category'
+ union
+ -- Phase 12 removes unsafe legacy participant projections. Keep their
+ -- original catalog labels in this operator-only reconciliation report.
+ select 'mentorshipRequests', l.id, pair.key, pair.value
+ from campus_private.mentorship_lineage l
+ cross join lateral jsonb_each(l.original) pair
+ where pair.key in ('category','topic')
 )
 select source.collection, source.id, source.key, source.value as original_value,
  case when assignment.uid is not null and source.collection in ('accounts','profiles')

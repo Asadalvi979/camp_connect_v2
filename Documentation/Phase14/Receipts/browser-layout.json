@@ -1,0 +1,18 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14-layout"
+  ],
+  "started": "2026-12-16T17:48:56.151766+00:00",
+  "exit": 1,
+  "observations": [
+    "PASSED rendered inbox 1440",
+    "PASSED rendered inbox 390",
+    "PASSED rendered multiple-unread-conversations 390",
+    "PASSED rendered conversation-search 390",
+    "FAILED rendered mentorship-conversation TimeoutError phase14_ui.cjs:22 [\"Send message\"]",
+    "Capture failed undefined TimeoutError"
+  ]
+}

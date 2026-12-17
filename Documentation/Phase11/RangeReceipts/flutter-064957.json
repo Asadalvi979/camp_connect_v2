@@ -1,0 +1,16 @@
+{
+  "start_utc": "2026-12-14T06:49:57.325035+00:00",
+  "finish_utc": "2026-12-14T06:51:13.646483+00:00",
+  "command": [
+    "flutter",
+    "test",
+    "--no-pub",
+    "--concurrency=2",
+    "--reporter",
+    "expanded"
+  ],
+  "exit": 0,
+  "observations": [
+    "01:09 +131: All tests passed!"
+  ]
+}

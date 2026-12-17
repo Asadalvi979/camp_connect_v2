@@ -1,0 +1,11 @@
+{
+  "matched_owned_functions_copy": "supabase/functions/campus/mentorship.mjs",
+  "sha256": {
+    "supabase/functions/campus/mentorship.mjs": "e9cfbce6686c5dbc46125f5be09562b7edf9c7dd6d4afb4eff0768cf418d29cc",
+    "Documentation/SRS/CampConnect_SRS_v1.3.docx": "8c3f894583422baf4eaf976e0b4e6541eca44910e40b7d1d052bfa6a66ef2862",
+    "build/phase12b-review/main.dart.js": "44af54cd8439e373800053e05b7bc611649bf33c52f4bcd4faee1a81b0514f71",
+    "build/phase12b-web/main.dart.js": "74f209dee9fd9a21edceb243e3f4101186744005abcdc8047e97b6302ac32dc9",
+    "build/app/outputs/flutter-apk/app-debug.apk": "e8d6e8e6462f1496f6cdc80fcb51098342964241758da82a731c503ebe38ef84",
+    "build/linux/x64/debug/bundle/camp_connect_v2": "518a7ecfda190526ae6c83f1406f29301c5870f32edc25c8399c12c654f2c62a"
+  }
+}

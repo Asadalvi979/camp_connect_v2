@@ -1,0 +1,22 @@
+{
+  "command": "python3 tools/phase03.py profiles-graduation campconnect-p03-3bc388814164176a",
+  "started_utc": "2026-12-14T06:05:22+00:00",
+  "finished_utc": "2026-12-14T06:05:31+00:00",
+  "exit": 0,
+  "before": {
+    "available_MiB": 2675,
+    "swap_used_MiB": 3264,
+    "load_1m": 1.92
+  },
+  "after": {
+    "available_MiB": 2353,
+    "swap_used_MiB": 3264,
+    "load_1m": 1.85
+  },
+  "observations": [
+    "OBSERVED old session personalProfile HTTP 401",
+    "OBSERVED old session getHomeOverview HTTP 401",
+    "PASSED new Alumni session reads its own profile and retains one original canonical claim",
+    "PASSED Graduation review, dual mailbox verification, preserved claim and revoked prior session"
+  ]
+}

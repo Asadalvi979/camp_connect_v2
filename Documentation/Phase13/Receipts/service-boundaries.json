@@ -1,0 +1,14 @@
+{
+  "checked_utc": "2026-12-16T05:06:13.926096+00:00",
+  "disposable_workspaces": 3,
+  "shutdown_evidence": [
+    "primary-shutdown.json",
+    "clean-shutdown.json",
+    "history-shutdown.json",
+    "catalog-review-shutdown.json"
+  ],
+  "separate_preexisting_workspace_was_not_managed": true,
+  "port_check": "Passive local listener inventory",
+  "preexisting_port": 31809,
+  "preexisting_port_listening": true
+}

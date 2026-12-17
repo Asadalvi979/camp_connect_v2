@@ -1,0 +1,18 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "auth-status",
+    "12b-before"
+  ],
+  "start_utc": "20261215T041129Z",
+  "exit": 0,
+  "observations": [
+    "Captured pending applicant 1440x900 pending-1440.png",
+    "Captured pending applicant 390x844 pending-390.png",
+    "Captured needs-information applicant 1440x900 needs-information-1440.png",
+    "Captured needs-information applicant 390x844 needs-information-390.png"
+  ],
+  "finish_utc": "20261215T041143Z"
+}

@@ -1,0 +1,30 @@
+{
+  "command": [
+    "npm",
+    "--prefix",
+    "supabase",
+    "test"
+  ],
+  "started": "2026-12-17T04:14:23.363553+00:00",
+  "exit": 0,
+  "observations": [
+    "ok 1 - resources",
+    "  duration_ms: 1451.459637",
+    "# tests 1",
+    "# pass 1",
+    "# fail 0",
+    "ok 1 - CMS-01 server reconstruction, exact ASCII text and compatible references",
+    "  duration_ms: 886.756264",
+    "ok 2 - Archived Alumni intake retains approved cohort and program snapshots; status and claim survive edits",
+    "  duration_ms: 95.305622",
+    "ok 3 - Admin session lifecycle validates the term and year and public options exclude proposals",
+    "  duration_ms: 327.046564",
+    "ok 4 - CMS import accepts parent-first proposals and never publishes session or degree codes during validation",
+    "  duration_ms: 116.268433",
+    "ok 5 - Operator reconciliation retains a held legacy account without a reservation",
+    "  duration_ms: 73.345255",
+    "# tests 5",
+    "# pass 5",
+    "# fail 0"
+  ]
+}

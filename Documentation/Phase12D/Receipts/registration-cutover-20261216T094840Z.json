@@ -1,0 +1,14 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "registration-cutover",
+    "campconnect-p03-93a037aee1c6b0be"
+  ],
+  "started_utc": "2026-12-16T09:48:40.493338+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED original cross-role claims and structured CMS origins match before and after cutover",
+    "PASSED existing claim returned privacy-preserving HTTP 409"
+  ]
+}

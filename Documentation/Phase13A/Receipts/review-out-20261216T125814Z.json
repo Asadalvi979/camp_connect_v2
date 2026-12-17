@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-661d1fc1afe26e24",
+    "p13-out",
+    "13a-final"
+  ],
+  "started_utc": "2026-12-16T12:58:14.321566+00:00",
+  "exit": 1,
+  "observations": [
+    "FAILED rendered p13-out capture pending-application Error Control outside viewport [[\"Preferred role\",\"group\",68]]",
+    "Capture failed undefined Error",
+    "FAILED browser location browser",
+    "FAILED checkpoint labels"
+  ]
+}

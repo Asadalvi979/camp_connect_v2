@@ -1,0 +1,11 @@
+{
+  "original_manifest_sha256": "47cbb4c821657b65c3791bb523e2cc7385880cab962e61397af50c5472b9dd9e",
+  "phase11d_inherited_migration_hashes_matching": 23,
+  "forward_migration_sha256": "296bc0469cd1fbf43b9c8d17f6aeb2974ec410afdacce48c5e73b14d19593dc1",
+  "verified_receipt_hashes": {
+    "rehearse-20261214T125108Z": "2028aa2c7ac9447c07b22632947ba131e9fb80719a3d64f66e54d07b368eb9cf",
+    "clean-migrate-20261214T125000Z": "ac90ae19a311ce5aa4477187131e1df693e29a82c837cba6a710cf677214a9ab",
+    "clean-health-20261214T125002Z": "60c5fca74163d783b69a639bed6ff80170a4dfcdd123720e7a9b60143906ee75",
+    "mentorship-20261214T125118Z": "926598b4c7467022f7ac6112c33d50b7c5a22cdf07a7d6585de123c975a45009"
+  }
+}

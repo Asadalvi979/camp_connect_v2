@@ -1,3 +1,4 @@
+import {projectForm,applicationForm} from './project-fixture.mjs';
 import {sql} from './database.mjs';
 import test from 'node:test';
 import { assert, checkWriteDenied, db, denied, ok, suffix, Timestamp, user, visible } from './database.mjs';
@@ -56,17 +57,7 @@ test('recommendations', async () => {
       createdAt: now,
     });
   }
-  await db.doc(`projects/${prefix}`).set({
-    title: 'Flutter project',
-    description: 'Build a Flutter app',
-    status: 'Open',
-    visibility: 'Published',
-    ownerId: owner.uid,
-    members: [owner.uid],
-    capacity: 3,
-    skills: 'Flutter',
-    createdAt: now,
-  });
+  await ok('saveProject',owner,projectForm(prefix,{title:'Flutter project',skills:'Flutter'}));
   await sql.query("insert into campus_private.community_scopes(id,audience,privacy,active) values($1,'Campus','General',true)",[prefix]);
   await db.doc(`communities/${prefix}`).set({
     name: 'Flutter club',
@@ -104,15 +95,10 @@ test('recommendations', async () => {
   assert.deepEqual(feed.interests, [`topic${suffix}`]);
   await db.doc(`accounts/${viewer.uid}/savedResources/${resource.id}`).set({ createdAt: now });
   await db.doc(`accounts/${viewer.uid}/memberships/${prefix}`).set({ joinedAt: now });
-  await db.doc(`projectApplications/${prefix}`).set({
-    applicantId: viewer.uid,
-    projectId: prefix,
-    status: 'Pending',
-  });
-  await db.doc(`conversations/${prefix}`).set({
-    participants: [viewer.uid, owner.uid],
-    blockedBy: { [viewer.uid]: true },
-  });
+  await ok('applyToProject',viewer,applicationForm(prefix));
+  // FR-062 excludes a blocked contact through the authoritative relationship.
+  const direct=await ok('openConversation',viewer,{peerId:owner.uid,intro:'Discuss campus projects.'});
+  await ok('setConversationBlock',viewer,{id:direct.id,blocked:true});
   feed = await ok('getRecommendations', viewer, {});
   assert.ok(!feed.items.some((i) => i.id === resource.id || i.id === prefix || i.id === owner.uid));
   await ok('saveRecommendationInterests', viewer, { interests: [] });

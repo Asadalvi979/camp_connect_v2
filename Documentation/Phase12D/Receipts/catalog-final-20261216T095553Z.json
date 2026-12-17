@@ -1,0 +1,17 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "catalog",
+    "campconnect-p03-93a037aee1c6b0be"
+  ],
+  "started_utc": "2026-12-16T09:55:53.114158+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED Scoped public and pending registration reads; current member domains",
+    "PASSED Active Admin mutation, concurrent scoped uniqueness and role rejection",
+    "PASSED Proposal review, effective availability, stale revision and historical read",
+    "PASSED Member request, Admin decision, epoch fencing and reauthentication",
+    "PASSED A queued selection revalidates after concurrent retirement commits"
+  ]
+}

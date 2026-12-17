@@ -1,0 +1,17 @@
+{
+  "command": [
+    "flutter",
+    "test",
+    "--no-pub",
+    "--reporter",
+    "expanded",
+    "test/signup_verification_test.dart",
+    "test/auth_accessibility_test.dart",
+    "test/phase07_account_test.dart"
+  ],
+  "exit": 0,
+  "observations": [
+    "00:07 +9: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase07_account_test.dart: S05 can resume from a captured mailbox code after restarting the app",
+    "00:08 +10: All tests passed!"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "test_command": "npm --prefix supabase test",
+  "passing": 41,
+  "failing": 0,
+  "separate_architecture_checks": 2
+}

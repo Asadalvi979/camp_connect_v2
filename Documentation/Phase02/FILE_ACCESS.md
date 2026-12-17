@@ -23,3 +23,7 @@ Use separate private buckets or equivalent isolated policy namespaces for each c
 5. For revocation-sensitive data the broker rechecks the current row each request and serves private bytes itself. A bearer signed URL can usually work until expiry. Only use bounded TTLs where the owner accepts that residual interval. Do not store tokens in logs, notifications or durable UI caches. Invalidate managed caches on rights changes; previously exported/downloaded bytes cannot be recalled. Previously authorized in-flight bytes may already have reached a device.
 
 Phase 11 implements the academic ceiling as 10,000,000 bytes inclusive across client, validator and private bucket. Owner review of this decimal interpretation remains open. The immutable uploaded object is promoted by the trusted current-version association. Validated staged bytes are private throughout.
+
+## Phase 14 owner decision for direct attachments
+
+A granted conversation permits attachment-only messages. The sender may select up to five JPG/JPEG, PNG, PDF, DOCX, PPTX or XLSX files. Each file is limited to 2,000,000 bytes and their combined size is limited to 25,000,000 bytes. Staging expires after 24 hours. Introduction requests accept text only. Images and PDFs support authenticated previews. Office files support download. The backend checks file contents and message visibility. The academic and project file classes retain their own limits. [Owner decision](../DECISIONS.md) · [Private-file acceptance](../Phase14/Message_File_Acceptance.md)

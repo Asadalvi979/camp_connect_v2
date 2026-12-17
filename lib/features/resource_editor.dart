@@ -212,10 +212,12 @@ class _ResourceEditorState extends State<ResourceEditor> {
     if (selection.program == null) return 'Choose a degree program.';
     if (selection.semester == null) return 'Choose a semester.';
     if (selection.offering == null) return 'Choose a subject or course.';
-    if (bytes == null && keepVersion == null)
+    if (bytes == null && keepVersion == null) {
       return 'Choose the document to share.';
-    if (!consent)
+    }
+    if (!consent) {
       return 'Confirm that you have permission to share this document.';
+    }
     return null;
   }
 

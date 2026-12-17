@@ -1,0 +1,50 @@
+[
+  {
+    "file": "screenshots/after/admission-session-menu.png",
+    "pixels": [
+      1440,
+      900
+    ],
+    "sha256": "7a9cc44a4750eaeeec091b389abe572277764ccfb1efa36e6d559d667ffff481"
+  },
+  {
+    "file": "screenshots/after/combined-cms.png",
+    "pixels": [
+      1440,
+      900
+    ],
+    "sha256": "5a10e149624250ceb2aea35e63bc1f2352e6af459837630a31f90376916fbbf8"
+  },
+  {
+    "file": "screenshots/after/corrected-details.png",
+    "pixels": [
+      1440,
+      900
+    ],
+    "sha256": "75c1153d21eb35a0a36229cba53d9bf1c8ba55157d1c39b885e7be63e5874878"
+  },
+  {
+    "file": "screenshots/after/degree-program-menu.png",
+    "pixels": [
+      1440,
+      900
+    ],
+    "sha256": "b37fce42c429ee2d301138d3667d1de7e0b07d46f992b459b3c41d6b4e6e94a8"
+  },
+  {
+    "file": "screenshots/after/duplicate-rejection.png",
+    "pixels": [
+      1440,
+      900
+    ],
+    "sha256": "75763d62417db1b3c8230bfbf8d4e536344825d2991bb54af966ea9b850400e1"
+  },
+  {
+    "file": "screenshots/after/permitted-signup.png",
+    "pixels": [
+      1440,
+      900
+    ],
+    "sha256": "ea7f1536b2d74f738de6266b4b4d4f836ff24a918819e7193e9c7950a5146356"
+  }
+]

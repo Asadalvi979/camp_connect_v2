@@ -1,0 +1,17 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "registration-conflicts",
+    "campconnect-p03-93a037aee1c6b0be"
+  ],
+  "started_utc": "2026-12-16T09:54:29.272745+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED Student verified to Active; Alumni verified to Pending Admin Review, restricted Home and assigned Admin approval to Active",
+    "PASSED four same-role and cross-role conflicts HTTP 409; allowlisted public fields and neutral message; no loser Auth or account row, no login; original owners retained",
+    "PASSED corrected same applicant signs up and verifies; same leading-zero suffix retained under a different session and a different program",
+    "PASSED simultaneous public signup HTTP 200 and 500 with one Auth identity and one claim; loser absent and subsequent normal submission HTTP 409",
+    "PASSED hook execution restricted to trusted caller; browser recovery fixture ready"
+  ]
+}

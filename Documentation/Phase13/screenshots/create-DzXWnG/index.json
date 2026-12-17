@@ -1,0 +1,38 @@
+[
+  {
+    "scenario": "creation-form",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "creation-form-1440.png"
+  },
+  {
+    "scenario": "creation-form",
+    "role": "owner",
+    "viewport": "800x1000",
+    "file": "creation-form-800.png"
+  },
+  {
+    "scenario": "creation-form",
+    "role": "owner",
+    "viewport": "390x844",
+    "file": "creation-form-390.png"
+  },
+  {
+    "scenario": "required-validation",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "required-validation-1440.png"
+  },
+  {
+    "scenario": "managed-category",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "managed-category-1440.png"
+  },
+  {
+    "scenario": "publication-preview",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "publication-preview-1440.png"
+  }
+]

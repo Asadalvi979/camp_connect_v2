@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14-outgoing"
+  ],
+  "started": "2026-12-16T17:50:03.142290+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED rendered outgoing-pending 390",
+    "PASSED pending introduction suppresses the composer"
+  ]
+}

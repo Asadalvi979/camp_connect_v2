@@ -1,0 +1,11 @@
+{
+  "command": [
+    "python3",
+    "/tmp/p12d-baseline-check.py"
+  ],
+  "started_utc": "2026-12-16T09:59:09.437517+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED 28 byte-identical predecessor migrations staged without the Phase 12D Auth hook. No services started."
+  ]
+}

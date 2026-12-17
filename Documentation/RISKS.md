@@ -1,5 +1,14 @@
 # Risk register and release disposition
 
+## Phase 12 production release blockers
+
+The owner granted qualified local acceptance on 16 December 2026 and retained both of the following as **mandatory production release blockers**. All other open risks and release obligations in this register retain their existing disposition.
+
+| Open blocker | Verified local behavior | Evidence required for production |
+|---|---|---|
+| Concurrent signup HTTP 500 | Two simultaneous first claims for a previously unused CMS ID can return HTTP 200 and HTTP 500. The database verified one owner and rolled back the losing registration. An already-committed claim returns HTTP 409. | Qualify controlled concurrent rejection through public signup while preserving atomic cross-role uniqueness, rollback and distinct reporting of genuine service failures. [Registration evidence](Phase12D/Verification.md#real-service-acceptance) |
+| CMS enumeration protection | The duplicate response uses neutral feedback, discloses no owner details and the Auth hook is restricted to its trusted caller. A different signup outcome can still signal that a CMS ID is in use. | Qualify anti-enumeration controls and abuse limits on the public registration flow. Preserve the restriction on public CMS availability or ownership lookup. [Registration evidence](Phase12D/Verification.md#real-service-acceptance) |
+
 ## Phase 06B risk review
 
 R1 remains a failed release gate for private and department-scoped community reads and objects. Home retains its existing overview contract. The new full-screen path for shared assets requires an explicitly public, campus-wide active community and membership. Unknown and restricted scopes keep the existing inline surface. Phase 09 must enforce and verify server eligibility across every path. R2 managed academic files, R3 identity/operator controls and R4 device privacy, retention and platform qualification remain open. [Verification evidence](CampConnect_Phase_06B_Completion_Report.md)
@@ -111,3 +120,61 @@ Both owner-retained blockers remain mandatory for production: the historical sub
 ## Phase 11 · Managed academic resources
 
 R2 remains a release gate. The pre-existing member-visible external-link path was retired. Local file policy, original-size boundaries, session revocation, transfer isolation and the completeness of independent evidence determine the local disposition. The historical HTTP 500, deployment Realtime reliability, hosted access, scanning, migration ownership, retention, accessibility and physical-device obligations remain open. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)
+
+11B verified additional academic R2 controls. Local Auth and gateway availability still interrupted profile, CMS and community verification. Open items retain their separate owners and evidence. [Phase 11B verification](Phase11/Verification.md)
+
+## Phase 11C · File contract and regressions
+
+R2 remains a release gate. Local ordinary academic access, true competing replacements, parent and stage expiry checks passed. The authorized preview returned the whole file to a 16-byte range request. New whole-file reads after loss of access have denial evidence. Deployment transfer behavior and remaining file classes remain open. Three earlier regression scenarios now have successful local receipts. Their historical availability causes remain unresolved. [Final acceptance](Phase11/Final_Acceptance.md)
+
+## Phase 11D · Academic file delivery
+
+The local range and revocation checks supply academic A28 evidence. Global R2 and release risk remain open for other enabled file classes, hosted file delivery, historical grants, deployment buffering and in-flight response behavior, native managed storage and institutional file policy. Repeated range requests incur a whole-object upstream read and hash. Measure capacity and latency on the intended deployment. Historical 500/503/504 and Realtime availability investigations retain their own disposition. [Verification](Phase11/Range_Verification.md)
+
+## Phase 12 mentorship
+
+Phase 12 retains global R2, hosted buffering/revocation, upstream PDF range cost, historical 500/503/504 reliability, deployment Realtime, legacy bearer grants, malware and retention policy, catalog approval, CMS ownership, OTP attempts, Admin inactivity, Brevo, deletion, device/accessibility testing, monitoring, backup/restore and release approval. Production mentorship rate values and legacy lineage review require operational sign-off.
+
+## Phase 12A acceptance disposition
+
+Recommend Phase 12 local acceptance for project-owner approval. [Final report and per-check results](Phase12/Final_Acceptance.md#current-disposition)
+
+## Phase 12B · 15 December 2026
+
+The owner resolved the mentorship policy-value decision for CampConnect. Hosted behavior, institutional identity assurance, trusted OTP attempts, trusted Admin inactivity, file authorization, accessibility on devices and operational recovery still require qualification. [Phase gate and remaining release obligations](Phase12B/Completion_Report.md)
+
+The local biography disclosure observation is closed for the tested projections. The fixture text appeared when its owner enabled visibility. Hiding it removed it from the unrelated viewer's mentor card and public profile. The owner retained the private value, and switching accounts removed the owner view. Physical screen-reader announcement of selectable profile text remains open. [Browser controls](Phase12B/Receipts/after-p12-biography-20261215T095358Z.json) · [Accessibility scope](Phase12B/Accessibility_Review.md)
+
+## Phase 12B.1 · Local registration
+
+The two selector loading states were reproduced against the earlier build. The local gateway was restored and an eight-second timeout now exposes Retry when a request stalls. The canonical signup trigger can still surface a generic provider HTTP 500 for a duplicate. The controlled authenticated registration conflict and the unchanged claim owner independently establish duplicate protection. Hosted behavior, registrar catalog approval and native accessibility remain open. [Verification](Phase12B/Owner_Correction/Verification.md)
+
+## Registration email verification
+
+OI-16 remains open for the hosted sender, institutional deliverability and trusted OTP attempt limits. Local Mailpit delivery and a client countdown do not qualify these hosted controls. [Delivery and UI evidence](Phase12B/Email_Verification/README.md)
+
+## Phase 13 project collaboration
+
+Project migration holds require institutional review before real records are moved. Private file checks use the local Storage broker. Hosted R2, prior bearer-link exposure, in-flight transfer revocation, malware handling, deployment Realtime reliability and physical device accessibility remain release gates. The local mentorship regression initially returned HTTP 503 under memory pressure and passed after isolated service recovery. The root cause and deployment behavior remain open. PDF and PNG support is limited to the parser subsets recorded in the Phase 13 matrix.
+
+[Project acceptance matrix](Phase13/Project_Acceptance.md) · [Completion report](CampConnect_Phase_13_Completion_Report.md)
+
+## Phase 12C registration dropdowns
+
+The local selector review covers responsive browser layouts, touch emulation, keyboard operation, enlarged text and Flutter semantics. Physical-device assistive technology and institutional catalog sign-off remain open. [Local verification](Phase12C/Verification.md)
+
+## Phase 12D · concurrent signup response
+
+FR-007 / BR-001. A second simultaneous attempt on a previously free identifier can arrive after the Auth hook check and before the winner commits. The unique index rolls back the losing Auth transaction. The browser then reports a service failure, and a later normal submission returns HTTP 409. The owner retained the provider concurrency response as a mandatory production release blocker. [Evidence](Phase12D/Verification.md)
+
+## Phase 13A · Local review boundaries
+
+Project attachment validation still admits the documented PDF/PNG parser subsets, one PDF/JPEG/PNG per message and 5,000,000 bytes. Native export, hosted infrastructure, in-flight revocation and physical-device accessibility need separate qualification. Concurrent signup HTTP 500, CMS enumeration protection and earlier production gates stay open. [Current verification](Phase13A/Verification.md) · [Project boundaries](Phase13/Project_Acceptance.md)
+
+## Phase 14 · Private messaging
+
+Local messaging qualification depends on actual live Realtime delivery, ordered and duplicate-safe mutation, current-session authorization, participant-specific history and independent direct-file access checks. An initial recipient-history request returned HTTP 500. After correcting the array parameter, live receipt and file groups passed. A separate Realtime connection timed out. Keep native PDF preview, staged-file reclamation, validator compatibility, in-flight revocation, report evidence retention, physical accessibility and hosted Realtime under their existing release gates. [Verification ledger](Phase14/Verification.md)
+
+## Private messaging qualification · 17 December 2026
+
+The browser recorded live delivery, typing expiry, a missed change after disconnection, original-session recovery after service restart, a revoked open thread and a delayed response across account switching. Local file tests exercised private Storage and the authenticated PDF range route. An extended run also encountered an Edge worker CPU limit and a 503 response. Keep load qualification, hosted revocation, physical-device accessibility, platform PDF support, JPEG/PNG/PDF compatibility, malware scanning and scheduled idle-stage reclamation open for release. [Realtime](Phase14/Realtime_Verification.md) · [File evidence](Phase14/Message_File_Acceptance.md)

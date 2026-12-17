@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "supabase/tests/mentorship.test.mjs"
+  ],
+  "start_utc": "20261215T041308Z",
+  "exit": 0,
+  "observations": [
+    "# tests 2",
+    "# pass 2",
+    "# fail 0"
+  ],
+  "finish_utc": "20261215T041313Z"
+}

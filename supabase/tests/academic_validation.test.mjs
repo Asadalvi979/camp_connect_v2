@@ -19,3 +19,30 @@ test('A09 exact decimal byte boundaries and basic format controls',async()=>{
   await assert.rejects(validate(await samplePdf(),'pdf','text/plain'));
   await assert.rejects(validate(Buffer.alloc(0),'xlsx'));
 });
+
+test('Office decompression is bounded by each advertised part size',async()=>{
+  const source=await readFile(new URL('../integration/fixtures/academic.docx',import.meta.url));
+  await validate(source,'docx');
+  // Exercise a one-byte metadata discrepancy on the ordinary synthetic handout.
+  // Both runs use the same small compressed document.
+  const copy=Buffer.from(source);
+  const end=copy.lastIndexOf(Buffer.from([80,75,5,6]));
+  let entry=copy.readUInt32LE(end+16);
+  let checked=false;
+  while(entry<end){
+    assert.equal(copy.readUInt32LE(entry),0x02014b50);
+    const nameLength=copy.readUInt16LE(entry+28);
+    const name=copy.subarray(entry+46,entry+46+nameLength).toString();
+    if(name==='word/document.xml'){
+      assert.equal(copy.readUInt16LE(entry+10),8);
+      const actual=copy.readUInt32LE(entry+24);
+      assert.ok(actual>1 && actual<200000);
+      copy.writeUInt32LE(actual-1,entry+24);
+      checked=true;
+      break;
+    }
+    entry+=46+nameLength+copy.readUInt16LE(entry+30)+copy.readUInt16LE(entry+32);
+  }
+  assert.equal(checked,true);
+  await assert.rejects(validate(copy,'docx'),{code:'invalid-argument'});
+});

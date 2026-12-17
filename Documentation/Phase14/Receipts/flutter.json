@@ -1,0 +1,28 @@
+{
+  "command": [
+    "flutter",
+    "test",
+    "--no-pub",
+    "--reporter",
+    "expanded",
+    "--concurrency=1"
+  ],
+  "started": "2026-12-16T15:50:30.815952+00:00",
+  "exit": 0,
+  "observations": [
+    "00:43 +25: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/campus_environment_test.dart: missing, unknown and unpaired configuration fails closed",
+    "03:58 +120: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase10_pages_test.dart: retry after a failed older page uses current permissions",
+    "error This database requires a newer CampConnect version. during open, closing...",
+    "error DatabaseException(ffi sqlite_error 26: SqliteException(26): while selecting from statement, file is not a database, file is not a database (code 26)",
+    "  Causing statement: PRAGMA user_version) sql 'PRAGMA user_version' {details: {database: {path: /tmp/camp05-sqlite-FKCDBW/corrupt.db, id: 9, readOnly: false, singleInstance: true}}} during open, closing...",
+    "04:03 +129: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/local_persistence_test.dart: resource draft bytes, verified local read and explicit copy removal stay account scoped",
+    "04:04 +133: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/local_persistence_test.dart: download inventory distinguishes pending failed available missing and revoked bytes",
+    "04:05 +137: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/local_persistence_test.dart: controlled unavailable, in-flight failure and lost acknowledgement reconcile once",
+    "04:07 +142: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/local_persistence_test.dart: failed upgrade rolls back earlier statements and retains original version",
+    "error DatabaseException(ffi sqlite_error 1: SqliteException(1): while executing, table downloads already exists, SQL logic error (code 1)",
+    "      state TEXT NOT NULL CHECK(state IN ('pending','failed','missing','available','revoked')),completed_ms INTEGER,updated INTEGER NOT NULL,",
+    "      state TEXT NOT NULL CHECK(state IN ('pending','failed','missing','available','revoked')),completed_ms INTEGER,updated INTEGER NOT NULL,",
+    "04:18 +148: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase06b_production_test.dart: Stored photo distinguishes loading, transient failure and revoked access",
+    "04:26 +153: All tests passed!"
+  ]
+}

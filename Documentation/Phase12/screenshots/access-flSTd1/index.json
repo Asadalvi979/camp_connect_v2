@@ -1,0 +1,14 @@
+[
+  {
+    "scenario": "recovered-lifecycle",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "recovered-lifecycle-1440.png"
+  },
+  {
+    "scenario": "account-switch",
+    "role": "outsider",
+    "viewport": "1440×960",
+    "file": "account-switch-1440.png"
+  }
+]

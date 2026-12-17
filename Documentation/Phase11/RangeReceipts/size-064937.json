@@ -1,0 +1,14 @@
+{
+  "start_utc": "2026-12-14T06:49:37.927646+00:00",
+  "finish_utc": "2026-12-14T06:49:43.238732+00:00",
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "academic-size",
+    "campconnect-p03-3bc388814164176a"
+  ],
+  "exit": 0,
+  "observations": [
+    "PASSED A09 private Storage refuses actual 10000001-byte PDF under a 10000000-byte intent; no object or publication"
+  ]
+}

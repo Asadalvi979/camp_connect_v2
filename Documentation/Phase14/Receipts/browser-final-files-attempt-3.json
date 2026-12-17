@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14-files"
+  ],
+  "started": "2026-12-17T04:03:30.719350+00:00",
+  "exit": 1,
+  "observations": [
+    "Browser response failures []",
+    "FAILED rendered open Inbox TimeoutError phase14_ui.cjs:39 [\"Messages\",\"Home\",\"Communities\",\"Settings\",\"Loading\"]",
+    "Capture failed undefined TimeoutError"
+  ]
+}

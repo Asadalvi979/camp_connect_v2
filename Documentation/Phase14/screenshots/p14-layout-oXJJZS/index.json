@@ -1,0 +1,170 @@
+[
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      1440,
+      900
+    ],
+    "file": "inbox-1440.png",
+    "sha256": "31e6f41d02c26dac79487d60fb6a53e2d8df439daba7595a383af4dd71340008",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "inbox-390.png",
+    "sha256": "66ef731ba1c6f4e4f22c740b68414385073175d27b14a8cf6a38c6186e9755f1",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "multiple-unread-conversations",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "multiple-unread-conversations-390.png",
+    "sha256": "6a03286c9542b118762a181d0f2a230eb0b327d716b5c555664f15a195fcd020",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected multiple-unread-conversations control or content after the live operation."
+  },
+  {
+    "scenario": "conversation-search",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "conversation-search-390.png",
+    "sha256": "91d7dc7e0eb1bfd7a4d0d89899a988bb768db41675a4a81d6e824c482ace3dd2",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected conversation-search control or content after the live operation."
+  },
+  {
+    "scenario": "mentorship-conversation",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "mentorship-conversation-390.png",
+    "sha256": "a1df31cc311133b0d35510461a855851923b3211ae85cd737851bb5f134ac716",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected mentorship-conversation control or content after the live operation."
+  },
+  {
+    "scenario": "report-selected-evidence",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "report-selected-evidence-390.png",
+    "sha256": "99477099b5821ef9eb9611147a3fab4854661c50a415461053204ed4ee75795b",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected report-selected-evidence control or content after the live operation."
+  },
+  {
+    "scenario": "private-conversation",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "private-conversation-390.png",
+    "sha256": "1ea6035170f7bc8c6322630ff1df057f644013267272ff6a52b0c64192e4de1f",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected private-conversation control or content after the live operation."
+  },
+  {
+    "scenario": "private-conversation",
+    "role": "Student",
+    "viewport": [
+      320,
+      640
+    ],
+    "file": "private-conversation-320.png",
+    "sha256": "31f2814c79670821e2b803815c8fa9b2507c3ab8f0d840f6460cd1f86ec45c7a",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected private-conversation control or content after the live operation."
+  },
+  {
+    "scenario": "private-conversation",
+    "role": "Student",
+    "viewport": [
+      360,
+      800
+    ],
+    "file": "private-conversation-360.png",
+    "sha256": "8be4023b12acecdbcb30bab4d54fe5211aaf7d8983112fb9de5607f64a0e650a",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected private-conversation control or content after the live operation."
+  },
+  {
+    "scenario": "private-conversation",
+    "role": "Student",
+    "viewport": [
+      768,
+      1024
+    ],
+    "file": "private-conversation-768.png",
+    "sha256": "69a9ff2aeab7c61839e95b0b3744cbbbb31b33f1ff0a9e2a17b06774a3abe963",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected private-conversation control or content after the live operation."
+  },
+  {
+    "scenario": "private-conversation",
+    "role": "Student",
+    "viewport": [
+      1024,
+      768
+    ],
+    "file": "private-conversation-1024.png",
+    "sha256": "ba4285fc144b238c7d87ca124481ec3e602ba9a0111e4157db76929ea478ceec",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected private-conversation control or content after the live operation."
+  },
+  {
+    "scenario": "private-conversation",
+    "role": "Student",
+    "viewport": [
+      1440,
+      900
+    ],
+    "file": "private-conversation-1440.png",
+    "sha256": "375b9faab9b3ffa564cd902e977fd845d19affc20373f93935ff37fdce3d15bf",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected private-conversation control or content after the live operation."
+  },
+  {
+    "scenario": "private-conversation",
+    "role": "Student",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "file": "private-conversation-1920.png",
+    "sha256": "3b9c20b751056da76d1643e832bf63189b79776e6aff299ee9f9dc5735920b77",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected private-conversation control or content after the live operation."
+  },
+  {
+    "scenario": "contextual-message-actions",
+    "role": "Student",
+    "viewport": [
+      1440,
+      900
+    ],
+    "file": "contextual-message-actions-1440.png",
+    "sha256": "2d722ddca02f284025135f386f6cd4cc19a0f136965677a39e811825ded5e146",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected contextual-message-actions control or content after the live operation."
+  }
+]

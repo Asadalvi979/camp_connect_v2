@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-access",
+    "12b-after"
+  ],
+  "start_utc": "20261215T084230Z",
+  "exit": 0,
+  "observations": [
+    "Captured recovered-lifecycle",
+    "Captured account-switch",
+    "PASSED missed invalidation, authorized participant reads, outsider and Admin isolation, account switch"
+  ],
+  "finish_utc": "20261215T084341Z"
+}

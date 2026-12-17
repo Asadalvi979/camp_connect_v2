@@ -42,9 +42,12 @@ test('messaging', async () => {
   const reply = (await ok('sendMessage', student, payload)).messageId;
   assert.equal((await ok('sendMessage', student, payload)).messageId, reply);
   const chat = db.doc(`conversations/${id}`), messages = chat.collection('messages');
-  assert.equal((await messages.get()).size, 2);
-  assert.equal((await messages.doc(reply).get()).data().replyTo, original);
-  assert.ok(!('replyContent' in (await messages.doc(reply).get()).data()));
+  // FR-060/117: participant-specific history comes from the checked command.
+  const history=async who=>(await ok('directHistory',who,{id})).rows;
+  assert.equal((await history(peer)).length,2);
+  assert.equal((await messages.get()).size,0);
+  assert.equal((await history(peer)).find(m=>m.id===reply).quote,'Let us review your project plan.');
+  assert.ok(!(await history(peer)).some(m=>'replyContent' in m));
   await denied(
     'sendMessage',
     student,
@@ -73,16 +76,17 @@ test('messaging', async () => {
     { ...payload, operationId: 'foreign', replyTo: 'foreign' },
     'FAILED_PRECONDITION',
   );
-  await ok('markConversationRead', peer, { id, seen: 999 });
-  let data = (await chat.get()).data();
-  assert.equal(data.readTotals[peer.uid], data.incomingTotals[peer.uid]);
-  await ok('markConversationRead', peer, { id, seen: 0 });
-  assert.equal((await chat.get()).data().readTotals[peer.uid], data.readTotals[peer.uid]);
-  await denied('markConversationRead', outsider, { id, seen: 1 }, 'PERMISSION_DENIED');
-  await ok('reportMessage', student, { id, messageId: original, reason: 'Test moderation' });
+  // FR-116 requires evidence of a recipient fetch. A guessed counter is invalid.
+  await denied('markConversationRead',peer,{id,seen:999},'INVALID_ARGUMENT');
+  const ack=(await history(peer)).find(m=>m.id===reply).ack;
+  for(const state of ['Read','Delivered','Read']) await ok('markConversationRead',peer,{id,tokens:[ack],state});
+  assert.equal((await history(student)).find(m=>m.id===reply).read,true);
+  await denied('markConversationRead',outsider,{id,tokens:[ack],state:'Read'},'PERMISSION_DENIED');
+  await ok('reportMessage', student, { id, messageId: original, reason: 'Harassment or abuse', evidence:'Let us review your project plan.' });
   const report = (await db.collection('reports').where('conversationId', '==', id).get()).docs[0];
   await ok('moderateMessage', admin, { reportId: report.id, decision: 'remove' });
-  assert.equal((await messages.doc(original).get()).data().removed, true);
+  assert.equal((await history(student)).find(m=>m.id===original).removed,true);
+  assert.equal((await history(peer)).find(m=>m.id===reply).quote,null);
   await denied('sendMessage', student, { ...payload, operationId: 'removed' }, 'FAILED_PRECONDITION');
   assert.equal((await ok('sendMessage', student, payload)).messageId, reply); // ambiguous delivery retry stays idempotent
   await ok('setConversationBlock', peer, { id, blocked: true });

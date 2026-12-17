@@ -1,0 +1,26 @@
+[
+  {
+    "scenario": "pendingLimit",
+    "role": "cap",
+    "viewport": "1440×900",
+    "file": "pendingLimit-1440.png"
+  },
+  {
+    "scenario": "pendingLimit",
+    "role": "cap",
+    "viewport": "390×844",
+    "file": "pendingLimit-390.png"
+  },
+  {
+    "scenario": "cooldown",
+    "role": "cooling",
+    "viewport": "1440×900",
+    "file": "cooldown-1440.png"
+  },
+  {
+    "scenario": "cooldown",
+    "role": "cooling",
+    "viewport": "390×844",
+    "file": "cooldown-390.png"
+  }
+]

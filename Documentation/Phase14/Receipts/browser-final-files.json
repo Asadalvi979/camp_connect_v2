@@ -1,0 +1,19 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14-files"
+  ],
+  "started": "2026-12-17T03:46:07.881927+00:00",
+  "exit": 1,
+  "observations": [
+    "PASSED rendered inbox 1440",
+    "PASSED rendered inbox 390",
+    "PASSED rendered invalid-attachment 390",
+    "PASSED rendered selected-attachment 390",
+    "Browser response failures []",
+    "FAILED rendered selected-attachment TimeoutError phase14_ui.cjs:320 [\"Omar Raza\",\"Send message\"]",
+    "Capture failed undefined TimeoutError"
+  ]
+}

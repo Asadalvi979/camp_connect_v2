@@ -72,8 +72,10 @@ try{
    const e=envelope(owner,{communityId:group,title:heading,content:text,...(paths.length?{photoPaths:paths}:{})},operation);
    assert.equal((await command(owner,'submitDraft',e)).id,postId);
    assert.deepEqual(await command(owner,'resolveDraft',e),{confirmed:true,id:postId});
-   return {postId,paths};
+   return {postId,paths,submission:e};
  };
+ const focused = process.argv.includes('--community-author');
+ if (!focused) {
  await check('General Campus activation and admin-only catalog-backed creation',async()=>{
    assert.ok((await states(owner)).some(m=>m.communityId==='general-campus-system'&&m.state==='Joined'));
    assert.equal((await edge(owner,'createCommunity',form)).status,403);
@@ -243,20 +245,67 @@ try{
    await command(admin,'communityStatus',{communityId:id,revision:1,status:'Archived',reason:'Rehearsal finished.'});
    assert.equal((await rows(peer,'communities/'+id+'/posts',postId)).length,0);
  });
- await check('authors edit and remove their own comment and post; removed photos lose access',async()=>{
-   const {postId,paths}=await publish('Revision exercise.',images.slice(0,1),'');
-   const target={communityId:group,postId};
-   const created=await command(owner,'addComment',{...target,operationId:randomUUID(),content:'Initial comment'});
-   const c={...target,commentId:created.commentId};
-   assert.equal((await edge(outsider,'editComment',{...c,content:'Changed'})).status,403);
-   await command(owner,'editComment',{...c,content:'Edited comment'});
-   assert.equal((await rows(owner,'communities/'+group+'/posts/'+postId+'/comments',c.commentId))[0].data.content,'Edited comment');
-   await command(owner,'editComment',{...c,remove:true,content:''});
-   assert.equal((await rows(owner,'communities/'+group+'/posts/'+postId+'/comments',c.commentId)).length,0);
-   assert.ok((await request(object(paths[0]),owner)).ok);
-   await command(owner,'editPost',{...target,remove:true,content:''});
-   assert.equal((await rows(owner,'communities/'+group+'/posts',postId)).length,0);
-   assert.ok(!(await request(object(paths[0]),owner)).ok);
+ } else {
+   group = (await command(admin, 'createCommunity', form)).id;
+   await approve(owner);
+   await approve(peer);
+ }
+ await check('authors edit and remove their own comment and post; removed photos lose access', async () => {
+   const {postId, paths, submission} = await publish('Revision exercise.', images.slice(0, 1), '');
+   const target = {communityId: group, postId};
+   const posts = 'communities/' + group + '/posts';
+   const comments = posts + '/' + postId + '/comments';
+   const created = await command(owner, 'addComment', {...target, operationId: randomUUID(), content: 'Initial comment'});
+   const c = {...target, commentId: created.commentId};
+   assert.equal((await edge(outsider, 'editComment', {...c, content: 'Changed'})).status, 403);
+   if (focused) {
+     assert.equal((await rows(peer, posts, postId)).length, 1);
+     for (const [action, data] of [['editComment', c], ['editPost', target]]) {
+       for (const remove of [false, true]) {
+         const args = {...data, remove, content: 'Non-owner change'};
+         if (action === 'editPost') args.title = '';
+         const response = await edge(peer, action, args);
+         console.log('OBSERVED joined non-owner', action, remove ? 'delete' : 'edit', 'HTTP', response.status);
+         assert.equal(response.status, 403);
+       }
+     }
+   }
+   await command(owner, 'editComment', {...c, content: 'Edited comment'});
+   assert.equal((await rows(owner, comments, c.commentId))[0].data.content, 'Edited comment');
+   await command(owner, 'editComment', {...c, remove: true, content: ''});
+   assert.equal((await rows(owner, comments, c.commentId)).length, 0);
+   console.log('PASSED author comment edit and removal read back through REST');
+   const current = (await rows(owner, posts, postId))[0].data;
+   const edit = envelope(owner, {communityId: group, title: '', content: 'Owner revision', editPostId: postId,
+     expectedUpdate: current.updatedAt, photoPaths: paths});
+   const receipt = {confirmed: true, id: postId};
+   assert.deepEqual(await command(owner, 'submitDraft', edit), receipt);
+   assert.deepEqual(await command(owner, 'resolveDraft', edit), receipt);
+   assert.deepEqual(await command(owner, 'submitDraft', edit), receipt);
+   assert.equal((await rows(owner, posts, postId))[0].data.content, 'Owner revision');
+   console.log('PASSED author post edit, exact receipt, replay and persisted content');
+   async function readPhoto(actor, path, bytes) {
+     const response = await request(object(path), actor);
+     assert.equal(response.status, 200);
+     assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+   }
+   await readPhoto(owner, paths[0], images[0]);
+   if (focused) await readPhoto(peer, paths[0], images[0]);
+   await command(owner, 'editPost', {...target, remove: true, content: ''});
+   assert.equal((await rows(owner, posts, postId)).length, 0);
+   assert.deepEqual(await command(owner, 'submitDraft', submission), receipt);
+   assert.equal((await rows(owner, posts, postId)).length, 0);
+   for (const actor of focused ? [owner, peer, outsider] : [owner]) {
+     const response = await request(object(paths[0]), actor);
+     assert.ok([400, 403, 404].includes(response.status), 'Unexpected photo HTTP ' + response.status);
+     console.log('OBSERVED removed photo', actor === owner ? 'author' : actor === peer ? 'joined peer' : 'outsider',
+       'HTTP', response.status);
+   }
+   if (focused) {
+     const control = await publish('Visible control.', images.slice(1), '');
+     await readPhoto(peer, control.paths[0], images[1]);
+     console.log('PASSED separate published photo remains byte-identical for the same joined peer');
+   }
  });
 
  }

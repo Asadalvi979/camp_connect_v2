@@ -109,3 +109,29 @@ Migration 202612130005 adds a partial published-post ordering index, public.camp
 ## Phase 11 · Managed academic resources
 
 Forward migrations 202612130006 and 202612130007 add private academic_resources, academic_files and two reconciliation registers. The resource references its current file by (file ID, owner ID). The immutable file row records operation, epoch, size, SHA-256, format and stage expiry. Keys to catalog_items record the selected academic chain. Bookmarks remain account-owned ID records. Moderation reuses reports, auditLog and recipient notifications. Projection indexes support chronological pages, academic filters and category selection. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)
+
+## Academic PDF range lookup
+
+The GET preview reuses the academic resource/current-file and owner join, the attached version, trusted byte count and SHA-256 recorded at validation. Each new request checks the current association. Phase 11D uses the existing 23 migrations. [Delivery contract](Phase11/Range_Delivery.md)
+
+## Phase 12 mentorship
+
+Migration 202612140001 introduces mentorships, mentorship_history, mentor_topics and mentorship_lineage in campus_private. Account and catalog foreign keys bind both endpoints and the category. A partial unique index enforces one Pending or Accepted row per pair. Student and mentor indexes serve status windows ordered by timestamp and ID. The campus_records relationship document is a participant read projection. The durable grant is derived from the accepted pair and persists across both terminal closures.
+
+## Phase 12B · 15 December 2026
+
+FR-098 now uses three Pending rows per Student and 72 hours since the latest rejection for the same pair. The transactional writer retains existing history and the unique open-pair index. The change requires no migration. [Exact semantics](Phase12B/Mentorship_Policy.md)
+
+## Phase 13 project collaboration
+
+The three forward migrations after 202612150001 introduce private projects, project applications, memberships with end dates, revision history, discussion messages, staged uploads, message attachments and preserved legacy lineage. A partial unique index protects each pending applicant/project pair and each current membership. The project row serializes seat allocation. Only a public listing of approved metadata is exposed through the existing projection. Category IDs reference the managed catalog.
+
+[Project acceptance matrix](Phase13/Project_Acceptance.md) · [Completion report](CampConnect_Phase_13_Completion_Report.md)
+
+## Duplicate CMS registration
+
+Migration 202612160003 adds the Auth-only before-user-created hook. The existing registration trigger, stored structured origin and unique indexes remain authoritative. [Cutover and reconstruction](Phase12D/Verification.md)
+
+## Phase 14 · Private messaging
+
+Direct pairs have a unique sorted account pair and a stable external identifier. Two participant perspectives come from the endpoints. Accepted request history and the relational mentorship lifecycle are independent grants. Direct messages have an immutable within-pair sequence and an index on server time and identifier. Hides, directional blocks, session-scoped fetch tokens, expiring typing leases and ordered attachment associations have distinct records. Confirmed read and delivery timestamps live on the incoming message. The trusted configuration row sets the sender cap and rejection interval. [Forward schema](../supabase/migrations/202612160004_private_messaging.sql) · [Stage cleanup](../supabase/migrations/202612160005_direct_stage_cleanup.sql)

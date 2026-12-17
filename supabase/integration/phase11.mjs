@@ -1,3 +1,4 @@
+import {rangeClient,protocol,security} from './academic-range-contract.mjs';
 // Safe, ordinary authenticated operations on the owner's disposable local stack.
 import assert from 'node:assert/strict';
 import {randomUUID,createHash} from 'node:crypto';
@@ -35,6 +36,87 @@ try{
     sharingConfirmed:true,format:'pdf',size:bytes.length,digest};
   const env={owner:owner.uid,epoch:owner.epoch,kind:'resource',operation,payload};
   const suite=process.argv[2];
+  if (['--academic-delivery-contract','--academic-range-access'].includes(suite)) {
+    const reference = JSON.parse(await readFile('phase11b-render.json', 'utf8'));
+    const [current] = await db`select r.id, f.id as version, f.object_key, f.digest, f.size_bytes from campus_private.academic_resources r
+      join campus_private.academic_files f on f.id=r.current_file
+      where r.id=${reference.id} and r.owner_id=${owner.uid} and r.status in ('Published','Under Review') and f.format='pdf'`;
+    assert.ok(current);
+    const preview = {id: current.id, version: current.version, purpose: 'preview'};
+    const whole=await call(peer,'academicDelivery',preview);
+    assert.equal(whole.status,200);
+    const source=Buffer.from(await whole.arrayBuffer());
+    assert.equal(createHash('sha256').update(source).digest('hex'),current.digest);
+    if(suite==='--academic-range-access') {
+      await security({cfg,owner,peer,admin,pending,actor,action,call,db,req,env,payload,reference:{file:preview,bytes:source}});
+    } else {
+    const [post] = await db`select id from public.campus_records where collection like 'communities/%/posts'
+      and data->>'authorId'=${owner.uid} and data->>'status'='Published' limit 1`;
+    assert.ok(post);
+    await denied(call(peer, 'academicDelivery', {...preview, id: post.id}), 404);
+    const raw = await req('/storage/v1/object/authenticated/academic-files/' + current.object_key, peer, undefined, 'GET');
+    assert.ok([400, 403, 404].includes(raw.status));
+    console.log('OBSERVED published raw object HTTP', raw.status, 'and non-academic parent HTTP 404');
+    const waiting = await action(owner, 'beginAcademicUpload', file);
+    const changed = await db`update campus_private.academic_files set expires_at=now()-interval '1 minute'
+      where operation=${operation} and owner_id=${owner.uid} and state='staged' returning id`;
+    assert.equal(changed.length, 1);
+    const expired = await req('/storage/v1/object/academic-files/' + waiting.stage, owner, bytes, 'POST', 'application/pdf');
+    assert.ok([400, 403].includes(expired.status));
+    assert.equal((await db`select 1 from storage.objects where bucket_id='academic-files' and name=${waiting.stage}`).length, 0);
+    console.log('OBSERVED expired staging grant upload HTTP', expired.status, 'with zero stored objects');
+    const list=await good(await req('/storage/v1/object/list/academic-files',peer,{prefix:owner.uid,limit:10}));
+    assert.deepEqual(list,[]);
+    const sign=await req('/storage/v1/object/sign/academic-files/'+current.object_key,owner,{expiresIn:60});
+    assert.ok([400,403,404].includes(sign.status));
+    assert.ok(!(await sign.json()).signedURL);
+    pass('Private listing and client signing remain unavailable');
+    stage='FILE_ACCESS authorized partial PDF delivery';
+    await protocol(rangeClient(cfg),peer,preview,source);
+    }
+  }
+  if (suite === '--academic-replacement-final') {
+    async function stageDocument(id, content) {
+      const descriptor = {format: 'pdf', size: content.length, digest: createHash('sha256').update(content).digest('hex')};
+      const ticket = await action(owner, 'beginAcademicUpload', {operation: id, ...descriptor});
+      const upload = await req('/storage/v1/object/academic-files/' + ticket.stage, owner, content, 'POST', 'application/pdf');
+      assert.ok(upload.ok, 'Storage HTTP ' + upload.status);
+      return descriptor;
+    }
+    await stageDocument(operation, bytes);
+    await action(owner, 'validateAcademicUpload', {operation});
+    const otherIntent = randomUUID();
+    await action(peer, 'beginAcademicUpload', {...file, operation: otherIntent});
+    await denied(call(peer, 'validateAcademicUpload', {operation: otherIntent}), 409);
+    const other = {...env, owner: peer.uid, epoch: peer.epoch, operation: otherIntent};
+    await denied(call(peer, 'submitDraft', other), 409);
+    assert.deepEqual(await action(peer, 'resolveDraft', other), {confirmed: false});
+    pass('A fresh peer intent with identical metadata and no uploaded bytes cannot validate, publish or acquire a receipt');
+    await action(owner, 'submitDraft', env);
+    const edits = [];
+    for (const extra of [128, 256]) {
+      const id = randomUUID(), content = await samplePdf(bytes.length + extra);
+      const descriptor = await stageDocument(id, content);
+      assert.deepEqual(await action(owner, 'validateAcademicUpload', {operation: id}), {validated: true});
+      edits.push({content, submission: {...env, operation: id, payload: {...payload, ...descriptor, editId: operation, expectedRevision: 1}}});
+    }
+    const results = await Promise.all(edits.map(edit => call(owner, 'submitDraft', edit.submission)));
+    assert.deepEqual(results.map(r => r.status).sort(), [200, 400]);
+    const winner = edits[results.findIndex(r => r.status === 200)], late = edits[results.findIndex(r => r.status === 400)];
+    assert.deepEqual(await action(owner, 'resolveDraft', winner.submission), {id: operation, confirmed: true});
+    assert.deepEqual(await action(owner, 'validateAcademicUpload', {operation: late.submission.operation}), {validated: true});
+    await denied(call(owner, 'submitDraft', late.submission), 400);
+    assert.deepEqual(await action(owner, 'resolveDraft', late.submission), {confirmed: false});
+    const [r] = await db`select r.revision, f.id as version, f.operation from campus_private.academic_resources r
+      join campus_private.academic_files f on f.id=r.current_file and f.owner_id=r.owner_id
+      where r.id=${operation} and f.state='attached'`;
+    assert.equal(r.revision, 2);
+    assert.equal(r.operation, winner.submission.operation);
+    const delivery = await call(peer, 'academicDelivery', {id: operation, version: r.version, purpose: 'preview'});
+    assert.equal(delivery.status, 200);
+    assert.deepEqual(Buffer.from(await delivery.arrayBuffer()), winner.content);
+    pass('Two distinct validated replacement files competing for one revision give one 200 and one 400; late validation replay preserves the winning bytes and receipt');
+  }
   if(suite==='--academic-recovery-start' || suite==='--academic-recovery-resume'){
     const checkpoint='phase11-frozen-recovery.json';
     const checksum=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -87,6 +169,36 @@ try{
       assert.deepEqual(await outcome(id),committed);
       pass('Revoked authenticated owner loses receipt, replay and file access');
     }
+  }
+  if(suite==='--academic-access-final'){
+    const fixture=JSON.parse(await readFile('phase11b-render.json','utf8'));
+    const [pdf]=await good(await req('/rest/v1/campus_records?collection=eq.resources&id=eq.'+fixture.id,peer,undefined,'GET'));
+    const library=await action(peer,'resourceLibrary',{term:'Campus study guide XLSX'});
+    const sheet=library.items.find(x=>x.format==='xlsx' && x.fileAvailable);
+    assert.ok(pdf.data.format==='pdf' && sheet);
+    const allowed=async(id,version,purpose,digest)=>{
+      const response=await call(peer,'academicDelivery',{id,version,purpose});
+      assert.equal(response.status,200);
+      assert.equal(createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex'),digest);
+    };
+    await allowed(pdf.id,pdf.data.version,'preview',pdf.data.sha256);
+    await allowed(sheet.id,sheet.version,'download',sheet.sha256);
+    await denied(call(peer,'academicDelivery',{id:sheet.id,version:sheet.version,purpose:'preview'}),404);
+    await denied(call(peer,'academicFileAccess',{id:pdf.id,version:sheet.version,purpose:'download'}),404);
+    await denied(call(peer,'academicDelivery',{id:sheet.id,version:pdf.data.version,purpose:'download'}),404);
+    pass('A11/A28 verified PDF preview and Office download; Office preview and mismatched parent/version denied');
+  }
+  if(suite==='--academic-size'){
+    // The private bucket must enforce measured bytes independently of the intent.
+    const content=await samplePdf(10000001);
+    const ticket=await action(owner,'beginAcademicUpload',{operation,format:'pdf',size:10000000,digest:createHash('sha256').update(content).digest('hex')});
+    const response=await req('/storage/v1/object/academic-files/'+ticket.stage,owner,content,'POST','application/pdf');
+    const body=await response.json().catch(()=>({}));
+    console.log('A09 oversized object HTTP',response.status,'storage status',String(body.statusCode??'unspecified').replace(/[^0-9]/g,''));
+    assert.ok(response.status===413 || (response.status===400 && (Number(body.statusCode)===413 || body.code==='EntityTooLarge' || body.error==='Payload too large')));
+    assert.equal((await db`select count(*)::int as n from storage.objects where bucket_id='academic-files' and name=${ticket.stage}`)[0].n,0);
+    assert.deepEqual(await action(owner,'resolveDraft',env),{confirmed:false});
+    pass('A09 private Storage refuses actual 10000001-byte PDF under a 10000000-byte intent; no object or publication');
   }
   if(suite==='--academic-r2'){
     const upload=async operation=>{
@@ -265,6 +377,11 @@ try{
     const delivered=await call(peer,'academicDelivery',{id:operation,version:record.data.version,purpose:'download'});
     assert.equal(delivered.status,200);assert.deepEqual(Buffer.from(await delivered.arrayBuffer()),content);
     if(format==='pdf'){
+      const preview = {id:operation,version:record.data.version,purpose:'preview'};
+      const range = await rangeClient(cfg)(peer,preview,'bytes=0-15');
+      assert.equal(range.status,206);
+      assert.deepEqual(Buffer.from(await range.arrayBuffer()),content.subarray(0,16));
+      pass('Academic PDF preview serves the original authenticated byte range');
       await action(owner,'setResourceSaved',{id:operation,saved:true});
       await writeFile('phase11-render.json',JSON.stringify({id:operation,title,version:record.data.version}),{mode:0o600});
     }

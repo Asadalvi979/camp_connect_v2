@@ -1,0 +1,18 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14-recovery"
+  ],
+  "started": "2026-12-17T03:48:27.818488+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED rendered inbox 1440",
+    "PASSED rendered inbox 390",
+    "PASSED rendered original-operation-recovered 390",
+    "PASSED rendered temporary-connectivity-failure 390",
+    "PASSED rendered recovered-missed-message 390",
+    "PASSED missed message after reconnection 3261 ms"
+  ]
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "scenario": "authorized-discussion",
+    "role": "member",
+    "viewport": "1440x960",
+    "file": "authorized-discussion-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21"
+  },
+  {
+    "scenario": "removed-member-denial",
+    "role": "member",
+    "viewport": "1440x960",
+    "file": "removed-member-denial-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21"
+  }
+]

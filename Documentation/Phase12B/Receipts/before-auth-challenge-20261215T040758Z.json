@@ -1,0 +1,20 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "auth-challenge",
+    "12b-before"
+  ],
+  "start_utc": "20261215T040758Z",
+  "exit": 0,
+  "observations": [
+    "Captured otp student 1440x900 otp-1440.png",
+    "Captured otp student 390x844 otp-390.png",
+    "Captured otp-invalid student 1440x900 otp-invalid-1440.png",
+    "Captured otp-invalid student 390x844 otp-invalid-390.png",
+    "Captured connection-failure public 1440x900 connection-failure-1440.png",
+    "Captured connection-failure public 390x844 connection-failure-390.png"
+  ],
+  "finish_utc": "20261215T040814Z"
+}

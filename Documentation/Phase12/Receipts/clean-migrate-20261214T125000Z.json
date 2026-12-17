@@ -1,0 +1,14 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "migrate",
+    "campconnect-p03-fb30e2f3efe484ea"
+  ],
+  "start_utc": "20261214T125000Z",
+  "exit": 0,
+  "observations": [
+    "Verified local migration command: 202612070001_campus.sql, 202612070002_schedule.sql, 202612080001_community_photos.sql, 202612110001_identity.sql, 202612120001_account_management.sql, 202612120002_case_reference.sql, 202612120003_private_file_delivery.sql, 202612120004_academic_catalog.sql, 202612120005_academic_projection.sql, 202612120006_academ"
+  ],
+  "finish_utc": "20261214T125002Z"
+}

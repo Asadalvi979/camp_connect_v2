@@ -1,0 +1,21 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "profiles",
+    "campconnect-p03-3bc388814164176a"
+  ],
+  "start_utc": "20261214T134914Z",
+  "exit": 0,
+  "observations": [
+    "PASSED F01/F02 mandatory academic fields and Alumni OTP isolation",
+    "PASSED Private fixture validation, assigned access, replacement and resubmission",
+    "PASSED Role-specific profile, visibility through REST, stale edit and protected-field denial",
+    "PASSED Avatar normalization, private ownership, replacement, removal and physical cleanup",
+    "PASSED Idempotent deletion request retains UID and associated data",
+    "PASSED new Alumni session reads its own profile and retains one original canonical claim",
+    "PASSED Graduation review, dual mailbox verification, preserved claim and revoked prior session",
+    "PASSED A07 captures use a separate case awaiting requested corrections"
+  ],
+  "finish_utc": "20261214T134949Z"
+}

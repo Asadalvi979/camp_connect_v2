@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "fa7c8ab5-d1cd-47fb-9fd6-b70ce356376f",
+  "status": "current",
+  "command": "deliver",
+  "type": "lifecycle",
+  "input": "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/Documentation/Phase13/Project_Lifecycle.json",
+  "output": "/home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/Documentation/Phase13/Project_Lifecycle.html",
+  "specification": {
+    "sha256": "ac965cd2aa0ac80ab7014ccd8c8529c9d2a1fea9f77d565cd98d57798a41e498",
+    "bytes": 2629
+  },
+  "artifact": {
+    "sha256": "35cd9463bff421962a09e0acd03cddbbe521313e172f34d7d5f0b04647c6b29a",
+    "bytes": 937779
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "registration-conflicts",
+    "campconnect-p03-93a037aee1c6b0be"
+  ],
+  "started_utc": "2026-12-16T09:54:06.293426+00:00",
+  "exit": 1,
+  "observations": [
+    "FAILED registration qualification assertion at phase12d.mjs:79"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "observed_utc": "2026-12-15T04:23:43.431734+00:00",
+  "host_process_aggregate_KiB": {
+    "chrome": 1180988,
+    "dart:frontend_s": 549964,
+    "flutter_tester": 151192,
+    "dart:flutter_to": 141844,
+    "chrome_crashpad": 4216
+  },
+  "memory": [
+    "MemAvailable:    3774976 kB",
+    "SwapFree:        1971284 kB"
+  ]
+}

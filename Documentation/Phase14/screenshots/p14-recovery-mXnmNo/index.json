@@ -1,0 +1,62 @@
+[
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      1440,
+      900
+    ],
+    "file": "inbox-1440.png",
+    "sha256": "2e710eca031d034a925426cf30872df8533d8ca65644fa65d8118a20344dc150",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "inbox-390.png",
+    "sha256": "6babc40a8028bc1c8f5b2f289ed8bf28c7b5a163a84e26ca77aedfe310ae84c5",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "original-operation-recovered",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "original-operation-recovered-390.png",
+    "sha256": "9d6a3d36dfdcf9bc089505c650bf0b92ade806b7f9351dd00f3cba1a3abfeb24",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected original-operation-recovered control or content after the live operation."
+  },
+  {
+    "scenario": "temporary-connectivity-failure",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "temporary-connectivity-failure-390.png",
+    "sha256": "4800c8a8c221d6329adc421800ab1a114223c66c8a0cebfa27551ef68a65cc10",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected temporary-connectivity-failure control or content after the live operation."
+  },
+  {
+    "scenario": "recovered-missed-message",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "recovered-missed-message-390.png",
+    "sha256": "665bd51cb77703b20efdba71f61fb3165d0535ad32701498165d5d27054e89a3",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected recovered-missed-message control or content after the live operation."
+  }
+]

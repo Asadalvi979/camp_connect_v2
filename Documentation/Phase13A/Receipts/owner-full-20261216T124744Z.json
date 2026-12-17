@@ -1,0 +1,21 @@
+{
+  "command": [
+    "flutter",
+    "test",
+    "--no-pub",
+    "--reporter",
+    "expanded",
+    "--concurrency=1"
+  ],
+  "started_utc": "2026-12-16T12:47:44.481827+00:00",
+  "exit": 0,
+  "observations": [
+    "01:12 +56: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase07_account_test.dart: S05 can resume from a captured mailbox code after restarting the app",
+    "03:27 +118: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase10_pages_test.dart: retry after a failed older page uses current permissions",
+    "03:31 +131: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/local_persistence_test.dart: download inventory distinguishes pending failed available missing and revoked bytes",
+    "03:33 +140: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/local_persistence_test.dart: failed upgrade rolls back earlier statements and retains original version",
+    "state TEXT NOT NULL CHECK(state IN ('pending','failed','missing','available','revoked')),completed_ms INTEGER,updated INTEGER NOT NULL,",
+    "state TEXT NOT NULL CHECK(state IN ('pending','failed','missing','available','revoked')),completed_ms INTEGER,updated INTEGER NOT NULL,",
+    "03:44 +151: All tests passed!"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-denied"
+  ],
+  "start_utc": "20261214T140501Z",
+  "exit": 0,
+  "observations": [
+    "Captured unavailable-relationship"
+  ],
+  "finish_utc": "20261214T140509Z"
+}

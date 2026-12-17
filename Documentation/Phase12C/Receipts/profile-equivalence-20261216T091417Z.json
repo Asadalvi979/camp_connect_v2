@@ -1,0 +1,10 @@
+{
+  "command": [
+    "sha256sum",
+    "--check",
+    "/tmp/p12c-captured-bundle.sha256"
+  ],
+  "started_utc": "2026-12-16T09:14:17.300675+00:00",
+  "exit": 0,
+  "observations": []
+}

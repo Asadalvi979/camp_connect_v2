@@ -1,0 +1,14 @@
+{
+  "start_utc": "2026-12-14T06:47:36.127107+00:00",
+  "finish_utc": "2026-12-14T06:47:48.832533+00:00",
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p11-range"
+  ],
+  "exit": 1,
+  "observations": [
+    "FAILED browser checkpoint browser preflight Error viewer status absent line phase11_range_ui.cjs:41"
+  ]
+}

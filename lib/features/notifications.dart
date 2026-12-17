@@ -1,3 +1,4 @@
+import 'mentorship.dart';
 import 'resources.dart' show ResourceDetailPage;
 import '../backend/campus_backend.dart';
 import 'administration.dart';
@@ -152,12 +153,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         'conversation' => ConversationScreen(id: id),
         'mentorship' => MentorshipNotificationDetail(id: id),
         'project' => ProjectDetail(id: id),
-        'projectDiscussion'
-            when (data['members'] as List?)?.contains(
-                  campusAuth.currentUser?.id,
-                ) ==
-                true =>
-          ProjectDiscussion(id: id),
+        'projectDiscussion' => ProjectDiscussion(id: id),
         _ => null,
       };
       if (page == null) {
@@ -446,123 +442,4 @@ class _AlertTileState extends State<_AlertTile> {
       ),
     );
   }
-}
-
-class MentorshipNotificationDetail extends StatefulWidget {
-  const MentorshipNotificationDetail({super.key, required this.id});
-  final String id;
-  @override
-  State<MentorshipNotificationDetail> createState() =>
-      _MentorshipNotificationDetailState();
-}
-
-class _MentorshipNotificationDetailState
-    extends State<MentorshipNotificationDetail> {
-  bool busy = false;
-  Future<void> respond(String action) async {
-    setState(() => busy = true);
-    try {
-      await campusAction('respondMentorship', {
-        'id': widget.id,
-        'action': action,
-      });
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              e is CampusException
-                  ? e.message
-                  : 'Request failed. Please retry.',
-            ),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Mentorship request')),
-    body: StreamBuilder<CampusRecord>(
-      stream: campusStore.doc('mentorshipRequests/${widget.id}').snapshots(),
-      builder: (context, snapshot) {
-        if (snapshot.hasError || snapshot.hasData && !snapshot.data!.exists) {
-          return const Center(
-            child: Text('Request unavailable or access no longer allowed.'),
-          );
-        }
-        if (!snapshot.hasData) {
-          return const CampusLoading();
-        }
-        final d = snapshot.data!.data()!,
-            incoming = d['mentorId'] == campusAuth.currentUser?.id;
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 700),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 64),
-              children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          incoming ? d['requesterName'] : d['mentorName'],
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        const SizedBox(height: 12),
-                        StatusPill(d['status']),
-                        const SizedBox(height: 16),
-                        Text(d['message']),
-                        const SizedBox(height: 16),
-                        if (busy) const LinearProgressIndicator(),
-                        if (d['status'] == 'Pending')
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              for (final action
-                                  in incoming
-                                      ? ['accept', 'reject']
-                                      : ['cancel'])
-                                OutlinedButton(
-                                  onPressed: busy
-                                      ? null
-                                      : () => respond(action),
-                                  child: Text(
-                                    {
-                                      'accept': 'Accept',
-                                      'reject': 'Reject',
-                                      'cancel': 'Cancel request',
-                                    }[action]!,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        if (d['status'] == 'Accepted')
-                          FilledButton.icon(
-                            onPressed: busy
-                                ? null
-                                : () => openMemberChat(
-                                    context,
-                                    incoming ? d['requesterId'] : d['mentorId'],
-                                  ),
-                            icon: const Icon(Icons.chat_bubble_outline),
-                            label: const Text('Open conversation'),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    ),
-  );
 }

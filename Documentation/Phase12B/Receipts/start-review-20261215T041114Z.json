@@ -1,0 +1,14 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "start-review",
+    "campconnect-p03-3bc388814164176a"
+  ],
+  "start_utc": "20261215T041114Z",
+  "exit": 0,
+  "observations": [
+    "Started campconnect-p03-3bc388814164176a"
+  ],
+  "finish_utc": "20261215T041115Z"
+}

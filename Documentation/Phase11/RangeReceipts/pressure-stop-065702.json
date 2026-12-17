@@ -1,0 +1,14 @@
+{
+  "start_utc": "2026-12-14T06:57:02.376278+00:00",
+  "finish_utc": "2026-12-14T06:57:09.456866+00:00",
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "stop",
+    "campconnect-p03-3bc388814164176a"
+  ],
+  "exit": 0,
+  "observations": [
+    "Stopped campconnect-p03-3bc388814164176a"
+  ]
+}

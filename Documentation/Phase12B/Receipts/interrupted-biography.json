@@ -1,0 +1,9 @@
+{
+  "workflow": "after-p12-biography",
+  "preceding_health_receipt": "health-review-20261215T095150Z.json",
+  "browser_completion_marker": "screenshots/after/biography-2QlV6T/passed.json",
+  "captures": 4,
+  "orchestration_session_exit": 143,
+  "browser_terminal_exit": null,
+  "disposition": "The browser wrote its completion marker. The parent session ended before it recorded the browser's exit. This attempt is excluded from final terminal acceptance."
+}

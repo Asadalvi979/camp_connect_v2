@@ -1,0 +1,14 @@
+{
+  "start_utc": "2026-12-14T06:55:02.809665+00:00",
+  "finish_utc": "2026-12-14T06:56:23.328142+00:00",
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p11-range"
+  ],
+  "exit": 1,
+  "observations": [
+    "FAILED browser checkpoint browser preflight AssertionError viewer status absent line phase11_range_ui.cjs:50"
+  ]
+}

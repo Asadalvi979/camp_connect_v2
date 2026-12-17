@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-notification",
+    "12b-after"
+  ],
+  "start_utc": "20261215T084455Z",
+  "exit": 0,
+  "observations": [
+    "Captured notification-destination"
+  ],
+  "finish_utc": "20261215T084511Z"
+}

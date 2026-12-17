@@ -1,0 +1,23 @@
+{
+  "command": [
+    "flutter",
+    "test",
+    "--no-pub",
+    "--concurrency=1",
+    "--reporter",
+    "expanded",
+    "test/auth_accessibility_test.dart",
+    "test/phase07_account_test.dart",
+    "test/widget_test.dart"
+  ],
+  "start_utc": "20261215T081819Z",
+  "exit": 1,
+  "observations": [
+    "When the exception was thrown, this was the stack:",
+    "00:06 +2 -1: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase07_account_test.dart: F02 alumni registration exposes the required personal and academic fields at 200% text [E]",
+    "  Test failed. See exception logs above.",
+    "00:09 +5 -1: /home/asadullahsadiqalvi/StudioProjects/camp_connect_v2/test/phase07_account_test.dart: S05 can resume from a captured mailbox code after restarting the app",
+    "00:14 +9 -1: Some tests failed."
+  ],
+  "finish_utc": "20261215T081841Z"
+}

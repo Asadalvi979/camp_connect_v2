@@ -1,0 +1,23 @@
+[
+  {
+    "scenario": "application-form",
+    "role": "out",
+    "viewport": "1440x960",
+    "file": "application-form-1440.png",
+    "buildSha256": "f19e1e1d8148b8c2bf6c6e50a3338bf8f47806013b08a823e7057a1c1d34a0d4"
+  },
+  {
+    "scenario": "application-form",
+    "role": "out",
+    "viewport": "390x844",
+    "file": "application-form-390.png",
+    "buildSha256": "f19e1e1d8148b8c2bf6c6e50a3338bf8f47806013b08a823e7057a1c1d34a0d4"
+  },
+  {
+    "scenario": "pending-application",
+    "role": "out",
+    "viewport": "1440x960",
+    "file": "pending-application-1440.png",
+    "buildSha256": "f19e1e1d8148b8c2bf6c6e50a3338bf8f47806013b08a823e7057a1c1d34a0d4"
+  }
+]

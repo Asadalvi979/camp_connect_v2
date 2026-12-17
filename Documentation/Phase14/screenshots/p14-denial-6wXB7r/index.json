@@ -1,0 +1,14 @@
+[
+  {
+    "scenario": "unauthorized-conversation-denial",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "unauthorized-conversation-denial-390.png",
+    "sha256": "3d840c9ec6dc876b0c24f7bca48059bdb4796dc25faa056152f15fc41502b9df",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected unauthorized-conversation-denial control or content after the live operation."
+  }
+]

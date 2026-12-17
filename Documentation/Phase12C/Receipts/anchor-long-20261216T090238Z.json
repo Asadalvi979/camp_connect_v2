@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-0b85af295f6459f3",
+    "anchor-long",
+    "12c"
+  ],
+  "started_utc": "2026-12-16T09:02:38.737508+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED anchor session field {\"x\":410,\"y\":342,\"width\":302,\"height\":48} menu {\"x\":410,\"y\":392,\"width\":302,\"height\":264}",
+    "PASSED stored long catalog, scrolling, empty search and inline filter"
+  ]
+}

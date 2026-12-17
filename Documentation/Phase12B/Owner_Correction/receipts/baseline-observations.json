@@ -1,0 +1,27 @@
+{
+  "baseline_command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "registration-baseline",
+    "12b1-before"
+  ],
+  "browser_exit": 0,
+  "host_health_probe": {
+    "url": "http://127.0.0.1:54901/auth/v1/health",
+    "curl_exit": 7,
+    "http_status": null
+  },
+  "observations": [
+    "Previous Flutter entry, both department and session openings attempted the expected public RPC. With the local gateway refusing connections, both displayed Retry.",
+    "Holding each request pending for 9.5 seconds left the original dialog showing loading with no Retry. The harness then released the held request.",
+    "Guarded start-review exited 0 for the configured disposable workspace."
+  ],
+  "windows_reviewed": [
+    "department-original",
+    "department-pending",
+    "session-original",
+    "session-pending"
+  ],
+  "boundaries": "Owner screenshots were described in the supplied brief; original image files and network trace were unavailable."
+}

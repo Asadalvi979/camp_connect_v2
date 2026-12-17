@@ -1,0 +1,20 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-biography",
+    "12b-after"
+  ],
+  "start_utc": "20261215T094940Z",
+  "exit": 1,
+  "observations": [
+    "Captured bio-directory-visible",
+    "FAILED browser checkpoint open View profile AssertionError Rendered biography visibility did not match its owner setting",
+    "FAILED runner location phase12_ui.cjs:185",
+    "Capture failed undefined AssertionError",
+    "FAILED browser location browser",
+    "FAILED checkpoint labels Alumni"
+  ],
+  "finish_utc": "20261215T095014Z"
+}

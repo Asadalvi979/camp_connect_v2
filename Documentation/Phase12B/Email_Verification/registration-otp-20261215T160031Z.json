@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "registration-otp",
+    "email-verification"
+  ],
+  "exit": 0,
+  "observations": [
+    "Captured verify-email-1440",
+    "Captured verify-email-390",
+    "PASSED signup countdown, cooldown, real resend, recipient mailbox, pasted code and server verification",
+    "PASSED student submitted via live Auth; verified registration payload and email verification route 200",
+    "PASSED public catalog HTTP responses session 200, department 200, program 200, program 200, program 200, program 200, program 200, program 200, program 200, program 200, program 200, program 200, program 200, program 200, semester 200"
+  ]
+}

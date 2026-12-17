@@ -1,0 +1,38 @@
+[
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      1440,
+      900
+    ],
+    "file": "inbox-1440.png",
+    "sha256": "a648f1b7d0bff1870dae0d197cc9d3d5c86b6cf44cb65e6843e67f0b785293b8",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "inbox-390.png",
+    "sha256": "595728047b38887c5bacbea8f1e8a6f54f7c94725284819ef57437645d86b2f9",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "switched-account-inbox",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "switched-account-inbox-390.png",
+    "sha256": "cfd8b4871290c0778ad7f8f5b57e6733fc5739e522412bc532046c5ac80998e8",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected switched-account-inbox control or content after the live operation."
+  }
+]

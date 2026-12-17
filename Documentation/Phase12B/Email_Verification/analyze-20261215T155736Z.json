@@ -1,0 +1,11 @@
+{
+  "command": [
+    "flutter",
+    "analyze",
+    "--no-pub"
+  ],
+  "exit": 0,
+  "observations": [
+    "No issues found! (ran in 15.1s)"
+  ]
+}

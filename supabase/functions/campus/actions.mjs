@@ -1,3 +1,6 @@
+import {stageDirectFile,directFileAccess,directFileDelivery} from './direct_files.mjs';
+import {stageProjectFile,projectFileDelivery} from './project_files.mjs';
+import {mentorshipContact, mentorshipSummary, mentorshipWorkspace, listMentors, requestMentorship, respondMentorship, setMentorshipAvailability} from './mentorship.mjs';
 import {beginAcademicUpload,validateAcademicUpload,academicDelivery,academicFileAccess,resourceLibrary} from './academic_files.mjs';
 import { updateCommunity, communityStatus, decideMembership, communityInviteCandidates, communityGovernance, suggestCommunity, reviewSuggestion } from './community_governance.mjs';
 import {personalProfile,saveProfile,reviewDetail,readIdentityFile,saveIdentityFile,requestAccountReview,graduationQueue,reviewGraduation} from './account_management.mjs';
@@ -7,21 +10,18 @@ import {
   createCommunity,
   editComment,
   editPost,
-  listMentors,
   moderatePost,
   publishPost,
   reportPost,
-  requestMentorship,
-  respondMentorship,
 
   setCommunityMembership,
-  setMentorshipAvailability,
   setPostReaction,
 } from './accounts_communities_mentorship.mjs';
 import { saveAnnouncement } from './administration.mjs';
 import { getHomeOverview } from './home.mjs';
 import { proposeMentorshipSession, respondMentorshipSession } from './mentorship_sessions.mjs';
 import {
+  directUnread,directHistory,listDirectConversations,directTyping,deleteDirectMessage,
   getConversationContact,
   listMessagingMembers,
   markConversationRead,
@@ -34,7 +34,7 @@ import {
 } from './messaging.mjs';
 import { markNotificationsRead } from './notifications.mjs';
 import {
-  applyToProject,
+  listProjects, projectDetail, projectApplications, projectWorkspace, projectLifecycle, applyToProject,
   leaveProjectTeam,
   moderateProject,
   reportProject,
@@ -59,7 +59,7 @@ import {
 } from './resources.mjs';
 
 export const actions = new Map(Object.entries({
-  beginAcademicUpload,validateAcademicUpload,academicDelivery,academicFileAccess,resourceLibrary,
+  stageDirectFile,directFileAccess,directFileDelivery,stageProjectFile,projectFileDelivery,beginAcademicUpload,validateAcademicUpload,academicDelivery,academicFileAccess,resourceLibrary,
   updateCommunity, communityStatus, decideMembership, communityInviteCandidates, communityGovernance, suggestCommunity, reviewSuggestion,
   submitDraft, resolveDraft,
   reviewAlumni,
@@ -75,7 +75,7 @@ export const actions = new Map(Object.entries({
   setPostReaction,
   reportPost,
   moderatePost,
-  listMentors,
+  mentorshipContact, mentorshipSummary, mentorshipWorkspace, listMentors,
   setMentorshipAvailability,
   requestMentorship,
   respondMentorship,
@@ -84,6 +84,7 @@ export const actions = new Map(Object.entries({
   getHomeOverview,
   proposeMentorshipSession,
   respondMentorshipSession,
+  directUnread,directHistory,listDirectConversations,directTyping,deleteDirectMessage,
   getConversationContact,
   listMessagingMembers,
   openConversation,
@@ -95,7 +96,7 @@ export const actions = new Map(Object.entries({
   moderateMessage,
   markNotificationsRead,
   saveProject,
-  applyToProject,
+  listProjects, projectDetail, projectApplications, projectWorkspace, projectLifecycle, applyToProject,
   reviewProjectApplication,
   leaveProjectTeam,
   sendProjectMessage,

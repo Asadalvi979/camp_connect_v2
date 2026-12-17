@@ -73,7 +73,7 @@ All catalog selections must refer to active compatible values. Incomplete drafts
 | F05 Resource | Title; resource type; description; department; program; semester; subject/course; file; sharing permission confirmation | Academic year | PDF/DOCX/PPTX/XLSX, ≤10 MB per file; linked catalog values; upload validation. | Dedicated managed-resource editor with current catalog, permission confirmation and file selection. See the Phase 11 verification ledger for checked targets. |
 | F06 Community | Name; description; category; audience; privacy; rules; department if department-specific | Image and cover | Admin only; valid audience/privacy combination; department required conditionally. | Partial. Name, description, category, department, rules and preview. Independent privacy/audience, required-rule enforcement and lifecycle missing. |
 | F07 Post | Authorized community; text or one or more images | Post category | At least text or validated image; ordered multi-image gallery. | Partial. Community, text/photos, order, preview and upload progress. Durable draft, full-screen viewing and full eligibility absent. |
-| F08 Mentorship request | Category; subject; purpose; expected guidance | None required | Student to available approved Alumni; no duplicate pending/active requests. | Partial. Topic, goal, mode and message exist. Apply the approved fields and Alumni-only eligibility. |
+| F08 Mentorship request | Category; subject; purpose; expected guidance | None required | Student to available approved Alumni; no duplicate pending/active requests. | Implemented in the dedicated F08 editor and trusted relational command. See the Phase 12 acceptance matrix. |
 | F09 Project application | Relevant skills; preferred role; experience; reason for joining | Portfolio links | Eligible applicant; open project and valid role; duplicate prevention. | Partial. A message is accepted. Required role, experience, skills and reason need separate validation. |
 | F10 Community suggestion | Proposed name; category; purpose; justification | None required | Admin decides; approval does not grant member creation permission. | Missing. No structured proposal and review workflow. |
 | F11 Announcement | Title; description; category; target audience | Expiry date; approved attachments if enabled | Admin only; expiry after publication; selected audience validated. | Partial. Strong editor, publication controls and expiry checks. Audience semantics need migration. |
@@ -113,3 +113,29 @@ F06 offers an optional image and cover for the directory and discussion header. 
 ## Phase 10 · Home and discovery
 
 S07 uses the production CampusFeed route. Search campus opens a dedicated four-category search page. S09 opens server-filtered member results, the relational academic selectors and the existing S10 profile. S11–S14 retain community and authoring authority. The project shortcut opens the existing SQLite project draft editor. [Phase 10 report](CampConnect_Phase_10_Completion_Report.md)
+
+## Phase 12 mentorship
+
+S09/S10 open the privacy-aware Alumni directory and eligibility-specific profile action. S15 is the mentorship request form. S16 and S17 are the Student and Alumni workspaces. Both link to the participant detail and retained messaging entry when authorized. S07 and S32 open the relevant workspace or authorized relationship.
+
+## Phase 12B · 15 December 2026
+
+S01–S05 share the public entry or limited status flow. Student and Alumni choose a role inside S02 with the existing F01/F02 selectors and generated CMS identifier. S09/S10 share the current mentorship relationship action. S15 uses the F08 confirmed entity ID and S16/S17 retain private lifecycle details. [Screen contracts and audit](Phase12B/Authentication_UI_Audit.md)
+
+## Phase 13 project collaboration
+
+S22 opens the project opportunity directory. S23 presents the project and actor-specific actions. S24 owns the project form and publication preview. S25 covers applying and viewing application history. S26 provides creator decisions and team controls. S27 contains the private project discussion and protected file actions. The same project detail handles navigation from Home, profiles and campus search.
+
+[Project acceptance matrix](Phase13/Project_Acceptance.md) · [Completion report](CampConnect_Phase_13_Completion_Report.md)
+
+## Phase 12C registration dropdowns
+
+S02 · Register uses anchored menus in F01 and F02 for session and degree, plus semester for Students. The selected program supplies the department. Changing programs clears the previous semester. The original session and managed program code update the read-only prefix alongside the four-digit suffix. [Registration review](Phase12C/Completion_Report.md)
+
+## Phase 13A · Project screen evidence
+
+S22 shows a responsive directory and server-backed filters. S23 contains recruitment state, team occupancy and permitted actions. S24 edits the F04 fields. S25 and S26 group authorized applications by decision status. S27 displays the current participant’s private project discussion and protected attachment actions. [Rendered screens](Phase13A/Screenshot_Index.md)
+
+## Phase 14 · Private messaging
+
+S28 exposes bounded directory pages and a member-name search. S29 shows one introduction, pending state and the appropriate recipient decision or sender withdrawal. S30 presents visible history, ordered file cards, contextual message actions, typing and read state. S10, S16, S17 and S32 link to the current member conversation. S33 accepts explicit evidence. S34 retains directional block management. [Screen verification](Phase14/Verification.md)

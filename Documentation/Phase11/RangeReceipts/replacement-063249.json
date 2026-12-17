@@ -1,0 +1,15 @@
+{
+  "start_utc": "2026-12-14T06:32:49.616285+00:00",
+  "finish_utc": "2026-12-14T06:33:10.414145+00:00",
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "academic-replacement-final",
+    "campconnect-p03-3bc388814164176a"
+  ],
+  "exit": 0,
+  "observations": [
+    "PASSED A fresh peer intent with identical metadata and no uploaded bytes cannot validate, publish or acquire a receipt",
+    "PASSED Two distinct validated replacement files competing for one revision give one 200 and one 400; late validation replay preserves the winning bytes and receipt"
+  ]
+}

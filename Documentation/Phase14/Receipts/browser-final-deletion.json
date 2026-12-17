@@ -1,0 +1,18 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14-deletion"
+  ],
+  "started": "2026-12-17T04:05:49.382114+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED rendered inbox 1440",
+    "PASSED rendered inbox 390",
+    "PASSED rendered confirm-delete-for-everyone 390",
+    "PASSED rendered deleted-for-everyone 390",
+    "PASSED rendered confirm-delete-for-me 390",
+    "PASSED matching authoritative tombstone and account hide after both confirmations"
+  ]
+}

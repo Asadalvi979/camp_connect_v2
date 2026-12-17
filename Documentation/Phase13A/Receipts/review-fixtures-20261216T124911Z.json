@@ -1,0 +1,14 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "projects",
+    "campconnect-p03-661d1fc1afe26e24"
+  ],
+  "started_utc": "2026-12-16T12:49:11.606984+00:00",
+  "exit": 1,
+  "observations": [
+    "PASSED structured publication and receipt recovery",
+    "FAILED independent applicant accounts and access controls Error independent applicant accounts and access controls expected 409 received 503 unavailable 0bc0d26f-1806-49c7-8969-d4c38f7894d9"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "start_utc": "2026-12-14T06:33:39.536294+00:00",
+  "finish_utc": "2026-12-14T06:33:43.613502+00:00",
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "acceptance",
+    "campconnect-p03-3bc388814164176a"
+  ],
+  "exit": 0,
+  "observations": [
+    "PASSED migration, policy, trigger and private bucket catalog",
+    "PASSED synthetic actor matrix and idempotent replay",
+    "PASSED local Auth password login student",
+    "PASSED local Auth password login alumni",
+    "PASSED local Auth password login outsider",
+    "PASSED local Auth password login moved",
+    "PASSED local Auth password login pending",
+    "PASSED local Auth password login admin",
+    "PASSED R1 positive control: owner can read the private post and file",
+    "PASSED R1 row denial for alumni",
+    "PASSED R1 file denial for alumni",
+    "PASSED R1 row denial for outsider",
+    "PASSED R1 file denial for outsider",
+    "PASSED R1 row denial for moved",
+    "PASSED R1 file denial for moved"
+  ]
+}

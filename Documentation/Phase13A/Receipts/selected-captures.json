@@ -1,0 +1,425 @@
+[
+  {
+    "scenario": "creation-form",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "screenshots/before/create-zVNuz9/creation-form-1440.png",
+    "buildSha256": "58755abbff2b570dd7fc19f16509eb1a215833608f0f27c748f581b6b0f82a85",
+    "comparison": "Before refinement",
+    "sha256": "9f6ea0d657a6b49930a30474b53954580e1f07be9f96a93a93d1ea1385bb81db"
+  },
+  {
+    "scenario": "directory",
+    "role": "member",
+    "viewport": "390x844",
+    "file": "screenshots/before/member-HasMSs/directory-390.png",
+    "buildSha256": "58755abbff2b570dd7fc19f16509eb1a215833608f0f27c748f581b6b0f82a85",
+    "comparison": "Before refinement",
+    "sha256": "e5aad5f33d292541c6195e853c5d8b7d1d7d507d34b5faeafffc727e2de247bd"
+  },
+  {
+    "scenario": "directory",
+    "role": "member",
+    "viewport": "1440x960",
+    "file": "screenshots/before/member-HasMSs/directory-1440.png",
+    "buildSha256": "58755abbff2b570dd7fc19f16509eb1a215833608f0f27c748f581b6b0f82a85",
+    "comparison": "Before refinement",
+    "sha256": "4fb0676961baa52c1fa952f9af6ea87edbf1b270bfa01b28d8ac925271c09425"
+  },
+  {
+    "scenario": "manage-applicants",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "screenshots/before/owner-tTwZoB/manage-applicants-1440.png",
+    "buildSha256": "58755abbff2b570dd7fc19f16509eb1a215833608f0f27c748f581b6b0f82a85",
+    "comparison": "Before refinement",
+    "sha256": "d010b71c0419d87892776cff4fc2b8536360d0e447360c172333837d82c5efbe"
+  },
+  {
+    "scenario": "managed-category",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "screenshots/before/create-zVNuz9/managed-category-1440.png",
+    "buildSha256": "58755abbff2b570dd7fc19f16509eb1a215833608f0f27c748f581b6b0f82a85",
+    "comparison": "Before refinement",
+    "sha256": "5d0473a506733680249ba4c3f39ce3c349e07983d930d8d67d16731467a2ee3f"
+  },
+  {
+    "scenario": "private-workspace",
+    "role": "member",
+    "viewport": "1440x960",
+    "file": "screenshots/before/member-HasMSs/private-workspace-1440.png",
+    "buildSha256": "58755abbff2b570dd7fc19f16509eb1a215833608f0f27c748f581b6b0f82a85",
+    "comparison": "Before refinement",
+    "sha256": "11d7d202542679b540073870665505b2e426c0c6ef17e1ce371acb7152ab9046"
+  },
+  {
+    "scenario": "project-detail",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "screenshots/before/owner-tTwZoB/project-detail-1440.png",
+    "buildSha256": "58755abbff2b570dd7fc19f16509eb1a215833608f0f27c748f581b6b0f82a85",
+    "comparison": "Before refinement",
+    "sha256": "c0fc333a1fff6e6a1c344e79fec20ea891403685d414cd0fb17607b940043ac3"
+  },
+  {
+    "scenario": "application-decision",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "screenshots/final/owner-gQTcmC/application-decision-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "935666a64b2096615b180bf1c222474e2e700cff64419b63c75f97a0602a9a1e"
+  },
+  {
+    "scenario": "application-form",
+    "role": "out",
+    "viewport": "390x844",
+    "file": "screenshots/final/out-V9FmjN/application-form-390.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "d1180a3ef9e315dc46702422cfc170e67f024ec9daf4cdcc86fd4ecaa1593dad"
+  },
+  {
+    "scenario": "application-form",
+    "role": "out",
+    "viewport": "1440x960",
+    "file": "screenshots/final/out-V9FmjN/application-form-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "2b55fef20d71e223edcfbfc85643669fda9af40b7487bd0a629fee055451c5af"
+  },
+  {
+    "scenario": "authorized-retrieval",
+    "role": "member",
+    "viewport": "1440x960",
+    "file": "screenshots/final/member-JkTsiw/authorized-retrieval-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "ede52de9c2d93e74f7cd570aa62257991d9b74c48926bfafad9a83f23fe94147"
+  },
+  {
+    "scenario": "confirmed-publication",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "screenshots/final/recovery-C9edyx/confirmed-publication-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "7eaca8fa663a5dd38de22bb05524335a04766bd478d4ac02708b4c6d203fd02f"
+  },
+  {
+    "scenario": "creation-form",
+    "role": "owner",
+    "viewport": "390x844",
+    "file": "screenshots/final/recovery-C9edyx/creation-form-390.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "55efccfad4fd71ccc3ea6e9804920922a1671097d478fcfa79d848b9dccabb50"
+  },
+  {
+    "scenario": "creation-form",
+    "role": "owner",
+    "viewport": "800x1000",
+    "file": "screenshots/final/recovery-C9edyx/creation-form-800.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "5f42bfa229f6dd456b4eff29d0ecd8629a1f9b80208330a77ba12b039cdd3fa8"
+  },
+  {
+    "scenario": "creation-form",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "screenshots/final/recovery-C9edyx/creation-form-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "fc3c4a2a9700456c6bcd7a3deb3378ebe74eb879b0a76c2c002d0f176d4ca233"
+  },
+  {
+    "scenario": "creator-rejection",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "screenshots/final/owner-gQTcmC/creator-rejection-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "3244e61e12d95c643e7d1b6a6935439dbf7d060516ceac76cf3f60e9e850f6e2"
+  },
+  {
+    "scenario": "directory",
+    "role": "member",
+    "viewport": "360x800",
+    "file": "screenshots/final/member-JkTsiw/directory-360.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "d57133fc48f3c460d9c2b34b8fa9c8e7ad3b02f6d70f860647ac30e91f222002"
+  },
+  {
+    "scenario": "directory",
+    "role": "member",
+    "viewport": "390x844",
+    "file": "screenshots/final/member-JkTsiw/directory-390.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "8349d862cd080ad36bfb58d0c4457c2e25d168f3332bc503e61b18e89be75f20"
+  },
+  {
+    "scenario": "directory",
+    "role": "member",
+    "viewport": "768x1024",
+    "file": "screenshots/final/member-JkTsiw/directory-768.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "2b2020380304d7d63c09d75c84fa8919d858a7d16be0e4deea5b3d0fd23555a3"
+  },
+  {
+    "scenario": "directory",
+    "role": "member",
+    "viewport": "1024x900",
+    "file": "screenshots/final/member-JkTsiw/directory-1024.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "017c0e4e264718b48b0893fbca207b7af229e15bdfb6a9ef927a47d3462e7749"
+  },
+  {
+    "scenario": "directory",
+    "role": "member",
+    "viewport": "1440x960",
+    "file": "screenshots/final/member-JkTsiw/directory-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "2cddd36b756aedc1bcdb9cb193f9c5b982e25138275b31fd6cd293cec2717d1c"
+  },
+  {
+    "scenario": "directory",
+    "role": "member",
+    "viewport": "1920x1080",
+    "file": "screenshots/final/member-JkTsiw/directory-1920.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "fc59207d3db1216a37b56fd56820491c19378f6218b51876fd3cec5318e2d746"
+  },
+  {
+    "scenario": "directory-enlarged-keyboard",
+    "role": "member",
+    "viewport": "390x844",
+    "file": "screenshots/final/large-8JgyoT/directory-enlarged-keyboard-390.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "efd7a218e8c611bbd3f2f0204a550a51f53c13a605f5e238989f75fba503b106"
+  },
+  {
+    "scenario": "directory-filters",
+    "role": "member",
+    "viewport": "1440x960",
+    "file": "screenshots/final/member-JkTsiw/directory-filters-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "e399085444918ff417e8351ccb492691b0fd9b35fcfe5024d7c59ddaa4469e4f"
+  },
+  {
+    "scenario": "duplicate-prevention",
+    "role": "history",
+    "viewport": "1440x960",
+    "file": "screenshots/final/history-6f507P/duplicate-prevention-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "8cdf68308b7da3ca6cef26c185ea3c3467336e08b556128d83a6a9e0fe50d746"
+  },
+  {
+    "scenario": "editable-skills-and-roles",
+    "role": "owner",
+    "viewport": "390x844",
+    "file": "screenshots/final/entry-O1ddg4/editable-skills-and-roles-390.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "dfecea69c22b037fe1cc335d967783fc301f201525b11c89d1fae00a99aa653d"
+  },
+  {
+    "scenario": "editable-skills-and-roles",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "screenshots/final/entry-O1ddg4/editable-skills-and-roles-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "6ebf645c9cc78f2c96c9d011129db11ed98f8ae4afcb522aec63694aab0cfa8f"
+  },
+  {
+    "scenario": "manage-applicants",
+    "role": "owner",
+    "viewport": "390x844",
+    "file": "screenshots/final/owner-gQTcmC/manage-applicants-390.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "29668242adf2f17df366e9c58e4066221f10da86ff26ca07f0c51f47bbe04586"
+  },
+  {
+    "scenario": "manage-applicants",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "screenshots/final/owner-gQTcmC/manage-applicants-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "4a88d1322282366a3c602c4358fecaa35be63ee92ff2e191758fc9e64ada3393"
+  },
+  {
+    "scenario": "managed-category",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "screenshots/final/recovery-C9edyx/managed-category-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "df729e07bf1d6fcd01e1ac3e418363d94ee9d5792845752b89ea92a0d17551a7"
+  },
+  {
+    "scenario": "pending-application",
+    "role": "out",
+    "viewport": "1440x960",
+    "file": "screenshots/final/out-V9FmjN/pending-application-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "9ef97ba8fde42f194a0884b84bc01ec7300f87d94fc2f95ba3dfd52eba21dd49"
+  },
+  {
+    "scenario": "private-workspace",
+    "role": "member",
+    "viewport": "390x844",
+    "file": "screenshots/final/member-JkTsiw/private-workspace-390.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "8bd1662ed0669ed7b41f04c9c48abcb2ed5303f6d860b2bf790fab7f66a23e67"
+  },
+  {
+    "scenario": "private-workspace",
+    "role": "member",
+    "viewport": "1440x960",
+    "file": "screenshots/final/member-JkTsiw/private-workspace-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "f10655d9344d54f90f88c240717175686cbd2fa2e06cad8febba7f77ebd2f6a4"
+  },
+  {
+    "scenario": "project-detail",
+    "role": "owner",
+    "viewport": "390x844",
+    "file": "screenshots/final/owner-gQTcmC/project-detail-390.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "c4f9aa968a0e46cf4c86b7d9ccb00084d5d737a9fbf14cc76c64773d4036baff"
+  },
+  {
+    "scenario": "project-detail",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "screenshots/final/owner-gQTcmC/project-detail-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "941ec4386d6188da953cfbafc8815ce3e1c6450435f8dba683303b230aa96446"
+  },
+  {
+    "scenario": "protected-attachment",
+    "role": "member",
+    "viewport": "1440x960",
+    "file": "screenshots/final/member-JkTsiw/protected-attachment-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "f10655d9344d54f90f88c240717175686cbd2fa2e06cad8febba7f77ebd2f6a4"
+  },
+  {
+    "scenario": "publication-preview",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "screenshots/final/recovery-C9edyx/publication-preview-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "ed6a5418939679d7f312599ceb96d7d09e6d83da949552987e07af2a44095334"
+  },
+  {
+    "scenario": "rejected-history",
+    "role": "history",
+    "viewport": "1440x960",
+    "file": "screenshots/final/history-6f507P/rejected-history-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "c5efa423cb2d11dddfdce5fa64b15e7ecf2517f4d250b5c34f73e0ffb7863d46"
+  },
+  {
+    "scenario": "removed-member-denial",
+    "role": "member",
+    "viewport": "1440x960",
+    "file": "screenshots/final/removal-GYu0Ie/removed-member-denial-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "50c4fc16d2a1033245bdcf1e60cd2df74168a312c750f21318a44bb80560d17f"
+  },
+  {
+    "scenario": "required-validation",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "screenshots/final/recovery-C9edyx/required-validation-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "1a450bd13622dd083a2a787a70426da7ae211149a4b1b8c11496f3d9467c713f"
+  },
+  {
+    "scenario": "restored-project-draft",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "screenshots/final/recovery-C9edyx/restored-project-draft-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "95591d970b645551ac289f74bdd72c8ee8ee0f2b479220f65a585f70e277ebc7"
+  },
+  {
+    "scenario": "selected-project-file",
+    "role": "member",
+    "viewport": "1440x960",
+    "file": "screenshots/final/upload-8qB06t/selected-project-file-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "4713bd4a7bbea2ec7536a07a6e93a101a7145c819c4ee4de423884fd566c3765"
+  },
+  {
+    "scenario": "team-full",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "screenshots/final/states-yimzsV/team-full-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "067d4c99225283bc256751a1262a69c70d390feb3b36e7b9f878f945603872cd"
+  },
+  {
+    "scenario": "team-roster",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "screenshots/final/team-B58PZh/team-roster-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "5b3570515d2139309b27d13fcd7bf3aea3362e6e4d770bec03697f92d8c55703"
+  },
+  {
+    "scenario": "terminal-workspace",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "screenshots/final/states-yimzsV/terminal-workspace-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "83ab9738567f3115facf1cc2e0f7170802f9ca6bb50bd121bf65916bbfaa4b89"
+  },
+  {
+    "scenario": "unconfirmed-publication",
+    "role": "owner",
+    "viewport": "1440x960",
+    "file": "screenshots/final/recovery-C9edyx/unconfirmed-publication-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "5ed370e8a95c41e6c1356c64240ac3a7f716680368171bceb1fba1ff915993da"
+  },
+  {
+    "scenario": "withdrawn-history",
+    "role": "history",
+    "viewport": "1440x960",
+    "file": "screenshots/final/history-6f507P/withdrawn-history-1440.png",
+    "buildSha256": "9b767337e8519816524d68cc0cf8a1e23de499aa4b731e7c2fbf0a4d8da4db21",
+    "comparison": "Current owner-review build",
+    "sha256": "e3d1e6895c6f716b5855c619b958ef95e19f2adbdf14a6e47237edc06ce63550"
+  }
+]

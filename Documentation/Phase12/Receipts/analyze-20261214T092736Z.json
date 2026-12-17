@@ -1,0 +1,14 @@
+{
+  "command": [
+    "flutter",
+    "analyze",
+    "--no-pub"
+  ],
+  "start_utc": "20261214T092736Z",
+  "exit": 1,
+  "observations": [
+    "  error \u2022 The named parameter 'repository' is required, but there's no corresponding argument. Try adding the required argument \u2022 lib/features/mentorship.dart:575:49 \u2022 missing_required_argument",
+    "   info \u2022 Statements in an if should be enclosed in a block. Try wrapping the statement in a block \u2022 lib/features/mentorship.dart:838:9 \u2022 curly_braces_in_flow_control_structures",
+    "2 issues found. (ran in 13.3s)"
+  ]
+}

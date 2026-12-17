@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "cms-alumni",
+    "12b-after"
+  ],
+  "start_utc": "20261215T083456Z",
+  "exit": 0,
+  "observations": [
+    "Captured alumni-registration"
+  ],
+  "finish_utc": "20261215T083516Z"
+}

@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../backend/academic_catalog.dart';
 import '../design/journal_tokens.dart';
-import 'academic_selectors.dart';
+import 'registration_options.dart';
 
 String? generatedCms(
   CatalogItem? session,
@@ -19,7 +19,7 @@ String? generatedCms(
 }
 
 /// Both roles pick the degree once. The admission cohort is independent of term.
-class CmsRegistration extends StatelessWidget {
+class CmsRegistration extends StatefulWidget {
   const CmsRegistration({
     super.key,
     required this.selection,
@@ -42,99 +42,212 @@ class CmsRegistration extends StatelessWidget {
   final bool student, historical, enabled;
   final CatalogRepository? repository;
   @override
-  Widget build(BuildContext context) {
-    final catalog = repository ?? RegistrationCatalog(historical: historical);
-    Widget pick(
-      CatalogKind kind,
-      CatalogItem? selected, {
-      CatalogId? parent,
-      bool ready = true,
-    }) => CatalogPicker(
-      key: ValueKey(kind.label),
+  State<CmsRegistration> createState() => _CmsRegistrationState();
+}
+
+class _CmsRegistrationState extends State<CmsRegistration> {
+  late RegistrationOptions catalog;
+  final numberFocus = FocusNode();
+  bool numberFocused = false;
+  @override
+  void dispose() {
+    numberFocus.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    resetCatalog();
+  }
+
+  void resetCatalog() {
+    catalog = RegistrationOptions(
+      widget.repository ?? RegistrationCatalog(historical: widget.historical),
+    );
+  }
+
+  @override
+  void didUpdateWidget(CmsRegistration oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.repository != widget.repository ||
+        oldWidget.historical != widget.historical ||
+        oldWidget.student != widget.student) {
+      resetCatalog();
+    }
+  }
+
+  Widget pick(CatalogKind kind, CatalogItem? selected, {CatalogId? parent}) {
+    final scope = catalog;
+    return RegistrationCatalogField(
+      key: ValueKey((scope, kind, parent)),
       kind: kind,
       selected: selected,
-      parent: parent,
-      repository: catalog,
-      allowHistorical: historical,
-      enabled: enabled && ready,
-      onChanged: (v) {
+      allowHistorical: widget.historical,
+      enabled:
+          widget.enabled && (kind != CatalogKind.semester || parent != null),
+      load: () => scope.load(kind, parent),
+      onChanged: (item) {
+        if (!mounted || scope != catalog) return;
         if (kind == CatalogKind.session) {
-          onSession(v);
+          widget.onSession(item);
+        } else if (kind == CatalogKind.program) {
+          if (item.id == widget.selection.program?.id) return;
+          final department = scope.departmentsById[item.parent];
+          if (department != null) {
+            widget.onSelection(
+              widget.selection.choose(department).choose(item),
+            );
+          }
         } else {
-          onSelection(selection.choose(v));
+          widget.onSelection(widget.selection.choose(item));
         }
       },
     );
-    final program = pick(
-      CatalogKind.program,
-      selection.program,
-      parent: selection.department?.id,
-      ready: selection.department != null,
-    );
-    final cohort = pick(CatalogKind.session, session);
-    final preview = generatedCms(session, selection.program, number.text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selection = widget.selection;
+    final prefix = [
+      widget.session?.code ?? 'Session',
+      selection.program?.cmsCode ?? 'Program',
+      '',
+    ].join('-');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        pick(CatalogKind.department, selection.department),
         LayoutBuilder(
           builder: (context, box) {
-            final sideBySide =
-                box.maxWidth >= 500 &&
+            final paired =
+                box.maxWidth >= 480 &&
                 MediaQuery.textScalerOf(context).scale(16) <= 21;
-            final width = sideBySide
+            final width = paired
                 ? (box.maxWidth - JournalTokens.inset) / 2
                 : box.maxWidth;
             return Wrap(
               spacing: JournalTokens.inset,
               children: [
-                SizedBox(width: width, child: program),
-                SizedBox(width: width, child: cohort),
+                SizedBox(
+                  width: width,
+                  child: pick(CatalogKind.session, widget.session),
+                ),
+                SizedBox(
+                  width: width,
+                  child: pick(CatalogKind.program, selection.program),
+                ),
               ],
             );
           },
         ),
-        TextFormField(
-          key: const ValueKey('Registration number'),
-          controller: number,
-          enabled: enabled,
-          keyboardType: TextInputType.number,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          inputFormatters: [
-            TextInputFormatter.withFunction(
-              (old, next) => RegExp(r'[^0-9]').hasMatch(next.text) ? old : next,
-            ),
-          ],
-          decoration: const InputDecoration(
-            labelText: 'Four-digit registration number',
-            helperText: 'Keep any leading zeros.',
+        if (selection.department != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text('Department · ${selection.department!.name}'),
           ),
-          validator: (v) => RegExp(r'^[0-9]{4}$').hasMatch(v ?? '')
+        FormField<String>(
+          key: const ValueKey('CMS ID'),
+          initialValue: widget.number.text,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          validator: (_) => RegExp(r'^[0-9]{4}$').hasMatch(widget.number.text)
               ? null
               : 'Enter exactly four digits (0–9).',
-          onChanged: onNumber,
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: JournalTokens.inset),
-          child: Semantics(
-            liveRegion: true,
-            child: InputDecorator(
-              key: const ValueKey('CMS ID'),
-              decoration: const InputDecoration(labelText: 'Generated CMS ID'),
-              child: Text(
-                preview ??
-                    'Select a cohort and program, then enter four digits.',
+          builder: (field) => Focus(
+            canRequestFocus: false,
+            onFocusChange: (v) => setState(() => numberFocused = v),
+            child: GestureDetector(
+              excludeFromSemantics: true,
+              behavior: HitTestBehavior.translucent,
+              onTap: widget.enabled ? numberFocus.requestFocus : null,
+              child: InputDecorator(
+                isFocused: numberFocused,
+                decoration: InputDecoration(
+                  labelText: 'CMS ID',
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
+                  enabled: widget.enabled,
+                  errorText: field.errorText,
+                  helperText:
+                      'Enter the final four digits, including leading zeros.',
+                  helperMaxLines: 3,
+                  errorMaxLines: 2,
+                ),
+                child: LayoutBuilder(
+                  builder: (context, bounds) {
+                    final style = Theme.of(context).textTheme.bodyLarge!;
+                    final scaler = MediaQuery.textScalerOf(context);
+                    final measure = TextPainter(
+                      text: TextSpan(text: prefix, style: style),
+                      textDirection: Directionality.of(context),
+                      textScaler: scaler,
+                    )..layout();
+                    final stacked =
+                        measure.width + scaler.scale(78) > bounds.maxWidth;
+                    measure.dispose();
+                    final fixed = Semantics(
+                      label: 'Read-only CMS prefix: $prefix',
+                      excludeSemantics: true,
+                      child: Text(prefix, style: style),
+                    );
+                    final input = Semantics(
+                      label: 'CMS ID, four-digit registration number',
+                      child: TextField(
+                        key: const ValueKey('Registration number'),
+                        focusNode: numberFocus,
+                        controller: widget.number,
+                        enabled: widget.enabled,
+                        style: style,
+                        keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.next,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        decoration: const InputDecoration(
+                          hintText: '0000',
+                          isCollapsed: true,
+                          filled: false,
+                          contentPadding: EdgeInsets.zero,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          disabledBorder: InputBorder.none,
+                        ),
+                        inputFormatters: [
+                          TextInputFormatter.withFunction(
+                            (old, next) =>
+                                RegExp(r'^[0-9]{0,4}$').hasMatch(next.text)
+                                ? next
+                                : old,
+                          ),
+                        ],
+                        onChanged: (v) {
+                          field.didChange(v);
+                          widget.onNumber(v);
+                        },
+                      ),
+                    );
+                    return Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        fixed,
+                        SizedBox(
+                          width: stacked ? bounds.maxWidth : scaler.scale(76),
+                          child: input,
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
           ),
         ),
-        if (student)
+        if (widget.student) ...[
+          const SizedBox(height: JournalTokens.inset),
           pick(
             CatalogKind.semester,
             selection.semester,
             parent: selection.program?.id,
-            ready: selection.program != null,
           ),
+        ],
       ],
     );
   }

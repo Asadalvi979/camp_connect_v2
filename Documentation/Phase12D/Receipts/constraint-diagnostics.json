@@ -1,0 +1,61 @@
+{
+  "source": "Named local Auth logs. Only timestamp and allowlisted diagnostic tokens exported.",
+  "observations": [
+    {
+      "time_utc": "2026-12-16T09:43:12.903Z",
+      "service": "Auth",
+      "diagnostic": "duplicate key",
+      "constraint": "cms_one_owner",
+      "sqlstate": "23505",
+      "signup_path": true
+    },
+    {
+      "time_utc": "2026-12-16T09:43:13.895Z",
+      "service": "Auth",
+      "diagnostic": "duplicate key",
+      "constraint": "cms_one_owner",
+      "sqlstate": "23505",
+      "signup_path": true
+    },
+    {
+      "time_utc": "2026-12-16T09:45:31.263Z",
+      "service": "Auth",
+      "diagnostic": "duplicate key",
+      "constraint": "cms_one_owner",
+      "sqlstate": "23505",
+      "signup_path": true
+    },
+    {
+      "time_utc": "2026-12-16T09:47:58.192Z",
+      "service": "Auth",
+      "diagnostic": "duplicate key",
+      "constraint": "cms_one_owner",
+      "sqlstate": "23505",
+      "signup_path": true
+    },
+    {
+      "time_utc": "2026-12-16T09:48:32.310Z",
+      "service": "Auth",
+      "diagnostic": "duplicate key",
+      "constraint": "cms_one_owner",
+      "sqlstate": "23505",
+      "signup_path": true
+    },
+    {
+      "time_utc": "2026-12-16T09:54:35.748Z",
+      "service": "Auth",
+      "diagnostic": "duplicate key",
+      "constraint": "cms_one_owner",
+      "sqlstate": "23505",
+      "signup_path": true
+    },
+    {
+      "time_utc": "2026-12-16T09:55:46.534Z",
+      "service": "Auth",
+      "diagnostic": "duplicate key",
+      "constraint": "cms_one_owner",
+      "sqlstate": "23505",
+      "signup_path": true
+    }
+  ]
+}

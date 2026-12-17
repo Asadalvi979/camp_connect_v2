@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "registration-duplicate",
+    "12b1-after"
+  ],
+  "start": "2026-12-15T13:18:13.914632+00:00",
+  "finish": "2026-12-15T13:19:14.576856+00:00",
+  "exit": 1,
+  "observations": [
+    "Capture failed undefined TimeoutError",
+    "FAILED browser location browser",
+    "FAILED checkpoint labels Alumni | Join your campus"
+  ]
+}

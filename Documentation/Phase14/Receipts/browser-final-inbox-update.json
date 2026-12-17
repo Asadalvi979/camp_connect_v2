@@ -1,0 +1,16 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14-inbox-update"
+  ],
+  "started": "2026-12-17T03:47:51.064003+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED rendered inbox 1440",
+    "PASSED rendered inbox 390",
+    "PASSED rendered live-conversation-list-update 390",
+    "PASSED incoming inbox preview 6611 ms"
+  ]
+}

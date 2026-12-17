@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "supabase/tests/demo.test.mjs"
+  ],
+  "start_utc": "20261214T094739Z",
+  "exit": 0,
+  "observations": [
+    "# tests 1",
+    "# pass 1",
+    "# fail 0"
+  ],
+  "finish_utc": "20261214T094803Z"
+}

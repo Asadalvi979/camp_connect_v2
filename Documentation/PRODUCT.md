@@ -31,3 +31,21 @@ S07 combines General Campus, eligible joined groups and addressed notices. My co
 Active Students and Alumni can publish confirmed academic documents with a department, degree program, semester, course offering and resource category. The form requires a title, description, file and permission to share. Academic year is optional. A report opens a case and preserves visibility. Owner deletion and an Admin restriction or removal stop new deliveries. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)
 
 For owner review, Phase 11 interprets the SRS academic resource ceiling as decimal 10 MB, exactly 10,000,000 bytes inclusive across client, trusted validator and bucket.
+
+## Phase 12 mentorship
+
+Active Students request guidance from available Active Alumni using a managed category, subject, purpose and expected guidance. Both participants retain terminal history. Alumni can pause intake and select guidance topics. Acceptance enables communication subject to blocks and current account access.
+
+## Phase 12B · 15 December 2026
+
+The owner approved a maximum of three simultaneous Pending mentorship requests per Student and a 72-hour rejection cooldown for the same Student and Alumni. Subject, purpose and guidance retain the 200/2,000/2,000 bounds. [Decision and examples](Phase12B/Mentorship_Policy.md)
+
+## Phase 13 project collaboration
+
+Active Students and Alumni can publish a project, discover teams, apply for an advertised role, review their applications and collaborate in their current teams. F04 requires a managed project category, title, description, expected outcome, skills, roles, total team size and difficulty. F09 requires a preferred advertised role, skills, experience and motivation. Project deadlines, duration, supporting links and application portfolio links are optional. The creator occupies the first seat.
+
+[Project acceptance matrix](Phase13/Project_Acceptance.md) · [Completion report](CampConnect_Phase_13_Completion_Report.md)
+
+## Phase 14 · Private messaging
+
+Active Students and Alumni can request a conversation with one introduction, review requests and message a previously accepted contact. Either party can block new contact and keep authorized history. The inbox and chat distinguish a committed send, a fetched message and an explicit read. Direct-message attachments have their own approved formats and limits. [Messaging contract](Phase14/Messaging_Acceptance.md) · [Files](Phase14/Message_File_Acceptance.md)

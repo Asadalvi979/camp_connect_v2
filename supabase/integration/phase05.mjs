@@ -1,3 +1,4 @@
+import {seedSyntheticCatalog} from './synthetic-catalog.mjs';
 import assert from 'node:assert/strict';
 import {randomUUID,createHash} from 'node:crypto';
 import postgres from 'postgres';
@@ -24,13 +25,14 @@ async function actor(){
 let stage='setup';
 const pass=s=>console.log('PASSED',s);
 try{
+  await seedSyntheticCatalog((q,v)=>sql.unsafe(q,v));
   const a=await actor(), b=await actor();
   const group='phase05-'+randomUUID();
   await sql`insert into public.campus_records(collection,id,data) values('communities',${group},${sql.json({status:'Active',name:'Synthetic society'})})`;
   await sql`insert into campus_private.community_scopes(id,audience,privacy,active) values(${group},'Campus','General',true)`;
   await sql`insert into campus_private.community_memberships(community_id,uid,state) values(${group},${a.id},'Joined')`;
   const edge=(who,name,data)=>api('/functions/v1/campus',cfg.PUBLISHABLE_KEY,who.token,{action:name,data});
-  const project={title:'Study planner',description:'Make an accessible exam timetable',roles:'Mobile engineer',skills:'Flutter',capacity:4,status:'Open'};
+  const project={title:'Study planner',description:'Make an accessible exam timetable',roles:'Mobile engineer',skills:'Flutter',capacity:4,difficulty:'Beginner',outcome:'A usable timetable',categoryId:'08000000-0000-4000-8000-000000000051'};
   const post={communityId:group,title:'Study group',content:'Join our Wednesday revision session.'};
   const envelope=(kind,payload)=>({kind,payload,operation:randomUUID(),owner:a.id,epoch:0});
   for(const [kind,payload] of [['project',project],['post',post]]){
@@ -42,6 +44,7 @@ try{
       env.payload={...payload,photoPaths:[key]};
       const upload=await fetch(new URL('/storage/v1/object/community-post-photos/'+key,cfg.API_URL),{
         method:'POST',redirect:'error',headers:{apikey:cfg.PUBLISHABLE_KEY,authorization:'Bearer '+a.token,'content-type':'image/png'},body:png});
+      if(!upload.ok) console.error('FAILED synthetic photo upload HTTP',upload.status);
       assert.ok(upload.ok,stage);pass(stage);
     }
     const call=async(name,body=env)=>{

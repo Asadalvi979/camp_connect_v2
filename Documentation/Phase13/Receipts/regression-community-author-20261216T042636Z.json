@@ -1,0 +1,16 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "community-author",
+    "campconnect-p03-1f1072a8dce4be98"
+  ],
+  "started_utc": "2026-12-16T04:26:36.983076+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED author comment edit and removal read back through REST",
+    "PASSED author post edit, exact receipt, replay and persisted content",
+    "PASSED separate published photo remains byte-identical for the same joined peer",
+    "PASSED authors edit and remove their own comment and post; removed photos lose access"
+  ]
+}

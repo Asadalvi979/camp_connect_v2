@@ -1,0 +1,16 @@
+{
+  "command": [
+    "flutter",
+    "build",
+    "linux",
+    "--debug",
+    "--no-pub",
+    "--dart-define-from-file=.phase03/campconnect-p03-3bc388814164176a/test.json"
+  ],
+  "start_utc": "20261214T124917Z",
+  "exit": 0,
+  "observations": [
+    "\u2713 Built build/linux/x64/debug/bundle/camp_connect_v2"
+  ],
+  "finish_utc": "20261214T124928Z"
+}

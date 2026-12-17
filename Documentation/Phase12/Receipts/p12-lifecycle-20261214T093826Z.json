@@ -1,0 +1,19 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-lifecycle"
+  ],
+  "start_utc": "20261214T093826Z",
+  "exit": 1,
+  "observations": [
+    "Captured alumni-home",
+    "Captured alumni-settings",
+    "Captured incoming-requests",
+    "Captured active-mentorship",
+    "FAILED browser checkpoint capture ended-history Error",
+    "Capture failed undefined Error"
+  ],
+  "finish_utc": "20261214T093912Z"
+}

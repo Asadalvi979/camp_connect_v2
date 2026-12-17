@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "--test",
+    "supabase/integration/architecture-gates.mjs"
+  ],
+  "start_utc": "20261214T094308Z",
+  "exit": 0,
+  "observations": [
+    "# tests 2",
+    "# pass 2",
+    "# fail 0"
+  ],
+  "finish_utc": "20261214T094314Z"
+}

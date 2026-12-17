@@ -1,0 +1,16 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-revoked"
+  ],
+  "start_utc": "20261214T140828Z",
+  "exit": 1,
+  "observations": [
+    "FAILED browser checkpoint open Refresh details TimeoutError locator.waitFor: Timeout 45000ms exceeded.",
+    "FAILED runner location phase12_ui.cjs:273",
+    "Capture failed undefined TimeoutError"
+  ],
+  "finish_utc": "20261214T140924Z"
+}

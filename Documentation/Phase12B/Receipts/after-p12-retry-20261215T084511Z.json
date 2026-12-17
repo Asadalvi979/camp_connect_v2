@@ -1,0 +1,16 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-retry",
+    "12b-after"
+  ],
+  "start_utc": "20261215T084511Z",
+  "exit": 0,
+  "observations": [
+    "Captured temporary-directory-failure",
+    "Captured recovered-directory"
+  ],
+  "finish_utc": "20261215T084528Z"
+}

@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-0b85af295f6459f3",
+    "registration-duplicate",
+    "12c"
+  ],
+  "started_utc": "2026-12-16T09:03:53.425085+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED registration UI displayed non-identifying feedback after signup HTTP 500 ; see the protected 409 and ownership check for integrity evidence",
+    "PASSED public catalog HTTP responses session 200, department 200, program 200, program 200, program 200, semester 200"
+  ]
+}

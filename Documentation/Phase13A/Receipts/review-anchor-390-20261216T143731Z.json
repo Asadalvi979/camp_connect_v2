@@ -1,0 +1,20 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-661d1fc1afe26e24",
+    "anchor-390",
+    "13a-registration"
+  ],
+  "started_utc": "2026-12-16T14:37:31.115931+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED anchor session field {\"x\":20,\"y\":320.7200012207031,\"width\":350,\"height\":48} menu {\"x\":20,\"y\":370.7200012207031,\"width\":350,\"height\":155.99996948242188}",
+    "PASSED anchor session field {\"x\":20,\"y\":320.7200012207031,\"width\":350,\"height\":48} menu {\"x\":20,\"y\":370.7200012207031,\"width\":350,\"height\":155.99996948242188}",
+    "PASSED anchor session field {\"x\":20,\"y\":320.7200012207031,\"width\":350,\"height\":48} menu {\"x\":20,\"y\":370.7200012207031,\"width\":350,\"height\":155.99996948242188}",
+    "PASSED anchor program field {\"x\":20,\"y\":404.7200012207031,\"width\":350,\"height\":48} menu {\"x\":20,\"y\":454.7200012207031,\"width\":350,\"height\":159.99996948242188}",
+    "PASSED anchor semester field {\"x\":20,\"y\":424.7200012207031,\"width\":350,\"height\":48} menu {\"x\":20,\"y\":474.7200012207031,\"width\":350,\"height\":259.9999694824219}",
+    "PASSED anchor session field {\"x\":20,\"y\":140.72000122070312,\"width\":350,\"height\":48} menu {\"x\":20,\"y\":190.72000122070312,\"width\":350,\"height\":156}",
+    "PASSED one-interaction selection, prefix, leading zeros, dismissal and warm catalog"
+  ]
+}

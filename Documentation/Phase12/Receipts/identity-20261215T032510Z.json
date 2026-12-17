@@ -1,0 +1,22 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "identity",
+    "campconnect-p03-3bc388814164176a"
+  ],
+  "start_utc": "20261215T032510Z",
+  "exit": 0,
+  "observations": [
+    "PASSED immediate resend cooldown and short-password denial",
+    "PASSED real Auth registration, held CMS claim, synthetic consent and confirmed mailbox",
+    "PASSED public role, domain, consent, field and operator boundaries",
+    "PASSED concurrent normalized CMS reservation and idempotent owner retry",
+    "PASSED assigned alumni review, pending isolation, restricted fields, versioned resubmission and approval",
+    "PASSED audited reservation release and preserved ownership history",
+    "PASSED preexisting member token loses Edge, REST, Storage and new Realtime access",
+    "PASSED suspended claim requires a documented fraud review and self-edits cannot confer Alumni privileges",
+    "PASSED operator suspension defeats previous Admin session and private discussions stay participant-only"
+  ],
+  "finish_utc": "20261215T032644Z"
+}

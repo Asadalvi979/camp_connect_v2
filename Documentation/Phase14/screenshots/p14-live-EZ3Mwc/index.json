@@ -1,0 +1,38 @@
+[
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      1440,
+      900
+    ],
+    "file": "inbox-1440.png",
+    "sha256": "8a07c9e20678a2614163aa866089514ba31e98adb2a2ae5a48b7c56051efc76e",
+    "webSha256": "00dde0edb57dde67aa7ccb31d318cdc0d0fb57d3856dd6aa3ff3de25e6c206ec",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "inbox-390.png",
+    "sha256": "486925d06707f5f77bb162b0a97889679406b0ac480e8c403541ef6874dc733c",
+    "webSha256": "00dde0edb57dde67aa7ccb31d318cdc0d0fb57d3856dd6aa3ff3de25e6c206ec",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "private-conversation",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "private-conversation-390.png",
+    "sha256": "e6a51bd90ceb4d6cc4ce12fe7fbf964f843dee4153f7d350645371635f62fc3f",
+    "webSha256": "00dde0edb57dde67aa7ccb31d318cdc0d0fb57d3856dd6aa3ff3de25e6c206ec",
+    "assertion": "Production entry exposed the expected private-conversation control or content after the live operation."
+  }
+]

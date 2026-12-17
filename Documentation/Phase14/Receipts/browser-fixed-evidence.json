@@ -1,0 +1,16 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-c967016c8592db46",
+    "p14-evidence"
+  ],
+  "started": "2026-12-17T03:54:28.723105+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED rendered inbox 1440",
+    "PASSED rendered inbox 390",
+    "PASSED rendered revoked-open-session 390",
+    "PASSED previously authorized in-flight response excluded after session revocation"
+  ]
+}

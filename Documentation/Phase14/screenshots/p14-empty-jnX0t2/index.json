@@ -1,0 +1,26 @@
+[
+  {
+    "scenario": "empty-inbox",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "empty-inbox-390.png",
+    "sha256": "7ddbe175883b3850a5e95c918a5f4690b72867420ddf26b99ee052e0d8a13949",
+    "webSha256": "c0334126bcabd47207745f7b696d6ac182dcbdf57fc4a7bbbb453c9f2eb996d4",
+    "assertion": "Production entry exposed the expected empty-inbox control or content after the live operation."
+  },
+  {
+    "scenario": "choose-recipient",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "choose-recipient-390.png",
+    "sha256": "96f56a0bc105c68594b32f031b311aff0d08aa900e415b20bc250a3279bc5d6a",
+    "webSha256": "c0334126bcabd47207745f7b696d6ac182dcbdf57fc4a7bbbb453c9f2eb996d4",
+    "assertion": "Production entry exposed the expected choose-recipient control or content after the live operation."
+  }
+]

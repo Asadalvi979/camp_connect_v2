@@ -1,0 +1,16 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-policy",
+    "12b-after"
+  ],
+  "start_utc": "20261215T083311Z",
+  "exit": 0,
+  "observations": [
+    "Captured pendingLimit",
+    "Captured cooldown"
+  ],
+  "finish_utc": "20261215T083352Z"
+}

@@ -1,0 +1,30 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "drafts",
+    "campconnect-p03-3bc388814164176a"
+  ],
+  "start_utc": "20261215T032644Z",
+  "exit": 0,
+  "observations": [
+    "PASSED project first receipt lookup",
+    "PASSED project concurrent submission and lost acknowledgement",
+    "PASSED project reconciliation after ignored response",
+    "PASSED project rejects changed payload and stale epoch",
+    "PASSED receipt rows denied through member REST",
+    "PASSED another owner cannot reuse or inspect an operation",
+    "PASSED removed project receipt denied",
+    "PASSED managed photo upload and receipt permission",
+    "PASSED post first receipt lookup",
+    "PASSED post concurrent submission and lost acknowledgement",
+    "PASSED post reconciliation after ignored response",
+    "PASSED post rejects changed payload and stale epoch",
+    "PASSED department changed before replay",
+    "PASSED membership revoked before replay",
+    "PASSED invalid project retains no server receipt",
+    "PASSED Suspended blocks queued submission",
+    "PASSED Deactivated blocks queued submission"
+  ],
+  "finish_utc": "20261215T032754Z"
+}

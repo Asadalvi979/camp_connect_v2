@@ -1,3 +1,4 @@
+import {projectForm,applicationForm} from './project-fixture.mjs';
 import test from 'node:test';
 import { assert, db, denied, ok, sql, suffix, Timestamp, user } from './database.mjs';
 
@@ -62,46 +63,13 @@ test('home', async () => {
     });
   }
   await ok('setCommunityMembership',viewer,{communityId,join:true});
-  await db.doc(`conversations/${prefix}-request`).set({
-    participants: [viewer.uid, mentor.uid],
-    recipientId: viewer.uid,
-    requesterId: mentor.uid,
-    status: 'Pending',
-    names: { [mentor.uid]: 'Mentor' },
-    updatedAt: now,
-  });
-  await db.doc(`conversations/${prefix}-blocked`).set({
-    participants: [viewer.uid, outsider.uid],
-    recipientId: viewer.uid,
-    requesterId: outsider.uid,
-    status: 'Pending',
-    names: { [outsider.uid]: 'BLOCKED_NAME' },
-    blockedBy: { [viewer.uid]: true },
-    updatedAt: now,
-  });
-  await db.doc(`projects/${prefix}-project`).set({
-    title: 'My team project',
-    visibility: 'Published',
-    status: 'Open',
-    members: [viewer.uid],
-    ownerId: viewer.uid,
-    updatedAt: now,
-  });
-  await db.doc(`projects/${prefix}-private`).set({
-    title: 'PRIVATE_PROJECT',
-    visibility: 'Published',
-    status: 'Open',
-    members: [outsider.uid],
-    updatedAt: now,
-  });
-  await db.doc(`projectApplications/${prefix}`).set({
-    projectId: `${prefix}-project`,
-    projectTitle: 'My team project',
-    ownerId: viewer.uid,
-    applicantId: outsider.uid,
-    status: 'Pending',
-    updatedAt: now,
-  });
+  // FR-057/062 Home uses the relational pair and block state.
+  await ok('openConversation',mentor,{peerId:viewer.uid,intro:'Discuss campus resources.'});
+  const blockedChat=await ok('openConversation',outsider,{peerId:viewer.uid,intro:'Connect at campus.'});
+  await ok('setConversationBlock',viewer,{id:blockedChat.id,blocked:true});
+  await ok('saveProject',viewer,projectForm(prefix+'-project',{title:'My team project'}));
+  await ok('saveProject',outsider,projectForm(prefix+'-private',{title:'PRIVATE_PROJECT'}));
+  await ok('applyToProject',outsider,applicationForm(prefix+'-project'));
   for (const [name, status] of [['saved', 'Published'], ['removed', 'Removed']]) {
     await db.doc(`resources/${prefix}-${name}`).set({
       title: name === 'saved' ? 'Saved study guide' : 'REMOVED_RESOURCE',
@@ -111,14 +79,8 @@ test('home', async () => {
     });
     await db.doc(`accounts/${viewer.uid}/savedResources/${prefix}-${name}`).set({ createdAt: now });
   }
-  await db.doc(`projects/${prefix}-finished`).set({
-    title: 'FINISHED_PROJECT',
-    visibility: 'Published',
-    status: 'Completed',
-    members: [viewer.uid],
-    ownerId: viewer.uid,
-    updatedAt: now,
-  });
+  await ok('saveProject',viewer,projectForm(prefix+'-finished',{title:'FINISHED_PROJECT'}));
+  await ok('projectLifecycle',viewer,{id:prefix+'-finished',action:'complete',revision:1});
   const home = await ok('getHomeOverview', viewer, { uid: outsider.uid });
   assert.deepEqual(home.unavailable, []);
   assert.equal(home.sessions.length, 2);

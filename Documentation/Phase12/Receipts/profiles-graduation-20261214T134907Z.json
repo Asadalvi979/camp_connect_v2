@@ -1,0 +1,15 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "profiles-graduation",
+    "campconnect-p03-3bc388814164176a"
+  ],
+  "start_utc": "20261214T134907Z",
+  "exit": 0,
+  "observations": [
+    "PASSED new Alumni session reads its own profile and retains one original canonical claim",
+    "PASSED Graduation review, dual mailbox verification, preserved claim and revoked prior session"
+  ],
+  "finish_utc": "20261214T134914Z"
+}

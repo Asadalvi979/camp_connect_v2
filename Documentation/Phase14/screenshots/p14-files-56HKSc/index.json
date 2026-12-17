@@ -1,0 +1,50 @@
+[
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      1440,
+      900
+    ],
+    "file": "inbox-1440.png",
+    "sha256": "bb72469cae8fdd7f5aa5c0bbcd0366041ef52905255a0ada643ddaa8e5a5d6ad",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "inbox",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "inbox-390.png",
+    "sha256": "5107bae13ab9ac0d2bf04f7b048f2fc907ca4dd15eb217671e883a59acca5a60",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected inbox control or content after the live operation."
+  },
+  {
+    "scenario": "invalid-attachment",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "invalid-attachment-390.png",
+    "sha256": "0a2431f64ab8e9871781df960af551a6c1d366573411dbc9aeeb91a18102d281",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected invalid-attachment control or content after the live operation."
+  },
+  {
+    "scenario": "selected-attachment",
+    "role": "Student",
+    "viewport": [
+      390,
+      844
+    ],
+    "file": "selected-attachment-390.png",
+    "sha256": "7bf873a2e822703756f9594158431d41b095effc8318f7d355229a7b4ca53008",
+    "webSha256": "c0e12956c9aa98f9650c2435122c7b50a0631729c5d087688406b64a59ffdcc3",
+    "assertion": "Production entry exposed the expected selected-attachment control or content after the live operation."
+  }
+]

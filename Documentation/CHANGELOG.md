@@ -1,5 +1,9 @@
 # Project documentation changelog
 
+## Phase 13 acceptance and Phase 14 authorization · 16 December 2026
+
+The owner approved local acceptance of Phase 13 and 13A and authorized Phase 14 private messaging. Main-roadmap acceptance stands at **14/20 (70%)**. Phase 17 refinements and existing release blockers remain open. [Owner checkpoint](Phase13/Final_Acceptance.md)
+
 ## 12 December 2026 · Phase 06B
 
 Integrated Academic Journal into the production member shell, Home, project page and community editor. Production post cards and ordered image galleries use existing content and actions. No database migration, dependency or authentication change. [Implementation report](CampConnect_Phase_06B_Completion_Report.md)
@@ -71,3 +75,45 @@ Added current-session hybrid feed and discovery projections, cursor windows, the
 ## Phase 11 · Managed academic resources
 
 Added managed academic file staging, content validation, protected delivery, relational resource revisions, private reconciliation and publication receipts. Added the F05 editor, S18–S21 library workflows, SQLite v3 resource drafts, per-device file inventory and resource moderation. Historical migrations through 202612130005 are preserved. [Phase 11 report](CampConnect_Phase_11_Completion_Report.md)
+
+## Phase 11D · Authenticated PDF preview
+
+Added authorized single-range GET delivery for immutable academic PDFs and a credential-free viewer message port in Flutter Web. Preserved the whole-file download interface, the decimal file limit and the 23 migrations. Added deterministic parser/bridge tests, gateway access checks and browser evidence. [Range contract](Phase11/Range_Delivery.md)
+
+## Phase 12 mentorship
+
+Phase 12 adds relational Student–Alumni mentorship, managed F08 requests, account-owned recovery, six-state lifecycle, directory filters, availability, notifications, Home summaries and durable communication authorization. The owner accepted the local Phase 11D academic-file evidence. The deployment gates remain open.
+
+Phase 12A added a shared “View my request” or “View mentorship” action to the directory and Alumni profile. The trusted projection reads the current Student's pair. The owner review now distinguishes committed lifecycle results from browser capture outcomes. [Final local acceptance](Phase12/Final_Acceptance.md)
+
+Phase 12A adds live-session enforcement for private mentorship reads, participant-specific pending and active actions, and acceptance evidence for receipt and Realtime recovery. [Phase 12A evidence](Phase12/Final_Acceptance.md)
+
+## Phase 12B · 15 December 2026
+
+Refined S01–S05 and S09/S10/S15–S17. Adopted the owner-approved FR-098 defaults and preserved all 25 migrations. [Policy amendment](Phase12B/Mentorship_Policy.md) · [Verification](Phase12B/Verification.md)
+
+## Phase 12B.1 · 15 December 2026
+
+Replaced the photograph-based authentication layout with a centered crest and form. Registration now loads compact menus through the existing pre-authentication projections, derives the department and combines the CMS prefix with its four-digit suffix. Signup feedback distinguishes a server response from a transport failure. [Visual review](Phase12B/Owner_Correction/Visual_Review.md)
+
+## Phase 13 project collaboration
+
+Added the relational project collaboration domain and historical disposition, managed-category discovery, F04/F09, transactional capacity and decisions, private discussion and attachment retrieval. SQLite v5 extends resumable submissions. Public listings now feed Home, profile projects and campus search. The approved private discussion limits are one PDF/JPEG/PNG of at most 5,000,000 bytes per message.
+
+[Project acceptance matrix](Phase13/Project_Acceptance.md) · [Completion report](CampConnect_Phase_13_Completion_Report.md)
+
+## Phase 12C registration dropdowns
+
+The admission-session, degree-program and Student semester selectors in Registration now open at the field. The existing pre-registration catalog supplies the options, and the program still determines the department. [Phase 12C](Phase12C/Completion_Report.md)
+
+## 16 December 2026 · Phase 12D
+
+Added a trusted public-signup hook and neutral duplicate feedback on both registration paths. Preserved the 28 earlier migrations. [Change and local acceptance](Phase12D/Completion_Report.md)
+
+## 16 December 2026 · Phase 13A
+
+Refined project discovery, F04/F09 forms, detail, applicant management and private discussion. Added a guarded viewer-relative authorship flag and project title to the existing workspace response. All 29 migration files retain their Phase 12D digests. [Owner review](Phase13A/Completion_Report.md)
+
+## 17 December 2026 · Phase 14 private messaging
+
+Added current-session one-to-one messaging, request history, recipient acknowledgments, personal Realtime updates and independently authorized files. Two forward migrations preserve the 29 inherited migration files. Native and Web previews use the private file broker. The report form now lets a member choose whether to include the displayed message text. [Completion report](CampConnect_Phase_14_Completion_Report.md)

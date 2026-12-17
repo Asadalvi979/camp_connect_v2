@@ -1,0 +1,29 @@
+{
+  "command": [
+    "python3",
+    "tools/phase03.py",
+    "feed-search",
+    "campconnect-p03-1f1072a8dce4be98"
+  ],
+  "started_utc": "2026-12-16T04:26:02.203930+00:00",
+  "exit": 0,
+  "observations": [
+    "PASSED default, joined open, approved private and verified department inclusion",
+    "PASSED unjoined communities and mismatched department absent",
+    "PASSED direct RPC denies pending, admin and unauthenticated actors",
+    "PASSED invalid cursors and unbounded pages rejected",
+    "PASSED member directory filters and public fields, confidential snippets and private post search isolation",
+    "PASSED search pages repeat deterministically and role filters exclude other roles",
+    "PASSED published resource and project are discoverable through safe member search projections",
+    "PASSED production overview reuses role-aware work and excludes the duplicate timeline",
+    "PASSED stable repeated cursor and concurrent newer publication",
+    "PASSED report retains publication and author-scoped reactions and counts reconcile",
+    "PASSED leave, fresh approval and removal fenced across current and older feed pages",
+    "PASSED ordered private carousel and current Storage membership controls",
+    "PASSED timestamp ties use stable community and post identifiers",
+    "PASSED unverified and changed academic assignments remove department feed while campus control stays visible",
+    "PASSED suspended synthetic actor gets explicit authorization error on feed and directory",
+    "PASSED community archive and author deletion removed from current and cursor reads",
+    "PASSED role-addressed published notices follow Home permissions"
+  ]
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "scenario": "temporary-directory-failure",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "temporary-directory-failure-1440.png"
+  },
+  {
+    "scenario": "recovered-directory",
+    "role": "student",
+    "viewport": "1440×960",
+    "file": "recovered-directory-1440.png"
+  }
+]

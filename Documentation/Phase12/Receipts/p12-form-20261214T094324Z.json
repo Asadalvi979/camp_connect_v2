@@ -1,0 +1,20 @@
+{
+  "command": [
+    "node",
+    "tools/phase07_ui.cjs",
+    "campconnect-p03-3bc388814164176a",
+    "p12-form"
+  ],
+  "start_utc": "20261214T094324Z",
+  "exit": 1,
+  "observations": [
+    "Captured structured-request",
+    "Captured required-fields",
+    "Captured submission-confirmation",
+    "Captured duplicate-prevention",
+    "Captured student-pending",
+    "FAILED browser checkpoint capture pending-detail Error",
+    "Capture failed undefined Error"
+  ],
+  "finish_utc": "20261214T094434Z"
+}
